@@ -284,3 +284,29 @@ export function SearchIcon(props: IconProps) {
     </IconFrame>
   )
 }
+
+export function BellIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6" />
+      <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+    </IconFrame>
+  )
+}
+
+export function HeartIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <path d="M12 20.5C7 16.5 3 13.3 3 9.3 3 6.4 5.2 4.5 7.7 4.5c1.7 0 3.3.9 4.3 2.4 1-1.5 2.6-2.4 4.3-2.4 2.5 0 4.7 1.9 4.7 4.8 0 4-4 7.2-9 11.2Z" />
+    </IconFrame>
+  )
+}
+
+export function ChatIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12Z" />
+      <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
+    </IconFrame>
+  )
+}

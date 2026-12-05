@@ -340,6 +340,117 @@ export interface DemoTranslation {
     fallback: string
     answers: Record<string, string>
   }
+  planner: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    fields: {
+      title: string
+      subject: string
+      dueDate: string
+      priority: string
+      done: string
+    }
+    priorities: Record<'low' | 'medium' | 'high', string>
+    progress: string
+    progressLabel: string
+    upcoming: string
+    noUpcoming: string
+    timerTitle: string
+    timerHint: string
+    timerTask: string
+    durations: Record<'15' | '25' | '50', string>
+    start: string
+    pause: string
+    resume: string
+    reset: string
+    timerDone: string
+    sessionsTitle: string
+    totalMinutes: string
+    kinds: Record<'pomodoro' | 'revision', string>
+    markDone: string
+    markUndone: string
+    emptyTitle: string
+    emptyText: string
+    overdue: string
+    dueToday: string
+    dueSoon: string
+    allDone: string
+  }
+  community: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    fields: {
+      title: string
+      body: string
+      group: string
+      anonymous: string
+    }
+    groups: Record<string, string>
+    like: string
+    unlike: string
+    likes: string
+    comments: string
+    addComment: string
+    commentPlaceholder: string
+    sendComment: string
+    save: string
+    saved: string
+    anonymousLabel: string
+    emptyTitle: string
+    emptyText: string
+    backToPosts: string
+    authorYou: string
+    noComments: string
+    deleteComment: string
+  }
+  messages: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    placeholder: string
+    send: string
+    markRead: string
+    unread: string
+    emptyConversations: string
+    emptyMessages: string
+    selectConversation: string
+    you: string
+    participants: string
+  }
+  notifications: {
+    title: string
+    description: string
+    types: Record<'system' | 'announcement' | 'account', string>
+    markRead: string
+    markAllRead: string
+    unread: string
+    read: string
+    emptyTitle: string
+    emptyText: string
+    allRead: string
+  }
+  favourites: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    types: Record<string, string>
+    remove: string
+    open: string
+    emptyTitle: string
+    emptyText: string
+    addFavourite: string
+    removeFavourite: string
+    savedHint: string
+    itemMissing: string
+  }
 }
 
 export const demoTranslations: Record<Language, DemoTranslation> = {
@@ -349,7 +460,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       eyebrow: 'Démonstration frontend',
       title: 'Explorez les modules de FST Campus',
       description:
-        'Douze modules interactifs construits avec des données locales de démonstration. Aucune connexion Supabase, aucune donnée officielle et aucune action réelle ne sont effectuées.',
+        'Dix-sept modules interactifs construits avec des données locales de démonstration. Aucune connexion Supabase, aucune donnée officielle et aucune action réelle ne sont effectuées.',
       count: '{count} modules de démonstration',
       reset: 'Réinitialiser les données de démo',
       resetConfirmTitle: 'Réinitialiser toutes les données de démonstration ?',
@@ -833,8 +944,155 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         map:
           'Le module Carte du campus propose un plan interactif fictif. Ouvrez /modules/map.',
         general:
-          'Utilisez le hub /modules pour voir les douze modules de démonstration. Toutes les données restent locales à votre navigateur.',
+          'Utilisez le hub /modules pour voir les dix-sept modules de démonstration. Toutes les données restent locales à votre navigateur.',
       },
+    },
+    planner: {
+      title: 'Planificateur d’études',
+      description:
+        'Organisez vos tâches par matière, suivez vos échéances et lancez un minuteur Pomodoro de démonstration.',
+      searchPlaceholder: 'Rechercher une tâche…',
+      add: 'Nouvelle tâche',
+      edit: 'Modifier la tâche',
+      formTitle: 'Tâche de démonstration',
+      fields: {
+        title: 'Titre',
+        subject: 'Matière',
+        dueDate: 'Échéance',
+        priority: 'Priorité',
+        done: 'Terminée',
+      },
+      priorities: {
+        low: 'Basse',
+        medium: 'Moyenne',
+        high: 'Haute',
+      },
+      progress: 'Progression',
+      progressLabel: '{done} sur {total} tâches terminées',
+      upcoming: 'Échéances à venir',
+      noUpcoming: 'Aucune échéance à venir.',
+      timerTitle: 'Minuteur Pomodoro',
+      timerHint:
+        'Le minuteur est local : il n’envoie rien et s’arrête si vous quittez la page. À la fin, une session est enregistrée.',
+      timerTask: 'Tâche associée',
+      durations: {
+        '15': '15 minutes',
+        '25': '25 minutes',
+        '50': '50 minutes',
+      },
+      start: 'Démarrer',
+      pause: 'Pause',
+      resume: 'Reprendre',
+      reset: 'Réinitialiser',
+      timerDone: 'Session terminée et enregistrée localement.',
+      sessionsTitle: 'Sessions enregistrées',
+      totalMinutes: '{minutes} min de travail',
+      kinds: {
+        pomodoro: 'Pomodoro',
+        revision: 'Révision',
+      },
+      markDone: 'Marquer terminée',
+      markUndone: 'Marquer à faire',
+      emptyTitle: 'Aucune tâche',
+      emptyText:
+        'Ajoutez une tâche de démonstration ou modifiez les filtres.',
+      overdue: 'En retard',
+      dueToday: 'Pour aujourd’hui',
+      dueSoon: 'Bientôt',
+      allDone: 'Toutes les tâches sont terminées.',
+    },
+    community: {
+      title: 'Communauté',
+      description:
+        'Forum de démonstration : publiez, commentez et réagissez aux sujets des groupes fictifs.',
+      searchPlaceholder: 'Rechercher une publication…',
+      add: 'Nouvelle publication',
+      edit: 'Modifier la publication',
+      formTitle: 'Publication de démonstration',
+      fields: {
+        title: 'Titre',
+        body: 'Contenu',
+        group: 'Groupe',
+        anonymous: 'Publier anonymement',
+      },
+      groups: {
+        entraide: 'Entraide',
+        ressources: 'Ressources',
+        projets: 'Projets',
+        general: 'Général',
+      },
+      like: 'J’aime',
+      unlike: 'Ne plus aimer',
+      likes: '{count} mention(s) J’aime',
+      comments: 'Commentaires',
+      addComment: 'Ajouter un commentaire',
+      commentPlaceholder: 'Écrire un commentaire…',
+      sendComment: 'Publier le commentaire',
+      save: 'Enregistrer',
+      saved: 'Enregistré',
+      anonymousLabel: 'Anonyme',
+      emptyTitle: 'Aucune publication',
+      emptyText: 'Aucune publication ne correspond à la recherche.',
+      backToPosts: 'Retour aux publications',
+      authorYou: 'Vous',
+      noComments: 'Aucun commentaire pour le moment.',
+      deleteComment: 'Supprimer le commentaire',
+    },
+    messages: {
+      title: 'Messages',
+      description:
+        'Conversations de démonstration stockées localement dans votre navigateur.',
+      searchPlaceholder: 'Rechercher une conversation…',
+      placeholder: 'Écrire un message…',
+      send: 'Envoyer',
+      markRead: 'Marquer comme lu',
+      unread: '{count} non lu(s)',
+      emptyConversations: 'Aucune conversation',
+      emptyMessages: 'Aucun message dans cette conversation.',
+      selectConversation:
+        'Sélectionnez une conversation pour afficher les messages.',
+      you: 'Vous',
+      participants: 'Participants',
+    },
+    notifications: {
+      title: 'Notifications',
+      description:
+        'Notifications de démonstration : système, annonces et compte.',
+      types: {
+        system: 'Système',
+        announcement: 'Annonces',
+        account: 'Compte',
+      },
+      markRead: 'Marquer comme lu',
+      markAllRead: 'Tout marquer comme lu',
+      unread: 'Non lue',
+      read: 'Lue',
+      emptyTitle: 'Aucune notification',
+      emptyText: 'Aucune notification ne correspond au filtre.',
+      allRead: 'Toutes les notifications sont lues.',
+    },
+    favourites: {
+      title: 'Favoris',
+      description:
+        'Retrouvez les examens, ressources, documents, clubs et événements enregistrés localement.',
+      searchPlaceholder: 'Rechercher un favori…',
+      types: {
+        exam: 'Examen',
+        resource: 'Ressource',
+        document: 'Document',
+        club: 'Club',
+        event: 'Événement',
+        post: 'Publication',
+      },
+      remove: 'Retirer',
+      open: 'Ouvrir',
+      emptyTitle: 'Aucun favori',
+      emptyText:
+        'Enregistrez un élément depuis les modules Examens, Ressources, Documents, Communauté ou Favoris.',
+      addFavourite: 'Ajouter aux favoris',
+      removeFavourite: 'Retirer des favoris',
+      savedHint: 'Les favoris sont stockés uniquement dans votre navigateur.',
+      itemMissing: 'Élément supprimé de la démo',
     },
   },
   ar: {
@@ -843,7 +1101,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       eyebrow: 'عرض الواجهة الأمامية',
       title: 'استكشف وحدات FST Campus',
       description:
-        'اثنتا عشرة وحدة تفاعلية مبنية ببيانات محلية تجريبية. لا اتصال بـ Supabase ولا بيانات رسمية ولا إجراءات حقيقية.',
+        'سبع عشرة وحدة تفاعلية مبنية ببيانات محلية تجريبية. لا اتصال بـ Supabase ولا بيانات رسمية ولا إجراءات حقيقية.',
       count: '{count} وحدة تجريبية',
       reset: 'إعادة تعيين بيانات العرض',
       resetConfirmTitle: 'إعادة تعيين كل بيانات العرض؟',
@@ -1324,8 +1582,151 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         map:
           'تقدم وحدة خريطة الحرم الجامعي مخططًا تفاعليًا افتراضيًا. افتح /modules/map.',
         general:
-          'استخدم مركز /modules لعرض الوحدات الاثنتي عشرة التجريبية. تبقى كل البيانات محلية في متصفحك.',
+          'استخدم مركز /modules لعرض الوحدات السبع عشرة التجريبية. تبقى كل البيانات محلية في متصفحك.',
       },
+    },
+    planner: {
+      title: 'مخطط الدراسة',
+      description:
+        'نظّم مهامك حسب المادة، وتابع المواعيد النهائية، وشغّل مؤقت بومودورو تجريبيًا.',
+      searchPlaceholder: 'ابحث عن مهمة…',
+      add: 'مهمة جديدة',
+      edit: 'تعديل المهمة',
+      formTitle: 'مهمة تجريبية',
+      fields: {
+        title: 'العنوان',
+        subject: 'المادة',
+        dueDate: 'الموعد النهائي',
+        priority: 'الأولوية',
+        done: 'منجزة',
+      },
+      priorities: {
+        low: 'منخفضة',
+        medium: 'متوسطة',
+        high: 'عالية',
+      },
+      progress: 'التقدم',
+      progressLabel: '{done} من {total} مهام منجزة',
+      upcoming: 'المواعيد القادمة',
+      noUpcoming: 'لا توجد مواعيد قادمة.',
+      timerTitle: 'مؤقت بومودورو',
+      timerHint:
+        'المؤقت محلي: لا يرسل شيئًا ويتوقف عند مغادرة الصفحة. عند انتهائه تُسجَّل جلسة.',
+      timerTask: 'المهمة المرتبطة',
+      durations: {
+        '15': '15 دقيقة',
+        '25': '25 دقيقة',
+        '50': '50 دقيقة',
+      },
+      start: 'ابدأ',
+      pause: 'إيقاف مؤقت',
+      resume: 'استئناف',
+      reset: 'إعادة تعيين',
+      timerDone: 'انتهت الجلسة وسُجّلت محليًا.',
+      sessionsTitle: 'الجلسات المسجلة',
+      totalMinutes: '{minutes} دقيقة عمل',
+      kinds: {
+        pomodoro: 'بومودورو',
+        revision: 'مراجعة',
+      },
+      markDone: 'وضع علامة منجزة',
+      markUndone: 'وضع علامة قيد التنفيذ',
+      emptyTitle: 'لا توجد مهام',
+      emptyText: 'أضف مهمة تجريبية أو عدّل عوامل التصفية.',
+      overdue: 'متأخرة',
+      dueToday: 'لليوم',
+      dueSoon: 'قريبًا',
+      allDone: 'كل المهام منجزة.',
+    },
+    community: {
+      title: 'المجتمع',
+      description:
+        'منتدى تجريبي: انشر وعلّق وتفاعل مع مواضيع المجموعات الافتراضية.',
+      searchPlaceholder: 'ابحث عن منشور…',
+      add: 'منشور جديد',
+      edit: 'تعديل المنشور',
+      formTitle: 'منشور تجريبي',
+      fields: {
+        title: 'العنوان',
+        body: 'المحتوى',
+        group: 'المجموعة',
+        anonymous: 'النشر دون اسم',
+      },
+      groups: {
+        entraide: 'المساعدة المتبادلة',
+        ressources: 'الموارد',
+        projets: 'المشاريع',
+        general: 'عام',
+      },
+      like: 'أعجبني',
+      unlike: 'إلغاء الإعجاب',
+      likes: '{count} إعجاب',
+      comments: 'التعليقات',
+      addComment: 'إضافة تعليق',
+      commentPlaceholder: 'اكتب تعليقًا…',
+      sendComment: 'نشر التعليق',
+      save: 'حفظ',
+      saved: 'محفوظ',
+      anonymousLabel: 'مجهول',
+      emptyTitle: 'لا توجد منشورات',
+      emptyText: 'لا يوجد منشور مطابق للبحث.',
+      backToPosts: 'العودة إلى المنشورات',
+      authorYou: 'أنت',
+      noComments: 'لا توجد تعليقات بعد.',
+      deleteComment: 'حذف التعليق',
+    },
+    messages: {
+      title: 'الرسائل',
+      description: 'محادثات تجريبية مخزنة محليًا في متصفحك.',
+      searchPlaceholder: 'ابحث عن محادثة…',
+      placeholder: 'اكتب رسالة…',
+      send: 'إرسال',
+      markRead: 'وضع علامة مقروءة',
+      unread: '{count} غير مقروءة',
+      emptyConversations: 'لا توجد محادثات',
+      emptyMessages: 'لا توجد رسائل في هذه المحادثة.',
+      selectConversation: 'اختر محادثة لعرض الرسائل.',
+      you: 'أنت',
+      participants: 'المشاركون',
+    },
+    notifications: {
+      title: 'الإشعارات',
+      description: 'إشعارات تجريبية: النظام والإعلانات والحساب.',
+      types: {
+        system: 'النظام',
+        announcement: 'الإعلانات',
+        account: 'الحساب',
+      },
+      markRead: 'وضع علامة مقروءة',
+      markAllRead: 'وضع علامة مقروءة للكل',
+      unread: 'غير مقروءة',
+      read: 'مقروءة',
+      emptyTitle: 'لا توجد إشعارات',
+      emptyText: 'لا يوجد إشعار مطابق للتصفية.',
+      allRead: 'كل الإشعارات مقروءة.',
+    },
+    favourites: {
+      title: 'المفضلة',
+      description:
+        'اعثر على الامتحانات والموارد والوثائق والنوادي والفعاليات المحفوظة محليًا.',
+      searchPlaceholder: 'ابحث في المفضلة…',
+      types: {
+        exam: 'امتحان',
+        resource: 'مورد',
+        document: 'وثيقة',
+        club: 'نادٍ',
+        event: 'فعالية',
+        post: 'منشور',
+      },
+      remove: 'إزالة',
+      open: 'فتح',
+      emptyTitle: 'لا توجد عناصر مفضلة',
+      emptyText:
+        'احفظ عنصرًا من وحدات الامتحانات أو الموارد أو الوثائق أو المجتمع أو المفضلة.',
+      addFavourite: 'إضافة إلى المفضلة',
+      removeFavourite: 'إزالة من المفضلة',
+      savedHint: 'تُخزَّن المفضلة في متصفحك فقط.',
+      itemMissing: 'عنصر محذوف من العرض',
     },
   },
 }

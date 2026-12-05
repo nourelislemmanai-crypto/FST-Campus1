@@ -16,7 +16,6 @@ import {
   UsersIcon,
   type IconProps,
 } from '../../components/ui/icons'
-import type { DemoTranslation } from '../i18n/demoTranslations'
 
 export type DemoModuleId =
   | 'announcements'
@@ -39,7 +38,27 @@ export type DemoModuleId =
   | 'notifications'
   | 'favourites'
 
-type ModuleCopyKey = Exclude<keyof DemoTranslation, 'nav' | 'hub' | 'common'>
+// Only the 17 module sections have title/description; other DemoTranslation
+// sections (dashboards, courses, …) are not module copy and must stay out
+// of this union, or copy[module.copyKey].title stops type-checking.
+type ModuleCopyKey =
+  | 'announcements'
+  | 'structure'
+  | 'documents'
+  | 'timetable'
+  | 'resources'
+  | 'results'
+  | 'exams'
+  | 'lostFound'
+  | 'internships'
+  | 'clubs'
+  | 'map'
+  | 'assistant'
+  | 'planner'
+  | 'community'
+  | 'messages'
+  | 'notifications'
+  | 'favourites'
 
 export interface DemoModuleDefinition {
   id: DemoModuleId

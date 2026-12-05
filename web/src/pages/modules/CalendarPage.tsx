@@ -293,7 +293,7 @@ export default function CalendarPage() {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => shift(-1)}>
             ← {copy.calendar.previous}
           </Button>
@@ -391,7 +391,7 @@ export default function CalendarPage() {
             </div>
           </div>
         ) : view === 'week' ? (
-          <div className="grid gap-3 md:grid-cols-7">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
             {weekDays.map((date) => {
               const iso = toIso(date)
               const dayList = byDate.get(iso) ?? []

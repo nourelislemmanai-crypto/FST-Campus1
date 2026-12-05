@@ -321,7 +321,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
               {copy.courses.overviewTitle} →
             </Link>
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {subjects.items.map((subject) => {
               const count = collection.items.filter(
                 (item) => item.subjectId === subject.id,
@@ -336,7 +336,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                 <Link
                   key={subject.id}
                   to={`/cours/${subject.id}`}
-                  className="group rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-blue"
+                  className="group min-w-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-blue"
                 >
                   <Card className="flex h-full flex-col p-4 transition-all group-hover:-translate-y-0.5 group-hover:border-campus-blue/30">
                     <div className="flex items-start justify-between gap-2">
@@ -499,9 +499,9 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
             description={copy.resources.emptyText}
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((item) => (
-              <Card key={item.id} className="flex flex-col p-5">
+              <Card key={item.id} className="flex min-w-0 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex size-11 items-center justify-center rounded-2xl bg-campus-navy/10 text-[10px] font-extrabold text-campus-navy">
                     {item.fileType}
@@ -546,7 +546,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                   </span>
                   <span>{formatDate(item.updatedAt, language)}</span>
                 </div>
-                <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-campus-navy/10 pt-3">
                   {item.url ? (
                     <a
                       href={item.url}
@@ -636,11 +636,11 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
             {copy.resources.chaptersEmpty}
           </p>
         ) : (
-          <ol className="mt-4 grid gap-3 md:grid-cols-2">
+          <ol className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             {filteredChapters.map((chapter: Chapter) => (
               <li
                 key={chapter.id}
-                className="rounded-2xl border border-campus-navy/10 bg-campus-white p-4"
+                className="min-w-0 rounded-2xl border border-campus-navy/10 bg-campus-white p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex size-9 items-center justify-center rounded-xl bg-campus-navy/10 text-sm font-extrabold text-campus-navy">

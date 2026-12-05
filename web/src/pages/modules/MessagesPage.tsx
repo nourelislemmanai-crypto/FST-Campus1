@@ -143,8 +143,8 @@ export default function MessagesPage() {
             description={copy.common.emptyText}
           />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-            <Card className="p-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
+            <Card className="min-w-0 p-3">
               <ul className="space-y-1" role="listbox" aria-label={copy.messages.title}>
                 {filteredConversations.map((item) => {
                   const unread = unreadByConversation.get(item.id) ?? 0
@@ -200,7 +200,7 @@ export default function MessagesPage() {
               </ul>
             </Card>
 
-            <Card className="flex min-h-[420px] flex-col p-5">
+            <Card className="flex min-h-[420px] min-w-0 flex-col p-5">
               {!selected ? (
                 <DemoEmpty description={copy.messages.selectConversation} />
               ) : (

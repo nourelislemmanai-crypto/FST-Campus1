@@ -58,7 +58,7 @@ export default function TeacherDashboardPage() {
         <p className="mt-8 text-sm text-campus-navy/55">{copy.common.loading}</p>
       ) : (
         <>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label={copy.dashboards.pendingReview}
               value={String(pending.length)}
@@ -89,7 +89,7 @@ export default function TeacherDashboardPage() {
             <h2 className="text-lg font-bold text-campus-navy">
               {copy.dashboards.workspace}
             </h2>
-            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <QuoteWidget />
               <PomodoroWidget />
               <TasksWidget />
@@ -99,7 +99,7 @@ export default function TeacherDashboardPage() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <WidgetCard
               title={copy.dashboards.reviewQueue}
               to="/modules/results"

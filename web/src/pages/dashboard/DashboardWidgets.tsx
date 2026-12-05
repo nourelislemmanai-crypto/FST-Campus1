@@ -45,7 +45,7 @@ export function StatCard({
   linkLabel?: string
 }) {
   return (
-    <Card className="p-5">
+    <Card className="min-w-0 p-5">
       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-campus-navy/40 rtl:tracking-normal">
         {label}
       </p>
@@ -83,7 +83,7 @@ export function WidgetCard({
   isEmpty?: boolean
 }) {
   return (
-    <Card className="flex flex-col p-5">
+    <Card className="flex min-w-0 flex-col p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-base font-bold text-campus-navy">{title}</h2>
         {to && linkLabel ? (

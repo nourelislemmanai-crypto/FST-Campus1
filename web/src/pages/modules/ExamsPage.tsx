@@ -394,9 +394,9 @@ export default function ExamsPage() {
             description={copy.exams.emptyText}
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((item) => (
-              <Card key={item.id} className="flex flex-col p-5">
+              <Card key={item.id} className="flex min-w-0 flex-col p-5">
                 <div className="flex items-start justify-between gap-2">
                   <Badge tone={item.session === 'normal' ? 'blue' : 'accent'}>
                     {copy.exams.sessions[item.session]}
@@ -442,7 +442,7 @@ export default function ExamsPage() {
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-campus-navy/10 pt-3">
                   <Button variant="ghost" size="sm" onClick={() => download(item)}>
                     {copy.common.download}
                   </Button>

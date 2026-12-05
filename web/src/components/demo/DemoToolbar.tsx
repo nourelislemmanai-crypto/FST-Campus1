@@ -30,8 +30,8 @@ export function DemoToolbar({
   return (
     <div className="rounded-2xl border border-campus-navy/10 bg-campus-white p-4 shadow-card sm:p-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
-          <label className="relative block min-w-56 flex-1">
+        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
+          <label className="relative block min-w-0 flex-1 sm:min-w-56">
             <span className="sr-only">{copy.common.search}</span>
             <SearchIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-campus-navy/35" />
             <input
@@ -72,12 +72,12 @@ export function DemoFilterSelect({
   options,
 }: DemoFilterSelectProps) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm font-medium text-campus-navy shadow-sm outline-none transition-colors focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20 lg:w-auto"
+        className="w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm font-medium text-campus-navy shadow-sm outline-none transition-colors focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20 lg:w-auto"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

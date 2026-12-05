@@ -72,6 +72,10 @@ export default function StudyPlannerPage() {
   const [timerSeconds, setTimerSeconds] = useState(25 * 60)
   const [timerRunning, setTimerRunning] = useState(false)
   const [timerDone, setTimerDone] = useState(false)
+  // True once the timer has been started since the last reset / duration
+  // change / completion: it distinguishes "Démarrer" (never started)
+  // from "Reprendre" (paused mid-session). See B3.
+  const [timerStarted, setTimerStarted] = useState(false)
   const secondsRef = useRef(25 * 60)
 
   usePageTitle(copy.planner.title)
@@ -114,6 +118,7 @@ export default function StudyPlannerPage() {
   const completeTimer = useCallback(() => {
     setTimerRunning(false)
     setTimerDone(true)
+    setTimerStarted(false)
     const taskId = timerTaskId || tasks.items[0]?.id
     if (taskId) {
       void createSession({
@@ -147,6 +152,7 @@ export default function StudyPlannerPage() {
     secondsRef.current = minutes * 60
     setTimerSeconds(minutes * 60)
     setTimerDone(false)
+    setTimerStarted(false)
   }
 
   const resetTimer = () => {
@@ -154,6 +160,15 @@ export default function StudyPlannerPage() {
     secondsRef.current = timerDuration * 60
     setTimerSeconds(timerDuration * 60)
     setTimerDone(false)
+    setTimerStarted(false)
+  }
+
+  const toggleTimer = () => {
+    setTimerDone(false)
+    if (!timerRunning) {
+      setTimerStarted(true)
+    }
+    setTimerRunning((running) => !running)
   }
 
   const openCreate = () => {
@@ -225,8 +240,8 @@ export default function StudyPlannerPage() {
       description={copy.planner.description}
       actions={<Button onClick={openCreate}>{copy.planner.add}</Button>}
     >
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="min-w-0 p-5">
           <h2 className="text-base font-bold text-campus-navy">
             {copy.planner.progress}
           </h2>
@@ -284,7 +299,7 @@ export default function StudyPlannerPage() {
           )}
         </Card>
 
-        <Card className="p-5">
+        <Card className="min-w-0 p-5">
           <h2 className="text-base font-bold text-campus-navy">
             {copy.planner.timerTitle}
           </h2>
@@ -316,13 +331,12 @@ export default function StudyPlannerPage() {
               ))}
             </div>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Button
-                onClick={() => {
-                  setTimerDone(false)
-                  setTimerRunning((running) => !running)
-                }}
-              >
-                {timerRunning ? copy.planner.pause : copy.planner.resume}
+              <Button onClick={toggleTimer}>
+                {timerRunning
+                  ? copy.planner.pause
+                  : timerStarted
+                    ? copy.planner.resume
+                    : copy.planner.start}
               </Button>
               <Button variant="outline" onClick={resetTimer}>
                 {copy.planner.reset}
@@ -348,7 +362,7 @@ export default function StudyPlannerPage() {
               id="timer-task"
               value={timerTaskId}
               onChange={(event) => setTimerTaskId(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+              className="mt-1.5 w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
             >
               <option value="">{copy.common.none}</option>
               {tasks.items.map((item) => (
@@ -449,9 +463,9 @@ export default function StudyPlannerPage() {
             description={copy.planner.emptyText}
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((item) => (
-              <Card key={item.id} className="flex flex-col p-5">
+              <Card key={item.id} className="flex min-w-0 flex-col p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     tone={

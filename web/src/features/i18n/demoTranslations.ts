@@ -88,9 +88,36 @@ export interface DemoTranslation {
   structure: {
     title: string
     description: string
-    tabs: Record<'departments' | 'levels' | 'groups' | 'subjects' | 'rooms', string>
-    addTitles: Record<'departments' | 'levels' | 'groups' | 'subjects' | 'rooms', string>
-    editTitles: Record<'departments' | 'levels' | 'groups' | 'subjects' | 'rooms', string>
+    tabs: Record<
+      | 'departments'
+      | 'levels'
+      | 'groups'
+      | 'subjects'
+      | 'rooms'
+      | 'years'
+      | 'specialties',
+      string
+    >
+    addTitles: Record<
+      | 'departments'
+      | 'levels'
+      | 'groups'
+      | 'subjects'
+      | 'rooms'
+      | 'years'
+      | 'specialties',
+      string
+    >
+    editTitles: Record<
+      | 'departments'
+      | 'levels'
+      | 'groups'
+      | 'subjects'
+      | 'rooms'
+      | 'years'
+      | 'specialties',
+      string
+    >
     fields: {
       code: string
       nameFr: string
@@ -105,10 +132,22 @@ export interface DemoTranslation {
       head: string
       studentCount: string
       roomType: string
+      year: string
+      specialty: string
+      startYear: string
+      label: string
+      chapter: string
+      order: string
     }
     roomTypes: Record<'lecture' | 'lab' | 'tutorial', string>
     emptyTitles: Record<
-      'departments' | 'levels' | 'groups' | 'subjects' | 'rooms',
+      | 'departments'
+      | 'levels'
+      | 'groups'
+      | 'subjects'
+      | 'rooms'
+      | 'years'
+      | 'specialties',
       string
     >
     emptyText: string
@@ -170,14 +209,31 @@ export interface DemoTranslation {
     add: string
     edit: string
     formTitle: string
-    types: Record<'course' | 'td' | 'tp' | 'exam' | 'correction', string>
+    types: Record<
+      | 'course'
+      | 'td'
+      | 'tp'
+      | 'exam'
+      | 'correction'
+      | 'video'
+      | 'external',
+      string
+    >
     fields: {
       subject: string
       level: string
       fileType: string
       size: string
       downloads: string
+      url: string
+      year: string
+      specialty: string
+      semester: string
     }
+    chaptersTitle: string
+    chaptersEmpty: string
+    chaptersHint: string
+    openLink: string
     emptyTitle: string
     emptyText: string
     downloadNote: string
@@ -205,6 +261,30 @@ export interface DemoTranslation {
     emptyText: string
     legendTitle: string
     legend: string
+    workflow: {
+      demoRole: string
+      demoRoleNote: string
+      roles: Record<'student' | 'teacher' | 'admin', string>
+      statuses: Record<
+        'draft' | 'submitted' | 'under_review' | 'published' | 'rejected',
+        string
+      >
+      submitForReview: string
+      startReview: string
+      approvePublish: string
+      reject: string
+      auditLog: string
+      auditEmpty: string
+      reviewQueue: string
+      reviewQueueEmpty: string
+      teacherHint: string
+      adminHint: string
+      studentHint: string
+      publishedOnlyNote: string
+      submittedBy: string
+      reviewedBy: string
+      publishedAt: string
+    }
   }
   exams: {
     title: string
@@ -213,8 +293,8 @@ export interface DemoTranslation {
     add: string
     edit: string
     formTitle: string
-    sessions: Record<'normal' | 'rattrapage', string>
-    types: Record<'ds' | 'exam', string>
+    sessions: Record<'normal' | 'rattrapage' | 'principal', string>
+    types: Record<'ds' | 'exam' | 'controle' | 'tp', string>
     fields: {
       subject: string
       level: string
@@ -222,7 +302,11 @@ export interface DemoTranslation {
       session: string
       type: string
       pages: string
+      specialty: string
+      correctionLabel: string
     }
+    correctionBadge: string
+    correctionNote: string
     emptyTitle: string
     emptyText: string
     downloadNote: string
@@ -451,6 +535,45 @@ export interface DemoTranslation {
     savedHint: string
     itemMissing: string
   }
+  dashboards: {
+    greeting: string
+    upcomingTimetable: string
+    recentAnnouncements: string
+    tasksDue: string
+    noTasks: string
+    noAnnouncements: string
+    noUpcoming: string
+    unreadNotifications: string
+    unreadMessages: string
+    favouritesCount: string
+    pendingReview: string
+    reviewQueue: string
+    drafts: string
+    published: string
+    myAverage: string
+    subjectsTaught: string
+    quickLinks: string
+    viewAll: string
+    demoStudents: string
+    demoAnnouncements: string
+    recentAudit: string
+    totalResults: string
+    publishedResults: string
+    noAudit: string
+    mySubjects: string
+  }
+  courses: {
+    title: string
+    description: string
+    chaptersTitle: string
+    chaptersEmpty: string
+    chaptersHint: string
+    year: string
+    specialty: string
+    semester: string
+    subject: string
+    order: string
+  }
 }
 
 export const demoTranslations: Record<Language, DemoTranslation> = {
@@ -571,6 +694,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'Groupes',
         subjects: 'Matières',
         rooms: 'Salles',
+        years: 'Années',
+        specialties: 'Spécialités',
       },
       addTitles: {
         departments: 'Ajouter un département',
@@ -578,6 +703,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'Ajouter un groupe',
         subjects: 'Ajouter une matière',
         rooms: 'Ajouter une salle',
+        years: 'Ajouter une année',
+        specialties: 'Ajouter une spécialité',
       },
       editTitles: {
         departments: 'Modifier le département',
@@ -585,6 +712,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'Modifier le groupe',
         subjects: 'Modifier la matière',
         rooms: 'Modifier la salle',
+        years: 'Modifier l’année',
+        specialties: 'Modifier la spécialité',
       },
       fields: {
         code: 'Code',
@@ -600,6 +729,12 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         head: 'Responsable',
         studentCount: 'Effectif',
         roomType: 'Type de salle',
+        year: 'Année universitaire',
+        specialty: 'Spécialité',
+        startYear: 'Année de début',
+        label: 'Libellé',
+        chapter: 'Chapitre',
+        order: 'Ordre',
       },
       roomTypes: {
         lecture: 'Cours magistral',
@@ -612,6 +747,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'Aucun groupe',
         subjects: 'Aucune matière',
         rooms: 'Aucune salle',
+        years: 'Aucune année',
+        specialties: 'Aucune spécialité',
       },
       emptyText: 'Ajoutez un élément de démonstration ou modifiez les filtres.',
       related: 'Données liées',
@@ -693,6 +830,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         tp: 'TP',
         exam: 'Examen',
         correction: 'Correction',
+        video: 'Vidéo',
+        external: 'Lien externe',
       },
       fields: {
         subject: 'Matière',
@@ -700,7 +839,17 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         fileType: 'Format',
         size: 'Taille',
         downloads: 'Téléchargements',
+        url: 'Lien (démo)',
+        year: 'Année universitaire',
+        specialty: 'Spécialité',
+        semester: 'Semestre',
       },
+      chaptersTitle: 'Chapitres du cours',
+      chaptersEmpty:
+        'Aucun chapitre pour cette matière dans la démo.',
+      chaptersHint:
+        'Les chapitres sont des exemples fictifs pour organiser les ressources par matière.',
+      openLink: 'Ouvrir le lien (démo)',
       emptyTitle: 'Aucune ressource',
       emptyText: 'Aucune ressource ne correspond à la recherche.',
       downloadNote:
@@ -731,6 +880,42 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       legendTitle: 'Règles de démonstration — exemple, non officielles',
       legend:
         'Moyenne = contrôle continu 40 % + examen 60 % ; validé ≥ 10, compensé ≥ 9. Ces règles sont des exemples configurables pour la démonstration : elles ne représentent aucune règle officielle de la FST, et les notes affichées sont fictives.',
+      workflow: {
+        demoRole: 'Rôle démo',
+        demoRoleNote:
+          'Sélecteur local uniquement : il change l’affichage de cette page de démonstration, ce n’est pas une authentification.',
+        roles: {
+          student: 'Étudiant',
+          teacher: 'Enseignant',
+          admin: 'Administration',
+        },
+        statuses: {
+          draft: 'Brouillon',
+          submitted: 'Soumise',
+          under_review: 'En révision',
+          published: 'Publiée',
+          rejected: 'Rejetée',
+        },
+        submitForReview: 'Soumettre pour révision',
+        startReview: 'Mettre en révision',
+        approvePublish: 'Approuver et publier',
+        reject: 'Rejeter',
+        auditLog: 'Journal des actions',
+        auditEmpty: 'Aucune action enregistrée.',
+        reviewQueue: 'File de révision',
+        reviewQueueEmpty: 'Aucune note en attente de révision.',
+        teacherHint:
+          'Saisissez les notes des matières de démonstration, puis soumettez-les pour révision. Un brouillon n’est visible par aucun étudiant.',
+        adminHint:
+          'Examinez les notes soumises, puis approuvez et publiez, ou rejetez. Chaque action est consignée dans le journal.',
+        studentHint:
+          'Vous ne voyez que vos propres résultats publiés. Les notes non publiées sont masquées.',
+        publishedOnlyNote:
+          'Seules les notes publiées sont visibles ici. Les brouillons, notes soumises et notes en révision sont masqués.',
+        submittedBy: 'Soumise par',
+        reviewedBy: 'Révisée par',
+        publishedAt: 'Publiée le',
+      },
     },
     exams: {
       title: 'Examens',
@@ -743,11 +928,17 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       sessions: {
         normal: 'Session normale',
         rattrapage: 'Rattrapage',
+        principal: 'Session principale',
       },
       types: {
         ds: 'DS',
         exam: 'Examen',
+        controle: 'Contrôle',
+        tp: 'TP',
       },
+      correctionBadge: 'Correction (démo)',
+      correctionNote:
+        'Correction d’exemple fournie dans la démo : ce n’est pas un document officiel vérifié.',
       fields: {
         subject: 'Matière',
         level: 'Niveau',
@@ -755,6 +946,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         session: 'Session',
         type: 'Type',
         pages: 'Pages',
+        specialty: 'Spécialité',
+        correctionLabel: 'Libellé de la correction (démo)',
       },
       emptyTitle: 'Aucun examen',
       emptyText: 'Aucun examen ne correspond à la recherche.',
@@ -909,7 +1102,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       welcome:
         'Bonjour ! Je suis un assistant de démonstration. Je peux vous orienter vers les modules Annonces, Emploi du temps, Résultats, Documents, Stages, Clubs, Carte et autres.',
       disclaimer:
-        'Réponses locales et fictives. Cet assistant ne contacte aucun service et ne fournit aucune information officielle.',
+        'Réponses locales et fictives, fondées uniquement sur les informations vérifiées de la démo. L’assistant n’invente jamais de dates d’examen, d’horaires, de numéros de salle, de notes ni d’annonces officielles : quand une information n’est pas disponible, il le dit clairement. Aucune IA externe n’est connectée.',
       suggestions: [
         'Où voir les annonces ?',
         'Comment consulter l’emploi du temps ?',
@@ -919,7 +1112,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       suggestionsTitle: 'Questions suggérées',
       online: 'En ligne',
       fallback:
-        'Je n’ai pas de réponse pour cette question dans la démo. Essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources ou objets trouvés.',
+        'Je n’ai pas de réponse vérifiée pour cette question dans la démo. Je ne peux pas inventer de dates, d’horaires, de salles ou de notes : essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources, planificateur, communauté, messages, notifications ou favoris.',
       answers: {
         announcements:
           'Le module Annonces permet de rechercher et gérer des annonces fictives. Ouvrez /modules/announcements.',
@@ -945,6 +1138,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'Le module Carte du campus propose un plan interactif fictif. Ouvrez /modules/map.',
         general:
           'Utilisez le hub /modules pour voir les dix-sept modules de démonstration. Toutes les données restent locales à votre navigateur.',
+        planner:
+          'Le planificateur d’études permet de créer des tâches par matière, de suivre les échéances et de lancer un minuteur Pomodoro de démonstration. Ouvrez /modules/planner.',
+        community:
+          'La communauté est un forum de démonstration pour publier, commenter et réagir. Ouvrez /modules/community.',
+        messages:
+          'Les messages sont des conversations de démonstration stockées localement. Ouvrez /modules/messages.',
+        notifications:
+          'Les notifications de démonstration regroupent système, annonces et compte. Ouvrez /modules/notifications.',
+        favourites:
+          'Les favoris regroupent les examens, ressources, documents, clubs et événements enregistrés localement. Ouvrez /modules/favoris.',
       },
     },
     planner: {
@@ -1094,6 +1297,47 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       savedHint: 'Les favoris sont stockés uniquement dans votre navigateur.',
       itemMissing: 'Élément supprimé de la démo',
     },
+    dashboards: {
+      greeting: 'Bonjour, voici votre espace de démonstration.',
+      upcomingTimetable: 'Prochains cours (démo)',
+      recentAnnouncements: 'Annonces récentes',
+      tasksDue: 'Tâches à venir',
+      noTasks: 'Aucune tâche à venir.',
+      noAnnouncements: 'Aucune annonce récente.',
+      noUpcoming: 'Aucun cours à venir dans la démo.',
+      unreadNotifications: 'Notifications non lues',
+      unreadMessages: 'Messages non lus',
+      favouritesCount: 'Favoris enregistrés',
+      pendingReview: 'Notes en attente de révision',
+      reviewQueue: 'File de révision',
+      drafts: 'Brouillons',
+      published: 'Publiées',
+      myAverage: 'Ma moyenne (démo, publiée)',
+      subjectsTaught: 'Matières de démonstration',
+      quickLinks: 'Accès rapides',
+      viewAll: 'Tout voir',
+      demoStudents: 'Étudiants de démonstration',
+      demoAnnouncements: 'Annonces de démonstration',
+      recentAudit: 'Dernières actions sur les notes',
+      totalResults: 'Notes saisies',
+      publishedResults: 'Notes publiées',
+      noAudit: 'Aucune action enregistrée.',
+      mySubjects: 'Mes matières (démo)',
+    },
+    courses: {
+      title: 'Cours',
+      description:
+        'Parcourez les ressources de cours par année, spécialité, semestre et matière, avec les chapitres de démonstration.',
+      chaptersTitle: 'Chapitres du cours',
+      chaptersEmpty: 'Aucun chapitre pour cette matière dans la démo.',
+      chaptersHint:
+        'Les chapitres sont des exemples fictifs pour organiser les ressources par matière.',
+      year: 'Année universitaire',
+      specialty: 'Spécialité',
+      semester: 'Semestre',
+      subject: 'Matière',
+      order: 'Ordre',
+    },
   },
   ar: {
     nav: 'الوحدات',
@@ -1211,6 +1455,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'المجموعات',
         subjects: 'المواد',
         rooms: 'القاعات',
+        years: 'السنوات',
+        specialties: 'التخصصات',
       },
       addTitles: {
         departments: 'إضافة قسم',
@@ -1218,6 +1464,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'إضافة مجموعة',
         subjects: 'إضافة مادة',
         rooms: 'إضافة قاعة',
+        years: 'إضافة سنة',
+        specialties: 'إضافة تخصص',
       },
       editTitles: {
         departments: 'تعديل القسم',
@@ -1225,6 +1473,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'تعديل المجموعة',
         subjects: 'تعديل المادة',
         rooms: 'تعديل القاعة',
+        years: 'تعديل السنة',
+        specialties: 'تعديل التخصص',
       },
       fields: {
         code: 'الرمز',
@@ -1240,6 +1490,12 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         head: 'المسؤول',
         studentCount: 'عدد الطلبة',
         roomType: 'نوع القاعة',
+        year: 'السنة الجامعية',
+        specialty: 'التخصص',
+        startYear: 'سنة البداية',
+        label: 'التسمية',
+        chapter: 'الفصل',
+        order: 'الترتيب',
       },
       roomTypes: {
         lecture: 'درس نظري',
@@ -1252,6 +1508,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groups: 'لا توجد مجموعة',
         subjects: 'لا توجد مادة',
         rooms: 'لا توجد قاعة',
+        years: 'لا توجد سنة',
+        specialties: 'لا يوجد تخصص',
       },
       emptyText: 'أضف عنصرًا تجريبيًا أو غيّر التصفية.',
       related: 'بيانات مرتبطة',
@@ -1333,6 +1591,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         tp: 'أعمال تطبيقية',
         exam: 'امتحان',
         correction: 'تصحيح',
+        video: 'فيديو',
+        external: 'رابط خارجي',
       },
       fields: {
         subject: 'المادة',
@@ -1340,7 +1600,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         fileType: 'الصيغة',
         size: 'الحجم',
         downloads: 'التنزيلات',
+        url: 'الرابط (تجريبي)',
+        year: 'السنة الجامعية',
+        specialty: 'التخصص',
+        semester: 'السداسي',
       },
+      chaptersTitle: 'فصول الدرس',
+      chaptersEmpty: 'لا توجد فصول لهذه المادة في العرض.',
+      chaptersHint: 'الفصول أمثلة افتراضية لتنظيم الموارد حسب المادة.',
+      openLink: 'فتح الرابط (تجريبي)',
       emptyTitle: 'لا توجد موارد',
       emptyText: 'لا يوجد مورد يطابق البحث.',
       downloadNote: 'التنزيل ينشئ ملفًا نصيًا تجريبيًا.',
@@ -1370,6 +1638,42 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       legendTitle: 'قواعد تجريبية — مثال، غير رسمية',
       legend:
         'المعدل = المراقبة المستمرة 40٪ + الامتحان 60٪؛ مستوفى ≥ 10، تعويض ≥ 9. هذه القواعد أمثلة قابلة للإعداد للعرض التجريبي: لا تمثل أي قاعدة رسمية للكلية، والدرجات المعروضة افتراضية.',
+      workflow: {
+        demoRole: 'دور تجريبي',
+        demoRoleNote:
+          'محدد محلي فقط: يغيّر عرض هذه الصفحة التجريبية، وليس مصادقة.',
+        roles: {
+          student: 'طالب',
+          teacher: 'أستاذ',
+          admin: 'إدارة',
+        },
+        statuses: {
+          draft: 'مسودة',
+          submitted: 'مُرسلة',
+          under_review: 'قيد المراجعة',
+          published: 'منشورة',
+          rejected: 'مرفوضة',
+        },
+        submitForReview: 'إرسال للمراجعة',
+        startReview: 'بدء المراجعة',
+        approvePublish: 'الموافقة والنشر',
+        reject: 'رفض',
+        auditLog: 'سجل الإجراءات',
+        auditEmpty: 'لا توجد إجراءات مسجلة.',
+        reviewQueue: 'قائمة المراجعة',
+        reviewQueueEmpty: 'لا توجد درجات في انتظار المراجعة.',
+        teacherHint:
+          'أدخل درجات المواد التجريبية ثم أرسلها للمراجعة. المسودة لا يراها أي طالب.',
+        adminHint:
+          'راجع الدرجات المرسلة ثم وافق وانشر أو ارفض. كل إجراء يُسجَّل في السجل.',
+        studentHint:
+          'ترى فقط نتائجك المنشورة. الدرجات غير المنشورة مخفية.',
+        publishedOnlyNote:
+          'تُعرض هنا الدرجات المنشورة فقط. المسودات والدرجات المرسلة وقيد المراجعة مخفية.',
+        submittedBy: 'أرسلها',
+        reviewedBy: 'راجعها',
+        publishedAt: 'نُشرت في',
+      },
     },
     exams: {
       title: 'الامتحانات',
@@ -1382,11 +1686,17 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       sessions: {
         normal: 'الدورة العادية',
         rattrapage: 'دورة التدارك',
+        principal: 'الدورة الرئيسية',
       },
       types: {
         ds: 'اختبار',
         exam: 'امتحان',
+        controle: 'مراقبة',
+        tp: 'أعمال تطبيقية',
       },
+      correctionBadge: 'تصحيح (تجريبي)',
+      correctionNote:
+        'تصحيح نموذجي مقدم في العرض: ليس وثيقة رسمية تم التحقق منها.',
       fields: {
         subject: 'المادة',
         level: 'المستوى',
@@ -1394,6 +1704,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         session: 'الدورة',
         type: 'النوع',
         pages: 'الصفحات',
+        specialty: 'التخصص',
+        correctionLabel: 'تسمية التصحيح (تجريبي)',
       },
       emptyTitle: 'لا توجد امتحانات',
       emptyText: 'لا يوجد امتحان يطابق البحث.',
@@ -1547,17 +1859,18 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       welcome:
         'مرحبًا! أنا مساعد تجريبي. يمكنني توجيهك إلى وحدات الإعلانات والجدول الزمني والنتائج والوثائق والتدريبات والنوادي والخريطة وغيرها.',
       disclaimer:
-        'إجابات محلية وافتراضية. لا يتصل هذا المساعد بأي خدمة ولا يقدم أي معلومات رسمية.',
+        'إجابات محلية وافتراضية مبنية فقط على المعلومات التي تم التحقق منها في العرض. لا يخترع المساعد أبدًا تواريخ امتحانات أو مواعيد أو أرقام قاعات أو درجات أو إعلانات رسمية: عندما تكون المعلومة غير متوفرة يقول ذلك بوضوح. لا يوجد ذكاء اصطناعي خارجي متصل.',
       suggestions: [
         'أين أجد الإعلانات؟',
         'كيف أطّلع على الجدول الزمني؟',
         'أين توجد نتائجي؟',
         'كيف أجد تدريبًا؟',
+        'كيفاش نشوف الامتحانات؟',
       ],
       suggestionsTitle: 'أسئلة مقترحة',
       online: 'متصل',
       fallback:
-        'لا توجد إجابة لهذا السؤال في العرض. جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد أو المفقودات.',
+        'لا توجد إجابة تم التحقق منها لهذا السؤال في العرض. لا يمكنني اختراع تواريخ أو مواعيد أو قاعات أو درجات: جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد، المخطط، المجتمع، الرسائل، الإشعارات أو المفضلة.',
       answers: {
         announcements:
           'تتيح وحدة الإعلانات البحث في إعلانات افتراضية وإدارتها. افتح /modules/announcements.',
@@ -1583,6 +1896,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'تقدم وحدة خريطة الحرم الجامعي مخططًا تفاعليًا افتراضيًا. افتح /modules/map.',
         general:
           'استخدم مركز /modules لعرض الوحدات السبع عشرة التجريبية. تبقى كل البيانات محلية في متصفحك.',
+        planner:
+          'يتيح مخطط الدراسة إنشاء مهام حسب المادة ومتابعة المواعيد النهائية وتشغيل مؤقت بومودورو تجريبي. افتح /modules/planner.',
+        community:
+          'المجتمع منتدى تجريبي للنشر والتعليق والتفاعل. افتح /modules/community.',
+        messages:
+          'الرسائل محادثات تجريبية مخزنة محليًا. افتح /modules/messages.',
+        notifications:
+          'تجمع الإشعارات التجريبية النظام والإعلانات والحساب. افتح /modules/notifications.',
+        favourites:
+          'تجمع المفضلة الامتحانات والموارد والوثائق والنوادي والفعاليات المحفوظة محليًا. افتح /modules/favoris.',
       },
     },
     planner: {
@@ -1727,6 +2050,46 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       removeFavourite: 'إزالة من المفضلة',
       savedHint: 'تُخزَّن المفضلة في متصفحك فقط.',
       itemMissing: 'عنصر محذوف من العرض',
+    },
+    dashboards: {
+      greeting: 'مرحبًا، هذه مساحتك التجريبية.',
+      upcomingTimetable: 'الحصص القادمة (تجريبي)',
+      recentAnnouncements: 'الإعلانات الأخيرة',
+      tasksDue: 'المهام القادمة',
+      noTasks: 'لا توجد مهام قادمة.',
+      noAnnouncements: 'لا توجد إعلانات أخيرة.',
+      noUpcoming: 'لا توجد حصص قادمة في العرض.',
+      unreadNotifications: 'إشعارات غير مقروءة',
+      unreadMessages: 'رسائل غير مقروءة',
+      favouritesCount: 'عناصر محفوظة في المفضلة',
+      pendingReview: 'درجات في انتظار المراجعة',
+      reviewQueue: 'قائمة المراجعة',
+      drafts: 'مسودات',
+      published: 'منشورة',
+      myAverage: 'معدلي (تجريبي، منشور)',
+      subjectsTaught: 'مواد تجريبية',
+      quickLinks: 'روابط سريعة',
+      viewAll: 'عرض الكل',
+      demoStudents: 'طلبة تجريبيون',
+      demoAnnouncements: 'إعلانات تجريبية',
+      recentAudit: 'آخر الإجراءات على الدرجات',
+      totalResults: 'درجات مدخلة',
+      publishedResults: 'درجات منشورة',
+      noAudit: 'لا توجد إجراءات مسجلة.',
+      mySubjects: 'موادي (تجريبي)',
+    },
+    courses: {
+      title: 'الدروس',
+      description:
+        'تصفح موارد الدروس حسب السنة والتخصص والسداسي والمادة، مع فصول تجريبية.',
+      chaptersTitle: 'فصول الدرس',
+      chaptersEmpty: 'لا توجد فصول لهذه المادة في العرض.',
+      chaptersHint: 'الفصول أمثلة افتراضية لتنظيم الموارد حسب المادة.',
+      year: 'السنة الجامعية',
+      specialty: 'التخصص',
+      semester: 'السداسي',
+      subject: 'المادة',
+      order: 'الترتيب',
     },
   },
 }

@@ -11,10 +11,8 @@ import {
   BookOpenIcon,
   CalendarIcon,
   CheckIcon,
-  DatabaseIcon,
   FileTextIcon,
   GraduationCapIcon,
-  LanguagesIcon,
   MapPinIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
@@ -23,6 +21,8 @@ import {
   UsersIcon,
   type IconProps,
 } from '../../components/ui/icons'
+import heroImage from '../../assets/hero-fst-campus.webp'
+import heroImage800 from '../../assets/hero-fst-campus-800.webp'
 import { LanguageSwitcher } from '../../components/layout/LanguageSwitcher'
 import { useAuth, roleHome } from '../../features/auth'
 import { useLanguage } from '../../features/i18n'
@@ -49,12 +49,6 @@ const projectIcons: Array<ComponentType<IconProps>> = [
   ShieldCheckIcon,
   CheckIcon,
   SmartphoneIcon,
-]
-
-const panelIcons: Array<ComponentType<IconProps>> = [
-  SmartphoneIcon,
-  LanguagesIcon,
-  DatabaseIcon,
 ]
 
 export default function HomePage() {
@@ -106,71 +100,17 @@ export default function HomePage() {
               aria-hidden="true"
               className="absolute -inset-5 rounded-[2.5rem] bg-[linear-gradient(135deg,rgba(40,121,200,0.18),rgba(32,166,138,0.14),rgba(245,158,11,0.12))] blur-2xl"
             />
-            <div className="relative overflow-hidden rounded-3xl border border-campus-navy/10 bg-campus-white p-5 shadow-[0_30px_80px_-45px_rgba(23,59,103,0.55)] sm:p-6">
-              <div className="flex items-center justify-between gap-3 border-b border-campus-navy/10 pb-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-campus-blue/10 text-campus-blue">
-                    <DatabaseIcon className="size-5" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-campus-navy">
-                      {t.hero.panelTitle}
-                    </p>
-                    <p className="text-xs text-campus-navy/50">
-                      {t.hero.panelBadge}
-                    </p>
-                  </div>
-                </div>
-                <span className="flex items-center gap-1.5 rounded-full bg-campus-teal/10 px-2.5 py-1 text-[11px] font-bold text-campus-teal">
-                  <span className="size-1.5 rounded-full bg-campus-teal" />
-                  {t.brand.stage}
-                </span>
-              </div>
-
-              <ul className="mt-4 space-y-2.5">
-                {t.hero.panelItems.map((item, index) => {
-                  const Icon = panelIcons[index] ?? DatabaseIcon
-
-                  return (
-                    <li
-                      key={item.label}
-                      className="flex items-center gap-3 rounded-xl border border-campus-navy/10 bg-campus-surface/70 p-3"
-                    >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-campus-white text-campus-blue shadow-sm">
-                        <Icon className="size-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-campus-navy">
-                          {item.label}
-                        </p>
-                        <p className="truncate text-xs text-campus-navy/50">
-                          {item.value}
-                        </p>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-
-              <div className="mt-5 rounded-2xl bg-campus-navy p-5 text-white">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55 rtl:tracking-normal">
-                  {t.hero.panelNoteTitle}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-white/85">
-                  {t.hero.panelNote}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {['Web', 'Android', 'Supabase'].map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <img
+              src={heroImage}
+              srcSet={`${heroImage800} 800w, ${heroImage} 1058w`}
+              sizes="(max-width: 1023px) 100vw, 560px"
+              width={1058}
+              height={701}
+              alt={t.hero.imageAlt}
+              fetchPriority="high"
+              decoding="async"
+              className="relative h-auto w-full rounded-3xl border border-campus-navy/10 object-cover shadow-[0_30px_80px_-45px_rgba(23,59,103,0.55)]"
+            />
           </div>
         </Container>
       </section>

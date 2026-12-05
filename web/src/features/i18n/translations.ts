@@ -53,6 +53,7 @@ export interface Translation {
     eyebrow: string
     title: string
     description: string
+    imageAlt: string
     primaryCta: string
     secondaryCta: string
     panelBadge: string
@@ -162,6 +163,8 @@ export const translations: Record<Language, Translation> = {
       title: 'Toute la vie universitaire, sur une seule plateforme.',
       description:
         'Ressources, examens, emploi du temps, résultats et services étudiants : FST Campus réunira la communauté de la FST Sidi Bouzid dans une expérience bilingue, sécurisée et accessible sur le web comme sur Android.',
+      imageAlt:
+        'Étudiant devant le bâtiment de la Faculté des Sciences et Techniques de Sidi Bouzid — FST Campus : Apprendre, Réussir, Innover. Votre campus, toujours avec vous !',
       primaryCta: 'Découvrir les services',
       secondaryCta: 'Comprendre les rôles',
       panelBadge: 'Aperçu du projet',
@@ -388,6 +391,8 @@ export const translations: Record<Language, Translation> = {
       title: 'كل الحياة الجامعية في منصة واحدة.',
       description:
         'الموارد والامتحانات والجدول الزمني والنتائج وخدمات الطلبة: ستجمع FST Campus مجتمع كلية العلوم والتقنيات بسيدي بوزيد في تجربة ثنائية اللغة وآمنة على الويب وأندرويد.',
+      imageAlt:
+        'طالب أمام مبنى كلية العلوم والتقنيات بسيدي بوزيد — FST Campus: تعلّم، انجح، ابتكر. حرمك الجامعي معك دائمًا!',
       primaryCta: 'اكتشف الخدمات',
       secondaryCta: 'تعرّف على الأدوار',
       panelBadge: 'لمحة عن المشروع',

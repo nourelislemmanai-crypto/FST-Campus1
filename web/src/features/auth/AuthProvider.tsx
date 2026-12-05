@@ -8,6 +8,7 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../../integrations/supabase'
+import { supabaseConfigError } from '../../integrations/supabase/env'
 import type { Profile } from '../../types/database'
 import { AuthContext } from './authContext'
 import { toAuthErrorCode } from './authErrors'
@@ -22,6 +23,14 @@ function getRedirectUrl(path: string) {
   return `${window.location.origin}${path}`
 }
 
+/**
+ * When Supabase is not configured, `supabase` is a Proxy that throws on
+ * any property access. Nothing in this provider may touch it in that
+ * case: the app runs as a self-contained demo with no session and no
+ * profile, and every auth action fails safely instead of throwing.
+ */
+const authUnavailable = supabaseConfigError !== null
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -31,6 +40,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null
 
   const loadProfile = useCallback(async (id: string) => {
+    if (authUnavailable) {
+      return
+    }
+
     const requestId = ++profileRequest.current
 
     const { data, error } = await supabase
@@ -60,6 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    if (authUnavailable) {
+      setSession(null)
+      setProfile(null)
+      setLoading(false)
+      return
+    }
+
     let active = true
 
     void supabase.auth.getSession().then(({ data }) => {
@@ -98,6 +118,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
+      if (authUnavailable) {
+        return { error: 'unknown' }
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
@@ -116,6 +140,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role,
       language,
     }: SignUpInput): Promise<SignUpResult> => {
+      if (authUnavailable) {
+        return { error: 'unknown', needsEmailConfirmation: false }
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -145,7 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
+    if (!authUnavailable) {
+      await supabase.auth.signOut()
+    }
     setSession(null)
     setProfile(null)
     setProfileError(null)
@@ -153,6 +183,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const requestPasswordReset = useCallback(
     async (email: string): Promise<AuthResult> => {
+      if (authUnavailable) {
+        return { error: 'unknown' }
+      }
+
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
         {
@@ -167,6 +201,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updatePassword = useCallback(
     async (password: string): Promise<AuthResult> => {
+      if (authUnavailable) {
+        return { error: 'unknown' }
+      }
+
       const { error } = await supabase.auth.updateUser({ password })
 
       return { error: error ? toAuthErrorCode(error) : null }
@@ -175,6 +213,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const refreshProfile = useCallback(async () => {
+    if (authUnavailable) {
+      return
+    }
     if (userId) {
       await loadProfile(userId)
     }

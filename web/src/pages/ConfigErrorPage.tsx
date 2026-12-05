@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Container } from '../components/ui/Container'
@@ -44,6 +45,15 @@ export default function ConfigErrorPage({
           </p>
           <p className="mt-3 text-xs leading-6 text-campus-navy/50 [overflow-wrap:anywhere]">
             {t.config.note}
+          </p>
+          <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm leading-6 text-teal-900">
+            {t.config.demoNotice}{' '}
+            <Link
+              to="/modules"
+              className="font-bold underline underline-offset-2 hover:text-campus-navy"
+            >
+              {t.config.demoLink}
+            </Link>
           </p>
 
           <Button

@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
 import { ProtectedRoute } from './routes/ProtectedRoute'
+import { RequireSupabase } from './routes/RequireSupabase'
 import { RoleRoute } from './routes/RoleRoute'
 
 const HomePage = lazy(() => import('./pages/public/HomePage'))
@@ -54,16 +55,18 @@ function App() {
           <Route path="modules/map" element={<CampusMapPage />} />
           <Route path="modules/assistant" element={<AssistantPage />} />
 
-          <Route path="auth/login" element={<LoginPage />} />
-          <Route path="auth/register" element={<RegisterPage />} />
-          <Route
-            path="auth/forgot-password"
-            element={<ForgotPasswordPage />}
-          />
-          <Route
-            path="auth/reset-password"
-            element={<ResetPasswordPage />}
-          />
+          <Route element={<RequireSupabase />}>
+            <Route path="auth/login" element={<LoginPage />} />
+            <Route path="auth/register" element={<RegisterPage />} />
+            <Route
+              path="auth/forgot-password"
+              element={<ForgotPasswordPage />}
+            />
+            <Route
+              path="auth/reset-password"
+              element={<ResetPasswordPage />}
+            />
+          </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route path="compte" element={<AccountPage />} />

@@ -4,19 +4,20 @@ import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './features/auth'
 import { LanguageProvider } from './features/i18n'
-import { supabaseConfigError } from './integrations/supabase/env'
-import ConfigErrorPage from './pages/ConfigErrorPage'
 
+/**
+ * The app always renders, even when Supabase is not configured.
+ * AuthProvider reports "no session" in that case and the demo routes
+ * under /modules/* (and the public announcements) work without a backend.
+ * Only the auth flows show the configuration error page (see
+ * routes/RequireSupabase).
+ */
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <LanguageProvider>
-      {supabaseConfigError ? (
-        <ConfigErrorPage error={supabaseConfigError} />
-      ) : (
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      )}
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </LanguageProvider>
   </StrictMode>,
 )

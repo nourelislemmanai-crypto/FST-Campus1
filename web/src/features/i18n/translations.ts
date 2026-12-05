@@ -113,6 +113,8 @@ export interface Translation {
     missingText: string
     secretText: string
     note: string
+    demoNotice: string
+    demoLink: string
     reload: string
   }
   notFound: {
@@ -336,6 +338,9 @@ export const translations: Record<Language, Translation> = {
       secretText:
         'La clé actuelle est une clé secrète et ne doit jamais être utilisée dans le navigateur. Remplacez-la par la clé publishable du projet. Si cette clé secrète a été exposée, réinitialisez-la dans le tableau de bord Supabase.',
       note: 'Aucune clé secrète ne doit être préfixée par VITE_. Consultez web/.env.example et supabase/README.md.',
+      demoNotice:
+        'La démonstration frontend reste disponible : les modules de démonstration fonctionnent sans connexion Supabase.',
+      demoLink: 'Voir les modules de démonstration',
       reload: 'Recharger la page',
     },
     notFound: {
@@ -553,6 +558,9 @@ export const translations: Record<Language, Translation> = {
       secretText:
         'المفتاح الحالي مفتاح سري ويجب ألا يُستخدم أبدًا في المتصفح. استبدله بمفتاح publishable الخاص بالمشروع. إذا تم كشف المفتاح السري، فأعد تعيينه من لوحة تحكم Supabase.',
       note: 'لا تضع أي مفتاح سري في متغير يبدأ بـ VITE_. راجع web/.env.example و supabase/README.md.',
+      demoNotice:
+        'ما زال العرض التجريبي للواجهة متاحًا: تعمل وحدات العرض دون اتصال Supabase.',
+      demoLink: 'عرض وحدات العرض التجريبي',
       reload: 'إعادة تحميل الصفحة',
     },
     notFound: {

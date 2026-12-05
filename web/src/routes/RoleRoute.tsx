@@ -8,10 +8,21 @@ interface RoleRouteProps {
 }
 
 export function RoleRoute({ allow }: RoleRouteProps) {
-  const { session, role, profile, profileError, loading } = useAuth()
+  const { session, role, profile, profileError, loading, demoSession } =
+    useAuth()
 
   if (loading) {
     return <PageLoader />
+  }
+
+  // Demo session (Supabase unconfigured only): it unlocks exactly one
+  // role space. A demo role that does not match is refused, never
+  // silently shown another role's dashboard.
+  if (demoSession) {
+    if (demoSession.role !== allow) {
+      return <Navigate to="/acces-refuse" replace />
+    }
+    return <Outlet />
   }
 
   if (!session) {

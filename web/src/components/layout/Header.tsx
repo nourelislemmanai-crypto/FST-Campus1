@@ -17,7 +17,7 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 export function Header() {
   const { t } = useLanguage()
   const { copy } = useDemoCopy()
-  const { session, profile, loading, signOut } = useAuth()
+  const { session, profile, loading, signOut, demoSession } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -63,6 +63,19 @@ export function Header() {
   }
 
   const firstName = profile?.full_name.trim().split(/\s+/)[0]
+  // A demo session signs the visitor in as a demo role: the header then
+  // shows their space and a logout control instead of "Connexion".
+  const signedIn = Boolean(session || demoSession)
+  const spaceLabel =
+    firstName ??
+    (demoSession
+      ? demoSession.role === 'student'
+        ? t.auth.roleStudent
+        : demoSession.role === 'teacher'
+          ? t.auth.roleTeacher
+          : t.auth.roleAdmin
+      : t.auth.mySpace)
+  const spaceHome = roleHome(profile?.role ?? demoSession?.role)
 
   return (
     <header className="sticky top-0 z-50 border-b border-campus-navy/10 bg-campus-white/95 backdrop-blur">
@@ -116,15 +129,15 @@ export function Header() {
             <LanguageSwitcher />
 
             {!loading ? (
-              session ? (
+              signedIn ? (
                 <div className="hidden items-center gap-1 lg:flex">
                   <Link
-                    to={roleHome(profile?.role)}
+                    to={spaceHome}
                     className="inline-flex max-w-40 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-campus-navy transition-colors hover:bg-campus-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                   >
                     <UserIcon className="size-4 text-campus-blue" />
                     <span className="truncate">
-                      {firstName || t.auth.mySpace}
+                      {spaceLabel}
                     </span>
                   </Link>
                   <button
@@ -210,23 +223,25 @@ export function Header() {
               ))}
 
               <div className="mt-3 border-t border-campus-navy/10 pt-3">
-                {session ? (
+                {signedIn ? (
                   <div className="flex flex-col gap-1">
                     <Link
-                      to={roleHome(profile?.role)}
+                      to={spaceHome}
                       onClick={closeMenu}
                       className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-campus-navy transition-colors hover:bg-campus-navy/5"
                     >
                       <UserIcon className="size-4 text-campus-blue" />
                       {t.auth.mySpace}
                     </Link>
-                    <Link
-                      to="/compte"
-                      onClick={closeMenu}
-                      className="rounded-xl px-4 py-3 text-sm font-semibold text-campus-navy/75 transition-colors hover:bg-campus-navy/5"
-                    >
-                      {t.auth.account}
-                    </Link>
+                    {session ? (
+                      <Link
+                        to="/compte"
+                        onClick={closeMenu}
+                        className="rounded-xl px-4 py-3 text-sm font-semibold text-campus-navy/75 transition-colors hover:bg-campus-navy/5"
+                      >
+                        {t.auth.account}
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       onClick={handleSignOut}

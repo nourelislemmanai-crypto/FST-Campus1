@@ -106,6 +106,14 @@ export interface AuthTranslation {
   forbiddenTitle: string
   forbiddenText: string
   secureNote: string
+  demo: {
+    title: string
+    text: string
+    chooseRole: string
+    note: string
+    banner: string
+    enter: string
+  }
   validation: {
     required: string
     email: string
@@ -255,6 +263,16 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     forbiddenText: 'Votre rôle ne permet pas d’accéder à cette page.',
     secureNote:
       'Vos données sont protégées par des politiques RLS appliquées directement dans PostgreSQL.',
+    demo: {
+      title: 'Connexion démo',
+      text: 'La connexion réelle nécessite Supabase, qui n’est pas configuré dans cette démo. Vous pouvez explorer les espaces avec un compte de démonstration : aucune donnée réelle n’est utilisée.',
+      chooseRole:
+        'Choisissez un rôle de démonstration pour explorer l’espace correspondant.',
+      note: 'Session enregistrée uniquement dans ce navigateur. Déconnectez-vous pour l’effacer. Ce n’est pas un compte réel.',
+      banner:
+        'Session de démonstration — données fictives uniquement, aucune donnée réelle.',
+      enter: 'Entrer en mode démo',
+    },
     validation: {
       required: 'Ce champ est obligatoire.',
       email: 'Saisissez une adresse email valide.',
@@ -410,6 +428,14 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     forbiddenText: 'دورك لا يسمح بالوصول إلى هذه الصفحة.',
     secureNote:
       'بياناتك محمية بسياسات RLS تُطبَّق مباشرة داخل PostgreSQL.',
+    demo: {
+      title: 'دخول تجريبي',
+      text: 'يتطلب الدخول الحقيقي Supabase، وهو غير مُعدّ في هذا العرض التجريبي. يمكنك استكشاف المساحات بحساب تجريبي: لا تُستخدم أي بيانات حقيقية.',
+      chooseRole: 'اختر دورًا تجريبيًا لاستكشاف المساحة المقابلة.',
+      note: 'تُحفظ الجلسة في هذا المتصفح فقط. سجّل الخروج لمسحها. هذا ليس حسابًا حقيقيًا.',
+      banner: 'جلسة تجريبية — بيانات افتراضية فقط، لا بيانات حقيقية.',
+      enter: 'الدخول في الوضع التجريبي',
+    },
     validation: {
       required: 'هذا الحقل مطلوب.',
       email: 'أدخل بريدًا إلكترونيًا صالحًا.',

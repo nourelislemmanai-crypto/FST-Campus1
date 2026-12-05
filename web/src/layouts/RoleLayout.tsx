@@ -1,6 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { Container } from '../components/ui/Container'
+import { Badge } from '../components/ui/Badge'
 import {
   BellIcon,
   BookOpenIcon,
@@ -9,12 +10,14 @@ import {
   FileTextIcon,
   GraduationCapIcon,
   HeartIcon,
+  LogOutIcon,
   MailIcon,
   MegaphoneIcon,
   MenuIcon,
   SparklesIcon,
   type IconProps,
 } from '../components/ui/icons'
+import { useAuth } from '../features/auth'
 import { useLanguage } from '../features/i18n'
 import { useDemoCopy } from '../features/demo/useDemoCopy'
 import { cn } from '../utils/cn'
@@ -40,7 +43,14 @@ export function RoleLayout({
 }) {
   const { t } = useLanguage()
   const { copy } = useDemoCopy()
+  const { demoSession, signOut } = useAuth()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const handleDemoSignOut = async () => {
+    await signOut()
+    navigate('/', { replace: true })
+  }
 
   const dashboardLabel =
     role === 'student'
@@ -125,6 +135,20 @@ export function RoleLayout({
 
   return (
     <Container className="py-8 lg:py-10">
+      {demoSession ? (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-campus-teal/30 bg-campus-teal/10 px-4 py-3 text-sm text-campus-navy">
+          <Badge tone="teal">{copy.common.demoBadge}</Badge>
+          <p className="min-w-0 flex-1 leading-6">{t.auth.demo.banner}</p>
+          <button
+            type="button"
+            onClick={() => void handleDemoSignOut()}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-campus-navy transition-colors hover:bg-campus-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+          >
+            <LogOutIcon className="size-4" />
+            {t.auth.logout}
+          </button>
+        </div>
+      ) : null}
       <button
         type="button"
         onClick={() => setMenuOpen((open) => !open)}

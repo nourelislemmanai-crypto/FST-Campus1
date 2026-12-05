@@ -9,9 +9,15 @@ import {
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../../integrations/supabase'
 import { supabaseConfigError } from '../../integrations/supabase/env'
-import type { Profile } from '../../types/database'
+import type { Profile, UserRole } from '../../types/database'
 import { AuthContext } from './authContext'
 import { toAuthErrorCode } from './authErrors'
+import {
+  clearDemoSession,
+  readDemoSession,
+  saveDemoSession,
+  type DemoSession,
+} from './demoSession'
 import type {
   AuthErrorCode,
   AuthResult,
@@ -38,6 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // to wait for, the demo renders immediately.
   const [loading, setLoading] = useState(!authUnavailable)
   const [profileError, setProfileError] = useState<AuthErrorCode | null>(null)
+  // Demo role session, only ever used while Supabase is unconfigured.
+  // It is read once from localStorage and kept in state so route guards
+  // and layouts react to login/logout without a reload.
+  const [demoSession, setDemoSession] = useState<DemoSession | null>(() =>
+    authUnavailable ? readDemoSession() : null,
+  )
   const profileRequest = useRef(0)
   const userId = session?.user.id ?? null
 
@@ -175,9 +187,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!authUnavailable) {
       await supabase.auth.signOut()
     }
+    // A demo logout clears the local demo session too.
+    clearDemoSession()
+    setDemoSession(null)
     setSession(null)
     setProfile(null)
     setProfileError(null)
+  }, [])
+
+  const signInDemo = useCallback((role: UserRole) => {
+    // Demo mode exists only while Supabase is unconfigured. When the
+    // backend is configured the real auth path applies and this is a
+    // no-op, so a demo role can never bypass real authentication.
+    if (!authUnavailable) {
+      return
+    }
+    setDemoSession(saveDemoSession(role))
   }, [])
 
   const requestPasswordReset = useCallback(
@@ -228,9 +253,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: profile?.role ?? null,
       loading,
       profileError,
+      demoSession,
       signIn,
       signUp,
       signOut,
+      signInDemo,
       requestPasswordReset,
       updatePassword,
       refreshProfile,
@@ -240,9 +267,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading,
       profileError,
+      demoSession,
       signIn,
       signUp,
       signOut,
+      signInDemo,
       requestPasswordReset,
       updatePassword,
       refreshProfile,

@@ -1,5 +1,6 @@
 import type { Session, User } from '@supabase/supabase-js'
 import type { Profile, UserRole } from '../../types/database'
+import type { DemoSession } from './demoSession'
 
 export type PublicSignUpRole = 'student' | 'teacher'
 
@@ -44,9 +45,19 @@ export interface AuthContextValue {
   role: UserRole | null
   loading: boolean
   profileError: AuthErrorCode | null
+  /**
+   * Demo role session, set only while Supabase is not configured.
+   * Never a real authentication: it only unlocks the demo role spaces.
+   */
+  demoSession: DemoSession | null
   signIn: (email: string, password: string) => Promise<AuthResult>
   signUp: (input: SignUpInput) => Promise<SignUpResult>
   signOut: () => Promise<void>
+  /**
+   * Enter as a demo role. No-op when Supabase is configured: the real
+   * auth path applies there and no demo mode is offered.
+   */
+  signInDemo: (role: UserRole) => void
   requestPasswordReset: (email: string) => Promise<AuthResult>
   updatePassword: (password: string) => Promise<AuthResult>
   refreshProfile: () => Promise<void>

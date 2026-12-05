@@ -93,8 +93,15 @@ function App() {
           />
           <Route path="modules/favoris" element={<FavouritesPage />} />
 
+          {/*
+            Login stays outside RequireSupabase: when Supabase is not
+            configured the page offers the clearly labelled demo login
+            instead of the real form. Register / password reset genuinely
+            need Supabase and stay behind the gate.
+          */}
+          <Route path="auth/login" element={<LoginPage />} />
+
           <Route element={<RequireSupabase />}>
-            <Route path="auth/login" element={<LoginPage />} />
             <Route path="auth/register" element={<RegisterPage />} />
             <Route
               path="auth/forgot-password"
@@ -108,44 +115,51 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="compte" element={<AccountPage />} />
+          </Route>
 
-            <Route element={<RoleRoute allow="student" />}>
-              <Route element={<StudentLayout />}>
-                <Route
-                  path="espace/etudiant"
-                  element={<StudentDashboardPage />}
-                />
-                <Route
-                  path="espace/etudiant/notifications"
-                  element={<NotificationsPage />}
-                />
-              </Route>
+          {/*
+            Role spaces sit outside ProtectedRoute on purpose: RoleRoute
+            itself accepts either a real Supabase session or a demo
+            session (Supabase unconfigured only) and refuses a wrong
+            role. /compte stays behind ProtectedRoute because it needs a
+            real profile.
+          */}
+          <Route element={<RoleRoute allow="student" />}>
+            <Route element={<StudentLayout />}>
+              <Route
+                path="espace/etudiant"
+                element={<StudentDashboardPage />}
+              />
+              <Route
+                path="espace/etudiant/notifications"
+                element={<NotificationsPage />}
+              />
             </Route>
+          </Route>
 
-            <Route element={<RoleRoute allow="teacher" />}>
-              <Route element={<TeacherLayout />}>
-                <Route
-                  path="espace/enseignant"
-                  element={<TeacherDashboardPage />}
-                />
-                <Route
-                  path="espace/enseignant/annonces"
-                  element={<TeacherAnnouncementsPage />}
-                />
-              </Route>
+          <Route element={<RoleRoute allow="teacher" />}>
+            <Route element={<TeacherLayout />}>
+              <Route
+                path="espace/enseignant"
+                element={<TeacherDashboardPage />}
+              />
+              <Route
+                path="espace/enseignant/annonces"
+                element={<TeacherAnnouncementsPage />}
+              />
             </Route>
+          </Route>
 
-            <Route element={<RoleRoute allow="admin" />}>
-              <Route element={<AdminLayout />}>
-                <Route
-                  path="espace/administration"
-                  element={<AdminDashboardPage />}
-                />
-                <Route
-                  path="espace/administration/annonces"
-                  element={<AdminAnnouncementsPage />}
-                />
-              </Route>
+          <Route element={<RoleRoute allow="admin" />}>
+            <Route element={<AdminLayout />}>
+              <Route
+                path="espace/administration"
+                element={<AdminDashboardPage />}
+              />
+              <Route
+                path="espace/administration/annonces"
+                element={<AdminAnnouncementsPage />}
+              />
             </Route>
           </Route>
 

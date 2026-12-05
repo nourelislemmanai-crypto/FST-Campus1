@@ -16,13 +16,22 @@ import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type {
   AcademicGroup,
   AcademicLevel,
+  AcademicYear,
   Department,
   Room,
+  Specialty,
   Subject,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
-type StructureTab = 'departments' | 'levels' | 'groups' | 'subjects' | 'rooms'
+type StructureTab =
+  | 'departments'
+  | 'levels'
+  | 'groups'
+  | 'subjects'
+  | 'rooms'
+  | 'years'
+  | 'specialties'
 
 const tabs: StructureTab[] = [
   'departments',
@@ -30,6 +39,8 @@ const tabs: StructureTab[] = [
   'groups',
   'subjects',
   'rooms',
+  'years',
+  'specialties',
 ]
 
 interface StructureDraft {
@@ -47,6 +58,8 @@ interface StructureDraft {
   building: string
   capacity: string
   roomType: Room['type']
+  label: string
+  startYear: string
 }
 
 const emptyDraft: StructureDraft = {
@@ -64,6 +77,8 @@ const emptyDraft: StructureDraft = {
   building: '',
   capacity: '20',
   roomType: 'lecture',
+  label: '',
+  startYear: String(new Date().getFullYear()),
 }
 
 type EditorState = { tab: StructureTab; id?: string } | null
@@ -75,6 +90,8 @@ export default function StructurePage() {
   const groups = useDemoCollection('groups')
   const subjects = useDemoCollection('subjects')
   const rooms = useDemoCollection('rooms')
+  const years = useDemoCollection('academicYears')
+  const specialties = useDemoCollection('specialties')
 
   const [tab, setTab] = useState<StructureTab>('departments')
   const [search, setSearch] = useState('')
@@ -91,13 +108,17 @@ export default function StructurePage() {
     levels.loading ||
     groups.loading ||
     subjects.loading ||
-    rooms.loading
+    rooms.loading ||
+    years.loading ||
+    specialties.loading
   const error =
     departments.error ||
     levels.error ||
     groups.error ||
     subjects.error ||
-    rooms.error
+    rooms.error ||
+    years.error ||
+    specialties.error
 
   const reload = () => {
     departments.reload()
@@ -105,6 +126,8 @@ export default function StructurePage() {
     groups.reload()
     subjects.reload()
     rooms.reload()
+    years.reload()
+    specialties.reload()
   }
 
   const departmentName = (id: string) => {
@@ -150,12 +173,27 @@ export default function StructurePage() {
     matches(item.code, item.building),
   )
 
+  const filteredYears = years.items.filter((item) =>
+    matches(item.label, String(item.startYear)),
+  )
+
+  const filteredSpecialties = specialties.items.filter((item) =>
+    matches(
+      item.code,
+      item.name.fr,
+      item.name.ar,
+      departmentName(item.departmentId),
+    ),
+  )
+
   const counts: Record<StructureTab, number> = {
     departments: filteredDepartments.length,
     levels: filteredLevels.length,
     groups: filteredGroups.length,
     subjects: filteredSubjects.length,
     rooms: filteredRooms.length,
+    years: filteredYears.length,
+    specialties: filteredSpecialties.length,
   }
 
   const openCreate = () => {
@@ -213,6 +251,24 @@ export default function StructurePage() {
         departmentId: item.departmentId,
         semester: String(item.semester),
         credits: String(item.credits),
+      })
+    } else if (currentTab === 'years') {
+      const item = years.items.find((entry) => entry.id === id)
+      if (!item) return
+      setDraft({
+        ...emptyDraft,
+        label: item.label,
+        startYear: String(item.startYear),
+      })
+    } else if (currentTab === 'specialties') {
+      const item = specialties.items.find((entry) => entry.id === id)
+      if (!item) return
+      setDraft({
+        ...emptyDraft,
+        code: item.code,
+        nameFr: item.name.fr,
+        nameAr: item.name.ar,
+        departmentId: item.departmentId,
       })
     } else {
       const item = rooms.items.find((entry) => entry.id === id)
@@ -290,6 +346,34 @@ export default function StructurePage() {
       }
       if (editor.id) await subjects.update(editor.id, payload)
       else await subjects.create({ id: createId('sub'), ...payload })
+    } else if (editor.tab === 'years') {
+      if (!draft.label.trim()) {
+        setFormError(copy.common.required)
+        return
+      }
+      const payload = {
+        label: draft.label.trim(),
+        startYear: Number(draft.startYear) || new Date().getFullYear(),
+      }
+      if (editor.id) await years.update(editor.id, payload)
+      else await years.create({ id: createId('year'), ...payload })
+    } else if (editor.tab === 'specialties') {
+      if (
+        !draft.code.trim() ||
+        !draft.nameFr.trim() ||
+        !draft.nameAr.trim() ||
+        !draft.departmentId
+      ) {
+        setFormError(copy.common.required)
+        return
+      }
+      const payload = {
+        code: draft.code.trim().toUpperCase(),
+        name: { fr: draft.nameFr.trim(), ar: draft.nameAr.trim() },
+        departmentId: draft.departmentId,
+      }
+      if (editor.id) await specialties.update(editor.id, payload)
+      else await specialties.create({ id: createId('spec'), ...payload })
     } else {
       if (!draft.code.trim() || !draft.building.trim()) {
         setFormError(copy.common.required)
@@ -316,6 +400,8 @@ export default function StructurePage() {
     if (deleting.tab === 'groups') await groups.remove(deleting.id!)
     if (deleting.tab === 'subjects') await subjects.remove(deleting.id!)
     if (deleting.tab === 'rooms') await rooms.remove(deleting.id!)
+    if (deleting.tab === 'years') await years.remove(deleting.id!)
+    if (deleting.tab === 'specialties') await specialties.remove(deleting.id!)
     setDeleting(null)
   }
 
@@ -333,6 +419,13 @@ export default function StructurePage() {
     }
     if (currentTab === 'subjects') {
       const item = subjects.items.find((entry) => entry.id === id)
+      return item ? pick(item.name, language) : ''
+    }
+    if (currentTab === 'years') {
+      return years.items.find((entry) => entry.id === id)?.label ?? ''
+    }
+    if (currentTab === 'specialties') {
+      const item = specialties.items.find((entry) => entry.id === id)
       return item ? pick(item.name, language) : ''
     }
     return rooms.items.find((entry) => entry.id === id)?.code ?? ''
@@ -385,7 +478,11 @@ export default function StructurePage() {
                     ? groups.items.length
                     : entry === 'subjects'
                       ? subjects.items.length
-                      : rooms.items.length}
+                      : entry === 'rooms'
+                        ? rooms.items.length
+                        : entry === 'years'
+                          ? years.items.length
+                          : specialties.items.length}
             </span>
           </button>
         ))}
@@ -516,6 +613,40 @@ export default function StructurePage() {
                     deleteLabel={copy.common.delete}
                     onEdit={() => openEdit('rooms', item.id)}
                     onDelete={() => setDeleting({ tab: 'rooms', id: item.id })}
+                  />
+                ))
+              : null}
+
+            {tab === 'years'
+              ? filteredYears.map((item) => (
+                  <YearCard
+                    key={item.id}
+                    item={item}
+                    labels={{
+                      startYear: copy.structure.fields.startYear,
+                    }}
+                    editLabel={copy.common.edit}
+                    deleteLabel={copy.common.delete}
+                    onEdit={() => openEdit('years', item.id)}
+                    onDelete={() => setDeleting({ tab: 'years', id: item.id })}
+                  />
+                ))
+              : null}
+
+            {tab === 'specialties'
+              ? filteredSpecialties.map((item) => (
+                  <SpecialtyCard
+                    key={item.id}
+                    item={item}
+                    department={departmentName(item.departmentId)}
+                    language={language}
+                    labels={{
+                      department: copy.structure.fields.department,
+                    }}
+                    editLabel={copy.common.edit}
+                    deleteLabel={copy.common.delete}
+                    onEdit={() => openEdit('specialties', item.id)}
+                    onDelete={() => setDeleting({ tab: 'specialties', id: item.id })}
                   />
                 ))
               : null}
@@ -753,6 +884,77 @@ export default function StructurePage() {
                       credits: event.target.value,
                     }))
                   }
+                />
+              </div>
+            </>
+          ) : null}
+
+          {editor?.tab === 'years' ? (
+            <>
+              <FormField
+                label={copy.structure.fields.label}
+                value={draft.label}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, label: event.target.value }))
+                }
+                required
+              />
+              <FormField
+                label={copy.structure.fields.startYear}
+                type="number"
+                min={2000}
+                max={2100}
+                value={draft.startYear}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    startYear: event.target.value,
+                  }))
+                }
+              />
+            </>
+          ) : null}
+
+          {editor?.tab === 'specialties' ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  label={copy.structure.fields.code}
+                  value={draft.code}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, code: event.target.value }))
+                  }
+                  required
+                />
+                <SelectField
+                  label={copy.structure.fields.department}
+                  value={draft.departmentId}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      departmentId: event.target.value,
+                    }))
+                  }
+                  options={departmentOptions}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  label={copy.structure.fields.nameFr}
+                  value={draft.nameFr}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, nameFr: event.target.value }))
+                  }
+                  required
+                />
+                <FormField
+                  label={copy.structure.fields.nameAr}
+                  value={draft.nameAr}
+                  dir="rtl"
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, nameAr: event.target.value }))
+                  }
+                  required
                 />
               </div>
             </>
@@ -1080,6 +1282,86 @@ function RoomCard({
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <Detail label={labels.building} value={item.building} />
         <Detail label={labels.capacity} value={String(item.capacity)} />
+      </dl>
+      <CardActions
+        onEdit={onEdit}
+        onDelete={onDelete}
+        editLabel={editLabel}
+        deleteLabel={deleteLabel}
+      />
+    </Card>
+  )
+}
+
+function YearCard({
+  item,
+  labels,
+  editLabel,
+  deleteLabel,
+  onEdit,
+  onDelete,
+}: {
+  item: AcademicYear
+  labels: { startYear: string }
+  editLabel: string
+  deleteLabel: string
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  return (
+    <Card className="flex flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex size-11 items-center justify-center rounded-2xl bg-campus-navy/10 text-[11px] font-extrabold text-campus-navy">
+          {item.startYear}
+        </span>
+        <Badge tone="blue">{item.label}</Badge>
+      </div>
+      <h2 className="mt-3 text-lg font-bold text-campus-navy">{item.label}</h2>
+      <dl className="mt-4 grid grid-cols-2 gap-3">
+        <Detail label={labels.startYear} value={String(item.startYear)} />
+      </dl>
+      <CardActions
+        onEdit={onEdit}
+        onDelete={onDelete}
+        editLabel={editLabel}
+        deleteLabel={deleteLabel}
+      />
+    </Card>
+  )
+}
+
+function SpecialtyCard({
+  item,
+  department,
+  language,
+  labels,
+  editLabel,
+  deleteLabel,
+  onEdit,
+  onDelete,
+}: {
+  item: Specialty
+  department: string
+  language: 'fr' | 'ar'
+  labels: { department: string }
+  editLabel: string
+  deleteLabel: string
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  return (
+    <Card className="flex flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex size-11 items-center justify-center rounded-2xl bg-campus-teal/10 text-sm font-extrabold text-campus-teal">
+          {item.code}
+        </span>
+        <Badge tone="teal">{department}</Badge>
+      </div>
+      <h2 className="mt-3 text-lg font-bold text-campus-navy">
+        {pick(item.name, language)}
+      </h2>
+      <dl className="mt-4 grid grid-cols-2 gap-3">
+        <Detail label={labels.department} value={department} />
       </dl>
       <CardActions
         onEdit={onEdit}

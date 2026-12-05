@@ -20,7 +20,11 @@ import {
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
-import type { ResourceItem, ResourceType } from '../../features/demo/types'
+import type {
+  Chapter,
+  ResourceItem,
+  ResourceType,
+} from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
 interface ResourceDraft {
@@ -34,6 +38,9 @@ interface ResourceDraft {
   fileType: ResourceItem['fileType']
   size: string
   downloads: string
+  url: string
+  yearId: string
+  specialtyId: string
 }
 
 const emptyDraft: ResourceDraft = {
@@ -47,6 +54,9 @@ const emptyDraft: ResourceDraft = {
   fileType: 'PDF',
   size: '1 Mo',
   downloads: '0',
+  url: '',
+  yearId: '',
+  specialtyId: '',
 }
 
 const typeTone: Record<ResourceType, 'blue' | 'teal' | 'accent' | 'navy' | 'neutral'> = {
@@ -55,6 +65,8 @@ const typeTone: Record<ResourceType, 'blue' | 'teal' | 'accent' | 'navy' | 'neut
   tp: 'accent',
   exam: 'navy',
   correction: 'neutral',
+  video: 'teal',
+  external: 'accent',
 }
 
 export default function ResourcesPage({ coursesView = false }: { coursesView?: boolean }) {
@@ -62,12 +74,19 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
   const collection = useDemoCollection('resources')
   const subjects = useDemoCollection('subjects')
   const levels = useDemoCollection('levels')
+  const years = useDemoCollection('academicYears')
+  const specialties = useDemoCollection('specialties')
+  const chapters = useDemoCollection('chapters')
   const favourites = useFavourites()
 
   const [search, setSearch] = useState('')
   const [type, setType] = useState('all')
   const [levelId, setLevelId] = useState('all')
   const [subjectId, setSubjectId] = useState('all')
+  const [yearId, setYearId] = useState('all')
+  const [specialtyId, setSpecialtyId] = useState('all')
+  const [semester, setSemester] = useState('all')
+  const [chapterSubjectId, setChapterSubjectId] = useState('all')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ResourceItem | null>(null)
   const [draft, setDraft] = useState<ResourceDraft>(emptyDraft)
@@ -85,6 +104,17 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     const item = levels.items.find((entry) => entry.id === id)
     return item ? `${item.code} — ${pick(item.name, language)}` : copy.common.notSpecified
   }
+  const yearLabel = (id?: string) => {
+    if (!id) return null
+    return years.items.find((entry) => entry.id === id)?.label ?? null
+  }
+  const specialtyName = (id?: string) => {
+    if (!id) return null
+    const item = specialties.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : null
+  }
+  const subjectSemester = (id: string) =>
+    subjects.items.find((entry) => entry.id === id)?.semester ?? null
 
   const query = search.trim().toLowerCase()
   const filtered = collection.items
@@ -92,6 +122,10 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       if (type !== 'all' && item.type !== type) return false
       if (levelId !== 'all' && item.levelId !== levelId) return false
       if (subjectId !== 'all' && item.subjectId !== subjectId) return false
+      if (yearId !== 'all' && item.yearId !== yearId) return false
+      if (specialtyId !== 'all' && item.specialtyId !== specialtyId) return false
+      if (semester !== 'all' && subjectSemester(item.subjectId) !== Number(semester))
+        return false
       if (!query) return true
       return [
         item.title.fr,
@@ -106,12 +140,21 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     })
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
 
+  const filteredChapters = chapters.items
+    .filter(
+      (item) =>
+        chapterSubjectId === 'all' || item.subjectId === chapterSubjectId,
+    )
+    .sort((left, right) => left.order - right.order)
+
   const openCreate = () => {
     setEditing(null)
     setDraft({
       ...emptyDraft,
       subjectId: subjects.items[0]?.id ?? '',
       levelId: levels.items[0]?.id ?? '',
+      yearId: years.items[0]?.id ?? '',
+      specialtyId: specialties.items[0]?.id ?? '',
     })
     setFormError('')
     setEditorOpen(true)
@@ -130,6 +173,9 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       fileType: item.fileType,
       size: item.size,
       downloads: String(item.downloads),
+      url: item.url ?? '',
+      yearId: item.yearId ?? '',
+      specialtyId: item.specialtyId ?? '',
     })
     setFormError('')
     setEditorOpen(true)
@@ -148,6 +194,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       return
     }
 
+    const isLink = draft.type === 'video' || draft.type === 'external'
     const payload = {
       title: { fr: draft.titleFr.trim(), ar: draft.titleAr.trim() },
       description: {
@@ -157,10 +204,13 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       type: draft.type,
       subjectId: draft.subjectId,
       levelId: draft.levelId,
-      fileType: draft.fileType,
-      size: draft.size.trim() || '1 Mo',
+      yearId: draft.yearId || undefined,
+      specialtyId: draft.specialtyId || undefined,
+      fileType: isLink ? ('LINK' as const) : draft.fileType,
+      size: isLink ? '—' : draft.size.trim() || '1 Mo',
       downloads: Number(draft.downloads) || 0,
       updatedAt: new Date().toISOString().slice(0, 10),
+      url: isLink ? draft.url.trim() || undefined : undefined,
     }
 
     if (editing) await collection.update(editing.id, payload)
@@ -189,13 +239,25 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     collection.loading ||
     subjects.loading ||
     levels.loading ||
+    years.loading ||
+    specialties.loading ||
+    chapters.loading ||
     favourites.loading
   const error =
-    collection.error || subjects.error || levels.error || favourites.error
+    collection.error ||
+    subjects.error ||
+    levels.error ||
+    years.error ||
+    specialties.error ||
+    chapters.error ||
+    favourites.error
   const reload = () => {
     collection.reload()
     subjects.reload()
     levels.reload()
+    years.reload()
+    specialties.reload()
+    chapters.reload()
     favourites.reload()
   }
 
@@ -249,6 +311,42 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
             })),
           ]}
         />
+        <DemoFilterSelect
+          label={copy.resources.fields.year}
+          value={yearId}
+          onChange={setYearId}
+          options={[
+            { value: 'all', label: `${copy.resources.fields.year} — ${copy.common.all}` },
+            ...years.items.map((item) => ({
+              value: item.id,
+              label: item.label,
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.resources.fields.specialty}
+          value={specialtyId}
+          onChange={setSpecialtyId}
+          options={[
+            { value: 'all', label: `${copy.resources.fields.specialty} — ${copy.common.all}` },
+            ...specialties.items.map((item) => ({
+              value: item.id,
+              label: pick(item.name, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.resources.fields.semester}
+          value={semester}
+          onChange={setSemester}
+          options={[
+            { value: 'all', label: `${copy.resources.fields.semester} — ${copy.common.all}` },
+            ...[1, 2, 3, 4, 5, 6].map((value) => ({
+              value: String(value),
+              label: `S${value}`,
+            })),
+          ]}
+        />
       </DemoToolbar>
 
       {saved ? (
@@ -295,6 +393,16 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                   <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
                     {levelName(item.levelId)}
                   </span>
+                  {specialtyName(item.specialtyId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {specialtyName(item.specialtyId)}
+                    </span>
+                  ) : null}
+                  {yearLabel(item.yearId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {yearLabel(item.yearId)}
+                    </span>
+                  ) : null}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2 text-xs text-campus-navy/45">
                   <span>
@@ -304,9 +412,20 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                   <span>{formatDate(item.updatedAt, language)}</span>
                 </div>
                 <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
-                  <Button variant="ghost" size="sm" onClick={() => download(item)}>
-                    {copy.common.download}
-                  </Button>
+                  {item.url ? (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-campus-blue transition-colors hover:bg-campus-blue/5"
+                    >
+                      {copy.resources.openLink}
+                    </a>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => download(item)}>
+                      {copy.common.download}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -352,6 +471,61 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       <p className="mt-4 text-xs text-campus-navy/45">
         {copy.resources.downloadNote}
       </p>
+
+      <section aria-labelledby="chapters-heading" className="mt-10">
+        <h2
+          id="chapters-heading"
+          className="text-xl font-bold tracking-tight text-campus-navy rtl:tracking-normal"
+        >
+          {copy.resources.chaptersTitle}
+        </h2>
+        <p className="mt-1 text-sm text-campus-navy/55">
+          {copy.resources.chaptersHint}
+        </p>
+        <div className="mt-4 max-w-sm">
+          <DemoFilterSelect
+            label={copy.resources.fields.subject}
+            value={chapterSubjectId}
+            onChange={setChapterSubjectId}
+            options={[
+              { value: 'all', label: `${copy.resources.fields.subject} — ${copy.common.all}` },
+              ...subjects.items.map((item) => ({
+                value: item.id,
+                label: pick(item.name, language),
+              })),
+            ]}
+          />
+        </div>
+        {filteredChapters.length === 0 ? (
+          <p className="mt-4 text-sm text-campus-navy/55">
+            {copy.resources.chaptersEmpty}
+          </p>
+        ) : (
+          <ol className="mt-4 grid gap-3 md:grid-cols-2">
+            {filteredChapters.map((chapter: Chapter) => (
+              <li
+                key={chapter.id}
+                className="rounded-2xl border border-campus-navy/10 bg-campus-white p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-campus-navy/10 text-sm font-extrabold text-campus-navy">
+                    {chapter.order}
+                  </span>
+                  <span className="text-xs font-semibold text-campus-navy/50">
+                    {subjectName(chapter.subjectId)}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm font-bold text-campus-navy">
+                  {pick(chapter.title, language)}
+                </p>
+                <p className="mt-1 text-sm leading-6 text-campus-navy/60">
+                  {pick(chapter.description, language)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
       <Modal
         open={editorOpen}
@@ -478,6 +652,52 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
               }))}
             />
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.resources.fields.year}
+              value={draft.yearId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  yearId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...years.items.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                })),
+              ]}
+            />
+            <SelectField
+              label={copy.resources.fields.specialty}
+              value={draft.specialtyId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  specialtyId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...specialties.items.map((item) => ({
+                  value: item.id,
+                  label: pick(item.name, language),
+                })),
+              ]}
+            />
+          </div>
+          {draft.type === 'video' || draft.type === 'external' ? (
+            <FormField
+              label={copy.resources.fields.url}
+              value={draft.url}
+              dir="ltr"
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, url: event.target.value }))
+              }
+            />
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               label={copy.resources.fields.size}

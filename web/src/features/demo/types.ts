@@ -17,6 +17,27 @@ export interface Announcement {
   pinned: boolean
 }
 
+export interface AcademicYear {
+  id: string
+  label: string
+  startYear: number
+}
+
+export interface Specialty {
+  id: string
+  departmentId: string
+  name: LocalizedText
+  code: string
+}
+
+export interface Chapter {
+  id: string
+  subjectId: string
+  order: number
+  title: LocalizedText
+  description: LocalizedText
+}
+
 export interface Department {
   id: string
   code: string
@@ -83,7 +104,14 @@ export interface TimetableEntry {
   type: TimetableType
 }
 
-export type ResourceType = 'course' | 'td' | 'tp' | 'exam' | 'correction'
+export type ResourceType =
+  | 'course'
+  | 'td'
+  | 'tp'
+  | 'exam'
+  | 'correction'
+  | 'video'
+  | 'external'
 
 export interface ResourceItem {
   id: string
@@ -92,10 +120,16 @@ export interface ResourceItem {
   type: ResourceType
   subjectId: string
   levelId: string
-  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'ZIP'
+  /** Demo academic year the resource belongs to (optional). */
+  yearId?: string
+  /** Demo specialty the resource belongs to (optional). */
+  specialtyId?: string
+  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'ZIP' | 'LINK'
   size: string
   updatedAt: string
   downloads: number
+  /** Mock link for video/external resources only — never a real file. */
+  url?: string
 }
 
 export interface DemoStudent {
@@ -105,6 +139,13 @@ export interface DemoStudent {
   levelId: string
 }
 
+export type GradeWorkflowStatus =
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'published'
+  | 'rejected'
+
 export interface ResultRecord {
   id: string
   studentId: string
@@ -113,10 +154,24 @@ export interface ResultRecord {
   cc: number
   exam: number
   credits: number
+  /** Demo workflow status. Undefined on pre-Batch-C local data = published. */
+  status?: GradeWorkflowStatus
+  submittedBy?: string
+  reviewedBy?: string
+  publishedAt?: string
 }
 
-export type ExamSession = 'normal' | 'rattrapage'
-export type ExamType = 'ds' | 'exam'
+export interface GradeAuditEntry {
+  id: string
+  recordId: string
+  action: string
+  actor: string
+  at: string
+  note?: string
+}
+
+export type ExamSession = 'normal' | 'rattrapage' | 'principal'
+export type ExamType = 'ds' | 'exam' | 'controle' | 'tp'
 
 export interface ExamPaper {
   id: string
@@ -128,6 +183,11 @@ export interface ExamPaper {
   type: ExamType
   pages: number
   fileType: 'PDF'
+  /** Demo correction example only — never an official correction. */
+  hasCorrection: boolean
+  correctionLabel?: string
+  /** Demo specialty the paper belongs to (optional). */
+  specialtyId?: string
 }
 
 export type LostFoundType = 'lost' | 'found'
@@ -293,6 +353,9 @@ export interface Favourite {
 export interface DemoDatabase {
   announcements: Announcement[]
   departments: Department[]
+  academicYears: AcademicYear[]
+  specialties: Specialty[]
+  chapters: Chapter[]
   levels: AcademicLevel[]
   groups: AcademicGroup[]
   subjects: Subject[]
@@ -302,6 +365,7 @@ export interface DemoDatabase {
   resources: ResourceItem[]
   students: DemoStudent[]
   results: ResultRecord[]
+  gradeAudit: GradeAuditEntry[]
   exams: ExamPaper[]
   lostFound: LostFoundItem[]
   internships: Internship[]

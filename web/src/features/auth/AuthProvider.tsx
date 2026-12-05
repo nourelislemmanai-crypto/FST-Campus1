@@ -34,7 +34,9 @@ const authUnavailable = supabaseConfigError !== null
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  // No loading phase when Supabase is unavailable: there is no session
+  // to wait for, the demo renders immediately.
+  const [loading, setLoading] = useState(!authUnavailable)
   const [profileError, setProfileError] = useState<AuthErrorCode | null>(null)
   const profileRequest = useRef(0)
   const userId = session?.user.id ?? null
@@ -74,9 +76,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (authUnavailable) {
-      setSession(null)
-      setProfile(null)
-      setLoading(false)
       return
     }
 

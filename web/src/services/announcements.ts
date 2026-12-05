@@ -47,7 +47,21 @@ const notConfiguredResult: AnnouncementsResult = {
   error: false,
 }
 
-function mapRow(row: AcademicAnnouncement): PublishedAnnouncement {
+/** Row shape returned by the select() in runQuery. */
+type AnnouncementRow = Pick<
+  AcademicAnnouncement,
+  | 'id'
+  | 'title_fr'
+  | 'title_ar'
+  | 'body_fr'
+  | 'body_ar'
+  | 'audience'
+  | 'department_id'
+  | 'level_id'
+  | 'published_at'
+>
+
+function mapRow(row: AnnouncementRow): PublishedAnnouncement {
   return {
     id: row.id,
     title: { fr: row.title_fr, ar: row.title_ar },

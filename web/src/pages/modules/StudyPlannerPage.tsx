@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -72,6 +72,7 @@ export default function StudyPlannerPage() {
   const [timerSeconds, setTimerSeconds] = useState(25 * 60)
   const [timerRunning, setTimerRunning] = useState(false)
   const [timerDone, setTimerDone] = useState(false)
+  const secondsRef = useRef(25 * 60)
 
   usePageTitle(copy.planner.title)
 
@@ -108,18 +109,9 @@ export default function StudyPlannerPage() {
     .sort((left, right) => left.dueDate.localeCompare(right.dueDate))
     .slice(0, 5)
 
-  useEffect(() => {
-    if (!timerRunning) return
-    const id = window.setInterval(() => {
-      setTimerSeconds((current) => Math.max(0, current - 1))
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [timerRunning])
-
   const createSession = sessions.create
 
-  useEffect(() => {
-    if (!timerRunning || timerSeconds !== 0) return
+  const completeTimer = useCallback(() => {
     setTimerRunning(false)
     setTimerDone(true)
     const taskId = timerTaskId || tasks.items[0]?.id
@@ -132,18 +124,34 @@ export default function StudyPlannerPage() {
         kind: 'pomodoro',
       })
     }
+    secondsRef.current = timerDuration * 60
     setTimerSeconds(timerDuration * 60)
-  }, [timerSeconds, timerRunning, timerDuration, timerTaskId, tasks.items, createSession])
+  }, [timerTaskId, tasks.items, createSession, timerDuration])
+
+  useEffect(() => {
+    if (!timerRunning) return
+    const id = window.setInterval(() => {
+      secondsRef.current -= 1
+      setTimerSeconds(secondsRef.current)
+      if (secondsRef.current <= 0) {
+        window.clearInterval(id)
+        completeTimer()
+      }
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [timerRunning, completeTimer])
 
   const changeDuration = (minutes: number) => {
     setTimerDuration(minutes)
     setTimerRunning(false)
+    secondsRef.current = minutes * 60
     setTimerSeconds(minutes * 60)
     setTimerDone(false)
   }
 
   const resetTimer = () => {
     setTimerRunning(false)
+    secondsRef.current = timerDuration * 60
     setTimerSeconds(timerDuration * 60)
     setTimerDone(false)
   }

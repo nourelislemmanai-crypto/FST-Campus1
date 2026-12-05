@@ -76,6 +76,14 @@ export interface DemoTranslation {
     emptyTitle: string
     emptyText: string
     manageHint: string
+    publicTitle: string
+    publicDescription: string
+    teacherTitle: string
+    teacherDescription: string
+    adminTitle: string
+    adminDescription: string
+    demoNotice: string
+    manageInDemo: string
   }
   structure: {
     title: string
@@ -427,6 +435,19 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'Aucune annonce',
       emptyText: 'Aucune annonce ne correspond à la recherche.',
       manageHint: 'Les annonces sont fictives et modifiables localement.',
+      publicTitle: 'Annonces publiques',
+      publicDescription:
+        'Consultez les annonces de démonstration publiées pour tous. Ces annonces sont fictives et ne constituent pas une communication officielle.',
+      teacherTitle: 'Annonces — Enseignants',
+      teacherDescription:
+        'Annonces de démonstration destinées aux enseignants et à l’ensemble du campus.',
+      adminTitle: 'Annonces — Administration',
+      adminDescription:
+        'Toutes les annonces de démonstration. La publication se fera depuis l’espace administration une fois la base connectée.',
+      demoNotice:
+        'Démonstration locale : les annonces affichées sont fictives et stockées uniquement dans votre navigateur.',
+      manageInDemo:
+        'Gérer les annonces dans le module de démonstration',
     },
     structure: {
       title: 'Structure académique',
@@ -906,6 +927,18 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'لا توجد إعلانات',
       emptyText: 'لا يوجد إعلان يطابق البحث.',
       manageHint: 'الإعلانات افتراضية وقابلة للتعديل محليًا.',
+      publicTitle: 'الإعلانات العامة',
+      publicDescription:
+        'اطّلع على إعلانات العرض التجريبي المنشورة للجميع. هذه الإعلانات افتراضية ولا تشكّل بلاغًا رسميًا.',
+      teacherTitle: 'الإعلانات — الأساتذة',
+      teacherDescription:
+        'إعلانات تجريبية موجّهة للأساتذة ولكامل الحرم الجامعي.',
+      adminTitle: 'الإعلانات — الإدارة',
+      adminDescription:
+        'جميع إعلانات العرض التجريبي. سيتم النشر من مساحة الإدارة بعد ربط قاعدة البيانات.',
+      demoNotice:
+        'عرض محلي: الإعلانات المعروضة افتراضية ومخزّنة في متصفحك فقط.',
+      manageInDemo: 'إدارة الإعلانات في وحدة العرض التجريبي',
     },
     structure: {
       title: 'الهيكل الأكاديمي',

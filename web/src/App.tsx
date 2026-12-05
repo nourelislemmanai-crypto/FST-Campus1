@@ -33,6 +33,15 @@ const InternshipsPage = lazy(() => import('./pages/modules/InternshipsPage'))
 const ClubsPage = lazy(() => import('./pages/modules/ClubsPage'))
 const CampusMapPage = lazy(() => import('./pages/modules/CampusMapPage'))
 const AssistantPage = lazy(() => import('./pages/modules/AssistantPage'))
+const PublicAnnouncementsPage = lazy(
+  () => import('./features/announcements/pages/PublicAnnouncementsPage'),
+)
+const TeacherAnnouncementsPage = lazy(
+  () => import('./features/announcements/pages/TeacherAnnouncementsPage'),
+)
+const AdminAnnouncementsPage = lazy(
+  () => import('./features/announcements/pages/AdminAnnouncementsPage'),
+)
 
 function App() {
   return (
@@ -40,6 +49,8 @@ function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
+
+          <Route path="annonces" element={<PublicAnnouncementsPage />} />
 
           <Route path="modules" element={<ModulesHubPage />} />
           <Route path="modules/announcements" element={<AnnouncementsPage />} />
@@ -83,12 +94,20 @@ function App() {
                 path="espace/enseignant"
                 element={<RoleDashboardPage role="teacher" />}
               />
+              <Route
+                path="espace/enseignant/annonces"
+                element={<TeacherAnnouncementsPage />}
+              />
             </Route>
 
             <Route element={<RoleRoute allow="admin" />}>
               <Route
                 path="espace/administration"
                 element={<RoleDashboardPage role="admin" />}
+              />
+              <Route
+                path="espace/administration/annonces"
+                element={<AdminAnnouncementsPage />}
               />
             </Route>
           </Route>

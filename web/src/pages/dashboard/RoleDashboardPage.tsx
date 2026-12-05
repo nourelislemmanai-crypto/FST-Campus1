@@ -8,6 +8,7 @@ import { Container } from '../../components/ui/Container'
 import {
   BookOpenIcon,
   GraduationCapIcon,
+  MegaphoneIcon,
   ShieldCheckIcon,
   UserIcon,
 } from '../../components/ui/icons'
@@ -97,6 +98,12 @@ export default function RoleDashboardPage({ role }: RoleDashboardPageProps) {
   const plannedModules = modulesForRole(role)
   const moduleCopy = moduleTranslations[language]
   const phaseCopy = modulePhaseTranslations[language]
+  const announcementsPath =
+    role === 'student'
+      ? '/annonces'
+      : role === 'teacher'
+        ? '/espace/enseignant/annonces'
+        : '/espace/administration/annonces'
 
   return (
     <div>
@@ -180,6 +187,28 @@ export default function RoleDashboardPage({ role }: RoleDashboardPageProps) {
                 <p className="mt-3 text-sm leading-7 text-campus-navy/65">
                   {t.auth.dashboard.noticeText}
                 </p>
+              </Card>
+
+              <Card className="p-6 sm:p-8">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-campus-surface text-campus-blue">
+                    <MegaphoneIcon className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold text-campus-navy">
+                      {t.auth.announcementsCardTitle}
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-campus-navy/65">
+                      {t.auth.announcementsCardText}
+                    </p>
+                    <Link
+                      to={announcementsPath}
+                      className={`${buttonStyles({ variant: 'outline' })} mt-4`}
+                    >
+                      {t.auth.announcementsCardLink}
+                    </Link>
+                  </div>
+                </div>
               </Card>
 
               {role === 'admin' ? (

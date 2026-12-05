@@ -88,6 +88,10 @@ export interface AuthTranslation {
   plannedModulesTitle: string
   plannedModulesDescription: string
   plannedBadge: string
+  frontendOnlyBadge: string
+  announcementsCardTitle: string
+  announcementsCardText: string
+  announcementsCardLink: string
   inactiveModulesNote: string
   dashboard: {
     studentTitle: string
@@ -226,6 +230,11 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     plannedModulesDescription:
       'Ces modules sont planifiés mais ne sont pas encore actifs. Aucune donnée métier n’est affichée à ce stade.',
     plannedBadge: 'Planifié',
+    frontendOnlyBadge: 'Démo frontend',
+    announcementsCardTitle: 'Annonces',
+    announcementsCardText:
+      'Consultez les annonces de démonstration publiées pour votre espace.',
+    announcementsCardLink: 'Voir les annonces',
     inactiveModulesNote:
       'Les modules ci-dessous nécessitent la base de données et les migrations Supabase. Ils restent volontairement inactifs.',
     dashboard: {
@@ -376,6 +385,11 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     plannedModulesDescription:
       'هذه الوحدات مخططة لكنها غير نشطة بعد. لا تُعرض أي بيانات أكاديمية في هذه المرحلة.',
     plannedBadge: 'مخطط',
+    frontendOnlyBadge: 'عرض واجهة',
+    announcementsCardTitle: 'الإعلانات',
+    announcementsCardText:
+      'اطّلع على إعلانات العرض التجريبي المنشورة لمساحتك.',
+    announcementsCardLink: 'عرض الإعلانات',
     inactiveModulesNote:
       'تتطلب الوحدات أدناه قاعدة البيانات وترحيلات Supabase. وهي معطلة عمدًا في الوقت الحالي.',
     dashboard: {

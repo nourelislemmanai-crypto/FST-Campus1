@@ -1,6 +1,6 @@
 # Suivi du développement — FST Campus
 
-Dernière mise à jour : 4 décembre 2026
+Dernière mise à jour : 5 décembre 2026
 
 ## Avancement global
 
@@ -10,8 +10,8 @@ Dernière mise à jour : 4 décembre 2026
 | 2. Vérification de l’environnement | ✅ Terminée | Node, npm, Git, Java, Android Studio, SDK, VS Code vérifiés |
 | 3. Initialisation du projet | ✅ Terminée | Structure, Vite + React + TS, Tailwind, React Router, Git, documentation |
 | 4. Socle UI | ✅ Terminée | Design system, layouts, accueil, navigation responsive, FR/AR + RTL |
-| 5. Supabase | 🟡 Préparée | Schéma, RLS, auth et clé publishable prêts ; migrations à appliquer |
-| 6. Modules principaux | ⏳ En attente | Développement progressif module par module |
+| 5. Supabase | 🟡 Préparée | Intégration, schéma, RLS et auth prêts ; opérations base suspendues, migrations non appliquées |
+| 6. Modules principaux | ⏳ En attente | Feuille de route proposée dans `docs/ROADMAP.md`, en attente de validation |
 | 7. Tests | ⏳ En attente | Auth, rôles, permissions, uploads, responsive |
 | 8. Déploiement web | ⏳ En attente | Préparation et mise en ligne |
 | 9. Android natif | ⏳ En attente | Projet Java + XML, écrans, navigation, Supabase |
@@ -259,29 +259,115 @@ supabase/
     └── 20261204000200_stage5_rls_policies.sql
 ```
 
+## Étape 5b — Consolidation frontend sans base de données
+
+Décision du 5 décembre 2026 : **toutes les opérations Supabase sont
+suspendues**. Aucune migration n’a été appliquée, aucune table n’a été créée,
+aucun compte réel ou factice n’a été créé et aucun réglage de sécurité Supabase
+n’a été modifié. Le code d’intégration et d’authentification reste intact.
+
+### Audit de l’existant
+
+- [x] Socle UI, design system, accueil et navigation responsive terminés.
+- [x] Authentification frontend, gardes de routes et gestion de session prêts.
+- [x] Schéma SQL et politiques RLS rédigés mais non appliqués.
+- [x] Tableaux de bord de rôle présents, sans module métier.
+- [x] Page de configuration si la clé Supabase est absente ou secrète.
+- [ ] Migrations, comptes réels, RLS active et tests de bout en bout : bloqués
+      par la décision de suspendre la base.
+
+### Améliorations frontend livrées
+
+- [x] Champ mot de passe avec bouton afficher/masquer accessible
+  (`web/src/components/ui/PasswordField.tsx`)
+  - utilisé sur la connexion, l’inscription et la réinitialisation ;
+  - libellés FR/AR traduits ;
+  - positionnement logique compatible RTL.
+- [x] `FormField` accepte un contenu final optionnel, sans casser les champs
+      existants.
+- [x] Menu mobile amélioré :
+  - fermeture avec la touche `Échap` ;
+  - verrouillage du défilement du corps pendant l’ouverture ;
+  - fermeture lors du clic sur un lien ou le logo ;
+  - `aria-expanded` et `aria-controls` conservés.
+- [x] Navigation : ajout du lien « Comptes / الحسابات » vers la section
+      d’accès sécurisé, dans le header et le footer.
+- [x] Remise à zéro du défilement lors d’un changement de page
+      (`ScrollToTop`), les liens d’ancre restant intacts.
+- [x] Pages d’authentification : lien « Retour à l’accueil » ajouté sous chaque
+      formulaire.
+- [x] Page compte : affichage de l’état de confirmation de l’email et rappel
+      lorsque l’adresse n’est pas encore confirmée.
+- [x] Registre frontend des modules futurs :
+      `web/src/config/modules.ts`.
+- [x] Traductions FR/AR des modules et des phases :
+      `web/src/features/i18n/moduleTranslations.ts`.
+- [x] Tableaux de bord de rôle : section « Modules prévus pour cet espace »
+      avec badge « Planifié », phase et mention explicite que les modules sont
+      inactifs.
+- [x] Feuille de route détaillée : `docs/ROADMAP.md`.
+- [x] `README.md` mis à jour avec l’état réel et le lien vers la feuille de
+      route.
+
+### Architecture préparée pour les modules
+
+- [x] Registre central des modules avec rôles, phase et priorité.
+- [x] Copie bilingue par module, sans données officielles.
+- [x] Les tableaux de bord filtrent les modules selon le rôle.
+- [x] Aucun route métier, aucune requête métier et aucune donnée factice.
+- [x] La feuille de route précise les pages, composants et entités à créer.
+- [ ] Validation de l’ordre des modules par le porteur du projet.
+- [ ] Implémentation du premier module après validation.
+
+### Vérifications effectuées
+
+| Vérification | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 avertissement, 0 erreur |
+| `npm run build` | ✅ TypeScript + Vite OK (avertissement de taille de bundle uniquement) |
+| Accueil FR 390 px | ✅ `scrollWidth = 390`, lien Comptes présent |
+| Accueil AR 1440 px | ✅ RTL, `scrollWidth = 1440`, navigation traduite |
+| Menu mobile FR 390 px | ✅ Ouverture, 7 liens, `body overflow = hidden` |
+| Menu mobile 390 × 420 px | ✅ Menu défilable (`clientHeight = 339`, `scrollHeight = 387`) |
+| Fermeture du menu par `Échap` | ✅ Menu fermé, défilement restauré |
+| Changement de page après défilement | ✅ Position remise à `0` sur `/auth/login` |
+| Connexion FR 390 px | ✅ `scrollWidth = 390`, aucun débordement |
+| Connexion AR 390 px | ✅ RTL, libellés arabes, `scrollWidth = 390` |
+| Bouton afficher/masquer FR | ✅ `password → text → password`, libellés mis à jour |
+| Inscription FR 390 px | ✅ Deux boutons de visibilité, rôles `student`/`teacher` uniquement |
+| État email du compte | ✅ Vérifié par compilation TypeScript ; nécessite une session réelle pour l’affichage |
+| Console navigateur | ✅ Aucune erreur applicative pendant les vérifications |
+| Connexion réelle | ⛔ Non testée : décision de ne pas utiliser la base |
+
+Les tests ci-dessus n’ont créé aucun compte et n’ont établi aucune session.
+
 ## Ce qui n’est pas encore fait
 
-- Migrations non appliquées au projet Supabase : les 10 tables répondent
-  encore `HTTP 404` (`PGRST205`).
+- Opérations Supabase suspendues par décision : aucune migration, aucune table,
+  aucun compte et aucun réglage de sécurité n’a été modifié.
+- Les 10 tables prévues ne sont donc pas disponibles (elles répondraient
+  `HTTP 404` / `PGRST205`).
 - Aucun compte réel créé ; aucun administrateur amorcé.
 - Aucun test d’authentification de bout en bout avec un email confirmé.
 - Aucun module académique, note, examen ou communauté.
-- Les tableaux de bord sont des squelettes d’authentification, pas des modules
-  métier.
+- Les tableaux de bord sont des squelettes d’authentification avec modules
+  planifiés, pas des modules métier.
 - Aucun projet Android.
 - Aucune donnée officielle inventée.
 - Aucun logo officiel, PDF ou plan de campus intégré.
 - Aucun commit Git créé : l’identité Git (`user.name` / `user.email`) n’est
   toujours pas configurée sur ce Mac.
+- L’ancienne clé secrète doit toujours être réinitialisée manuellement dans le
+  tableau de bord Supabase, puis retirée de `web/.env.local`.
 
 ## Prochaine étape
 
-1. Appliquer les deux migrations dans le tableau de bord Supabase.
-2. Réinitialiser l’ancienne clé secrète et supprimer
-   `SUPABASE_SECRET_KEY_ROTATE_ME` de `web/.env.local`.
-3. Créer le premier administrateur via **Authentication → Users**, puis le
-   promouvoir avec le SQL documenté dans `supabase/README.md`.
-4. Configurer les URLs de redirection Auth.
-5. Tester inscription, confirmation email, connexion, réinitialisation et
-   gardes de rôles avec un compte réel contrôlé.
-6. Seulement ensuite, démarrer l’étape 6 (modules métier).
+1. Valider la feuille de route `docs/ROADMAP.md` et l’ordre proposé.
+2. Choisir le premier module à implémenter. Proposition : **Annonces**, car il
+   réutilise `academic_announcements` et permet de valider toute la chaîne.
+3. Ne reprendre les opérations Supabase (migrations, comptes, RLS active) que
+   sur autorisation explicite.
+4. Après autorisation seulement : appliquer les migrations, créer le premier
+   administrateur et tester l’authentification réelle.
+5. Implémenter ensuite les modules un par un, avec la définition de « terminé »
+   de la feuille de route.

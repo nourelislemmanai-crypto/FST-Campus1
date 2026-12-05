@@ -3,12 +3,13 @@
 Plateforme numérique de la communauté universitaire de la **FST Sidi Bouzid** :
 site web, application Android native et backend Supabase partagé.
 
-> **État actuel : Étape 5 — Intégration Supabase préparée.**
+> **État actuel : Étape 5 — intégration Supabase préparée, modules en attente.**
 > Le schéma PostgreSQL, les politiques RLS et les écrans d’authentification
-> FR/AR sont implémentés. **Les migrations ne sont pas encore appliquées** et
-> une clé publishable doit être fournie dans `web/.env.local`. Aucun module
+> FR/AR sont implémentés. **Les migrations ne sont pas encore appliquées** :
+> les opérations base de données sont volontairement suspendues. Aucun module
 > métier académique n’est encore développé et aucune donnée officielle n’est
-> inventée ou publiée.
+> inventée ou publiée. La feuille de route proposée est dans
+> [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Stack technique
 
@@ -156,6 +157,16 @@ l’amorçage manuel du premier administrateur.
   attribué manuellement par SQL après validation.
 - Les erreurs Supabase sont converties en clés de traduction FR/AR ; aucun
   message brut du fournisseur n’est affiché.
+
+## Feuille de route des modules
+
+La proposition d’ordre de construction, les dépendances, les pages, les
+composants et les entités de base de données sont documentés dans
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+Aucun module métier ne sera implémenté avant validation de cette feuille de
+route. Les tableaux de bord affichent uniquement des modules **planifiés**,
+sans données métier.
 
 ## Règles du projet
 

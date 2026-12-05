@@ -1,0 +1,374 @@
+import { useMemo, useState } from 'react'
+import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { FormField } from '../../components/ui/FormField'
+import { CheckboxField, SelectField, TextareaField } from '../../components/demo/Fields'
+import { DemoToolbar, DemoFilterSelect } from '../../components/demo/DemoToolbar'
+import { DemoPage } from '../../components/demo/DemoPage'
+import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
+import { Modal } from '../../components/demo/Modal'
+import { createId, formatDate, pick } from '../../features/demo/utils'
+import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import type {
+  Announcement,
+  AnnouncementCategory,
+  Audience,
+} from '../../features/demo/types'
+import { usePageTitle } from '../../hooks/usePageTitle'
+
+type CategoryFilter = AnnouncementCategory | 'all'
+type AudienceFilter = Audience | 'all'
+
+interface AnnouncementDraft {
+  titleFr: string
+  titleAr: string
+  bodyFr: string
+  bodyAr: string
+  category: AnnouncementCategory
+  audience: Audience
+  pinned: boolean
+}
+
+const emptyDraft: AnnouncementDraft = {
+  titleFr: '',
+  titleAr: '',
+  bodyFr: '',
+  bodyAr: '',
+  category: 'campus',
+  audience: 'all',
+  pinned: false,
+}
+
+export default function AnnouncementsPage() {
+  const { language, copy } = useDemoCopy()
+  const collection = useDemoCollection('announcements')
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState<CategoryFilter>('all')
+  const [audience, setAudience] = useState<AudienceFilter>('all')
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [editing, setEditing] = useState<Announcement | null>(null)
+  const [draft, setDraft] = useState<AnnouncementDraft>(emptyDraft)
+  const [formError, setFormError] = useState('')
+  const [deleting, setDeleting] = useState<Announcement | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  usePageTitle(copy.announcements.title)
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase()
+
+    return collection.items
+      .filter((item) => {
+        if (category !== 'all' && item.category !== category) return false
+        if (audience !== 'all' && item.audience !== audience) return false
+        if (!query) return true
+        return [item.title.fr, item.title.ar, item.body.fr, item.body.ar, item.author]
+          .join(' ')
+          .toLowerCase()
+          .includes(query)
+      })
+      .sort((left, right) => {
+        if (left.pinned !== right.pinned) return left.pinned ? -1 : 1
+        return right.publishedAt.localeCompare(left.publishedAt)
+      })
+  }, [collection.items, search, category, audience])
+
+  const openCreate = () => {
+    setEditing(null)
+    setDraft(emptyDraft)
+    setFormError('')
+    setEditorOpen(true)
+  }
+
+  const openEdit = (item: Announcement) => {
+    setEditing(item)
+    setDraft({
+      titleFr: item.title.fr,
+      titleAr: item.title.ar,
+      bodyFr: item.body.fr,
+      bodyAr: item.body.ar,
+      category: item.category,
+      audience: item.audience,
+      pinned: item.pinned,
+    })
+    setFormError('')
+    setEditorOpen(true)
+  }
+
+  const handleSave = async () => {
+    if (
+      !draft.titleFr.trim() ||
+      !draft.titleAr.trim() ||
+      !draft.bodyFr.trim() ||
+      !draft.bodyAr.trim()
+    ) {
+      setFormError(copy.common.required)
+      return
+    }
+
+    const payload = {
+      title: { fr: draft.titleFr.trim(), ar: draft.titleAr.trim() },
+      body: { fr: draft.bodyFr.trim(), ar: draft.bodyAr.trim() },
+      category: draft.category,
+      audience: draft.audience,
+      pinned: draft.pinned,
+    }
+
+    if (editing) {
+      await collection.update(editing.id, payload)
+    } else {
+      await collection.create({
+        id: createId('ann'),
+        ...payload,
+        author: language === 'ar' ? 'إدارة تجريبية' : 'Administration démo',
+        publishedAt: new Date().toISOString().slice(0, 10),
+      })
+    }
+
+    setEditorOpen(false)
+    setSaved(true)
+  }
+
+  const categoryOptions = [
+    { value: 'all', label: `${copy.common.category} — ${copy.common.all}` },
+    ...Object.entries(copy.announcements.categories).map(([value, label]) => ({
+      value,
+      label,
+    })),
+  ]
+
+  const audienceOptions = [
+    { value: 'all', label: `${copy.announcements.fields.audience} — ${copy.common.all}` },
+    ...Object.entries(copy.announcements.audiences).map(([value, label]) => ({
+      value,
+      label,
+    })),
+  ]
+
+  return (
+    <DemoPage
+      title={copy.announcements.title}
+      description={copy.announcements.description}
+      actions={
+        <Button onClick={openCreate}>{copy.announcements.add}</Button>
+      }
+    >
+      <DemoToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder={copy.announcements.searchPlaceholder}
+        resultCount={filtered.length}
+      >
+        <DemoFilterSelect
+          label={copy.announcements.fields.category}
+          value={category}
+          onChange={(value) => setCategory(value as CategoryFilter)}
+          options={categoryOptions}
+        />
+        <DemoFilterSelect
+          label={copy.announcements.fields.audience}
+          value={audience}
+          onChange={(value) => setAudience(value as AudienceFilter)}
+          options={audienceOptions}
+        />
+      </DemoToolbar>
+
+      {saved ? (
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+        >
+          {copy.common.saved}
+        </p>
+      ) : null}
+
+      <div className="mt-6">
+        {collection.loading ? (
+          <DemoLoading />
+        ) : collection.error ? (
+          <DemoError onRetry={collection.reload} />
+        ) : filtered.length === 0 ? (
+          <DemoEmpty
+            title={copy.announcements.emptyTitle}
+            description={copy.announcements.emptyText}
+          />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {filtered.map((item) => (
+              <Card key={item.id} className="flex flex-col p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={item.pinned ? 'accent' : 'blue'}>
+                    {copy.announcements.categories[item.category]}
+                  </Badge>
+                  <Badge tone="neutral">
+                    {copy.announcements.audiences[item.audience]}
+                  </Badge>
+                  {item.pinned ? (
+                    <Badge tone="teal">★ {copy.announcements.fields.pinned}</Badge>
+                  ) : null}
+                  <span className="ms-auto text-xs text-campus-navy/45">
+                    {formatDate(item.publishedAt, language)}
+                  </span>
+                </div>
+                <h2 className="mt-3 text-lg font-bold leading-snug tracking-tight text-campus-navy rtl:tracking-normal">
+                  {pick(item.title, language)}
+                </h2>
+                <p className="mt-2 flex-1 text-sm leading-7 text-campus-navy/65">
+                  {pick(item.body, language)}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-campus-navy/10 pt-3">
+                  <span className="text-xs text-campus-navy/45">{item.author}</span>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEdit(item)}
+                    >
+                      {copy.common.edit}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-red-600 hover:bg-red-50"
+                      onClick={() => setDeleting(item)}
+                    >
+                      {copy.common.delete}
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <p className="mt-4 text-xs text-campus-navy/45">
+        {copy.announcements.manageHint}
+      </p>
+
+      <Modal
+        open={editorOpen}
+        title={editing ? copy.announcements.edit : copy.announcements.add}
+        description={copy.common.demoActionNote}
+        onClose={() => setEditorOpen(false)}
+        closeLabel={copy.common.close}
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setEditorOpen(false)}>
+              {copy.common.cancel}
+            </Button>
+            <Button type="submit" form="announcement-form">
+              {copy.common.save}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="announcement-form"
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void handleSave()
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label={copy.announcements.fields.titleFr}
+              value={draft.titleFr}
+              maxLength={120}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, titleFr: event.target.value }))
+              }
+              required
+            />
+            <FormField
+              label={copy.announcements.fields.titleAr}
+              value={draft.titleAr}
+              maxLength={120}
+              dir="rtl"
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, titleAr: event.target.value }))
+              }
+              required
+            />
+          </div>
+          <TextareaField
+            label={copy.announcements.fields.bodyFr}
+            value={draft.bodyFr}
+            rows={4}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, bodyFr: event.target.value }))
+            }
+            required
+          />
+          <TextareaField
+            label={copy.announcements.fields.bodyAr}
+            value={draft.bodyAr}
+            rows={4}
+            dir="rtl"
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, bodyAr: event.target.value }))
+            }
+            required
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.announcements.fields.category}
+              value={draft.category}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  category: event.target.value as AnnouncementCategory,
+                }))
+              }
+              options={Object.entries(copy.announcements.categories).map(
+                ([value, label]) => ({ value, label }),
+              )}
+            />
+            <SelectField
+              label={copy.announcements.fields.audience}
+              value={draft.audience}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  audience: event.target.value as Audience,
+                }))
+              }
+              options={Object.entries(copy.announcements.audiences).map(
+                ([value, label]) => ({ value, label }),
+              )}
+            />
+          </div>
+          <CheckboxField
+            label={copy.announcements.fields.pinned}
+            checked={draft.pinned}
+            onChange={(pinned) =>
+              setDraft((current) => ({ ...current, pinned }))
+            }
+          />
+          {formError ? (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {formError}
+            </p>
+          ) : null}
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title={copy.common.delete}
+        description={copy.common.demoActionNote}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          if (!deleting) return
+          void collection.remove(deleting.id)
+          setDeleting(null)
+        }}
+      />
+    </DemoPage>
+  )
+}

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
 import { Container } from '../ui/Container'
 import {
+  ArrowRightIcon,
   DatabaseIcon,
   LockIcon,
   ShieldCheckIcon,
@@ -83,6 +85,16 @@ export function AuthShell({
                 {footer}
               </div>
             ) : null}
+
+            <div className="mt-5">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 rounded text-xs font-semibold text-campus-navy/50 transition-colors hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+              >
+                <ArrowRightIcon className="size-3.5 rotate-180 rtl:rotate-0" />
+                {t.auth.backHome}
+              </Link>
+            </div>
           </Card>
         </div>
       </Container>

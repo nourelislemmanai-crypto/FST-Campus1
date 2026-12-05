@@ -39,7 +39,7 @@ export function FormField({
           aria-describedby={describedBy}
           className={cn(
             'w-full rounded-xl border bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none transition-colors placeholder:text-campus-navy/35 focus:ring-2 disabled:opacity-60',
-            trailing && 'pe-11',
+            trailing ? 'pe-11' : undefined,
             error
               ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
               : 'border-campus-navy/15 focus:border-campus-blue focus:ring-campus-blue/20',

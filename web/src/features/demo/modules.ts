@@ -1,0 +1,113 @@
+import type { ComponentType } from 'react'
+import {
+  BookOpenIcon,
+  BriefcaseIcon,
+  CalendarIcon,
+  FileTextIcon,
+  GraduationCapIcon,
+  MapPinIcon,
+  MegaphoneIcon,
+  SearchIcon,
+  SparklesIcon,
+  UsersIcon,
+  type IconProps,
+} from '../../components/ui/icons'
+import type { DemoTranslation } from '../i18n/demoTranslations'
+
+export type DemoModuleId =
+  | 'announcements'
+  | 'structure'
+  | 'documents'
+  | 'timetable'
+  | 'resources'
+  | 'results'
+  | 'exams'
+  | 'lostFound'
+  | 'internships'
+  | 'clubs'
+  | 'map'
+  | 'assistant'
+
+type ModuleCopyKey = Exclude<keyof DemoTranslation, 'nav' | 'hub' | 'common'>
+
+export interface DemoModuleDefinition {
+  id: DemoModuleId
+  path: string
+  icon: ComponentType<IconProps>
+  copyKey: ModuleCopyKey
+}
+
+export const demoModules: DemoModuleDefinition[] = [
+  {
+    id: 'announcements',
+    path: '/modules/announcements',
+    icon: MegaphoneIcon,
+    copyKey: 'announcements',
+  },
+  {
+    id: 'structure',
+    path: '/modules/structure',
+    icon: BookOpenIcon,
+    copyKey: 'structure',
+  },
+  {
+    id: 'documents',
+    path: '/modules/documents',
+    icon: FileTextIcon,
+    copyKey: 'documents',
+  },
+  {
+    id: 'timetable',
+    path: '/modules/timetable',
+    icon: CalendarIcon,
+    copyKey: 'timetable',
+  },
+  {
+    id: 'resources',
+    path: '/modules/resources',
+    icon: BookOpenIcon,
+    copyKey: 'resources',
+  },
+  {
+    id: 'results',
+    path: '/modules/results',
+    icon: GraduationCapIcon,
+    copyKey: 'results',
+  },
+  {
+    id: 'exams',
+    path: '/modules/exams',
+    icon: FileTextIcon,
+    copyKey: 'exams',
+  },
+  {
+    id: 'lostFound',
+    path: '/modules/lost-found',
+    icon: SearchIcon,
+    copyKey: 'lostFound',
+  },
+  {
+    id: 'internships',
+    path: '/modules/internships',
+    icon: BriefcaseIcon,
+    copyKey: 'internships',
+  },
+  {
+    id: 'clubs',
+    path: '/modules/clubs',
+    icon: UsersIcon,
+    copyKey: 'clubs',
+  },
+  {
+    id: 'map',
+    path: '/modules/map',
+    icon: MapPinIcon,
+    copyKey: 'map',
+  },
+  {
+    id: 'assistant',
+    path: '/modules/assistant',
+    icon: SparklesIcon,
+    copyKey: 'assistant',
+  },
+]

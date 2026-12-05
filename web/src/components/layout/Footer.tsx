@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth, roleHome } from '../../features/auth'
 import { useLanguage } from '../../features/i18n'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { Badge } from '../ui/Badge'
 import { Container } from '../ui/Container'
 import { Eyebrow } from '../ui/Eyebrow'
@@ -9,6 +10,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
   const { t } = useLanguage()
+  const { copy } = useDemoCopy()
   const { session, profile } = useAuth()
   const { pathname } = useLocation()
   const year = CURRENT_YEAR
@@ -16,6 +18,7 @@ export function Footer() {
   const navItems = [
     { href: '#services', label: t.nav.services },
     { href: '#roles', label: t.nav.roles },
+    { href: '#account', label: t.nav.account },
     { href: '#languages', label: t.nav.languages },
     { href: '#project', label: t.nav.project },
   ].map((item) => ({
@@ -58,6 +61,12 @@ export function Footer() {
               aria-label={t.a11y.mainNav}
               className="mt-4 flex flex-col gap-2.5"
             >
+              <Link
+                to="/modules"
+                className="w-fit rounded text-sm font-semibold text-campus-blue transition-colors hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+              >
+                {copy.nav}
+              </Link>
               {navItems.map((item) => (
                 <a
                   key={item.href}

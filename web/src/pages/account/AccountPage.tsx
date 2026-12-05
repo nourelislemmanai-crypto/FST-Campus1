@@ -216,6 +216,8 @@ export default function AccountPage() {
     { dateStyle: 'long' },
   ).format(new Date(profile.created_at))
 
+  const emailVerified = Boolean(user?.email_confirmed_at)
+
   const handleResetPassword = async () => {
     if (!user?.email) {
       return
@@ -278,6 +280,16 @@ export default function AccountPage() {
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-campus-navy/55">
+                      {t.auth.accountStatus}
+                    </span>
+                    <Badge tone={emailVerified ? 'teal' : 'accent'}>
+                      {emailVerified
+                        ? t.auth.emailVerified
+                        : t.auth.emailNotVerified}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-campus-navy/55">
                       {t.auth.memberSince}
                     </span>
                     <span className="font-semibold text-campus-navy">
@@ -285,6 +297,12 @@ export default function AccountPage() {
                     </span>
                   </div>
                 </div>
+
+                {!emailVerified ? (
+                  <Alert tone="info" className="mt-4">
+                    {t.auth.emailVerificationNotice}
+                  </Alert>
+                ) : null}
               </Card>
 
               {profile.role === 'admin' ? (

@@ -1,0 +1,1293 @@
+import type { Language } from './translations'
+
+export interface DemoTranslation {
+  nav: string
+  hub: {
+    eyebrow: string
+    title: string
+    description: string
+    count: string
+    reset: string
+    resetConfirmTitle: string
+    resetConfirmText: string
+    resetDone: string
+    resetHint: string
+  }
+  common: {
+    demoBadge: string
+    demoBanner: string
+    demoActionNote: string
+    search: string
+    searchPlaceholder: string
+    filters: string
+    all: string
+    resetFilters: string
+    loading: string
+    errorTitle: string
+    errorText: string
+    retry: string
+    emptyTitle: string
+    emptyText: string
+    results: string
+    add: string
+    edit: string
+    delete: string
+    save: string
+    cancel: string
+    close: string
+    confirm: string
+    actions: string
+    details: string
+    preview: string
+    download: string
+    date: string
+    status: string
+    type: string
+    category: string
+    description: string
+    title: string
+    name: string
+    required: string
+    saved: string
+    deleted: string
+    backToModules: string
+    openModule: string
+    none: string
+    notSpecified: string
+  }
+  announcements: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    fields: {
+      titleFr: string
+      titleAr: string
+      bodyFr: string
+      bodyAr: string
+      category: string
+      audience: string
+      pinned: string
+    }
+    categories: Record<string, string>
+    audiences: Record<string, string>
+    emptyTitle: string
+    emptyText: string
+    manageHint: string
+  }
+  structure: {
+    title: string
+    description: string
+    tabs: Record<'departments' | 'levels' | 'groups' | 'subjects' | 'rooms', string>
+    addTitles: Record<'departments' | 'levels' | 'groups' | 'subjects' | 'rooms', string>
+    editTitles: Record<'departments' | 'levels' | 'groups' | 'subjects' | 'rooms', string>
+    fields: {
+      code: string
+      nameFr: string
+      nameAr: string
+      rank: string
+      department: string
+      level: string
+      semester: string
+      credits: string
+      building: string
+      capacity: string
+      head: string
+      studentCount: string
+      roomType: string
+    }
+    roomTypes: Record<'lecture' | 'lab' | 'tutorial', string>
+    emptyTitles: Record<
+      'departments' | 'levels' | 'groups' | 'subjects' | 'rooms',
+      string
+    >
+    emptyText: string
+    related: string
+  }
+  documents: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    fields: {
+      fileName: string
+      pages: string
+      updatedAt: string
+    }
+    categories: Record<string, string>
+    emptyTitle: string
+    emptyText: string
+    downloadNote: string
+  }
+  timetable: {
+    title: string
+    description: string
+    filters: {
+      group: string
+      teacher: string
+      room: string
+      view: string
+    }
+    views: {
+      week: string
+      list: string
+    }
+    days: string[]
+    types: Record<'course' | 'td' | 'tp' | 'exam', string>
+    add: string
+    edit: string
+    formTitle: string
+    fields: {
+      day: string
+      start: string
+      end: string
+      subject: string
+      group: string
+      teacher: string
+      room: string
+      type: string
+    }
+    emptyTitle: string
+    emptyText: string
+    weekHint: string
+  }
+  resources: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    types: Record<'course' | 'td' | 'tp' | 'exam' | 'correction', string>
+    fields: {
+      subject: string
+      level: string
+      fileType: string
+      size: string
+      downloads: string
+    }
+    emptyTitle: string
+    emptyText: string
+    downloadNote: string
+  }
+  results: {
+    title: string
+    description: string
+    student: string
+    semester: string
+    subject: string
+    cc: string
+    exam: string
+    average: string
+    credits: string
+    status: string
+    validated: string
+    compensated: string
+    failed: string
+    overall: string
+    overallHint: string
+    add: string
+    edit: string
+    formTitle: string
+    emptyTitle: string
+    emptyText: string
+    legend: string
+  }
+  exams: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    sessions: Record<'normal' | 'rattrapage', string>
+    types: Record<'ds' | 'exam', string>
+    fields: {
+      subject: string
+      level: string
+      year: string
+      session: string
+      type: string
+      pages: string
+    }
+    emptyTitle: string
+    emptyText: string
+    downloadNote: string
+  }
+  lostFound: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    types: Record<'lost' | 'found', string>
+    categories: Record<string, string>
+    statuses: Record<'open' | 'resolved', string>
+    fields: {
+      location: string
+      contact: string
+      reportedAt: string
+    }
+    markResolved: string
+    emptyTitle: string
+    emptyText: string
+    privacyNote: string
+  }
+  internships: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    formTitle: string
+    types: Record<'internship' | 'job', string>
+    domains: Record<string, string>
+    fields: {
+      company: string
+      location: string
+      duration: string
+      deadline: string
+      remote: string
+      domain: string
+      apply: string
+      applicationTitle: string
+      applicantName: string
+      applicantEmail: string
+      message: string
+      submitApplication: string
+      applicationSent: string
+      applicationNote: string
+    }
+    remote: string
+    onsite: string
+    emptyTitle: string
+    emptyText: string
+  }
+  clubs: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    tabs: {
+      clubs: string
+      events: string
+    }
+    categories: Record<string, string>
+    fields: {
+      members: string
+      meeting: string
+      join: string
+      leave: string
+      joined: string
+      seats: string
+      register: string
+      registered: string
+      club: string
+    }
+    addClub: string
+    addEvent: string
+    editClub: string
+    editEvent: string
+    emptyTitle: string
+    emptyText: string
+  }
+  map: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    filters: {
+      type: string
+    }
+    types: Record<'building' | 'service' | 'room' | 'landmark', string>
+    fields: {
+      building: string
+      floor: string
+      x: string
+      y: string
+    }
+    add: string
+    edit: string
+    formTitle: string
+    emptyTitle: string
+    emptyText: string
+    hint: string
+    legend: string
+  }
+  assistant: {
+    title: string
+    description: string
+    placeholder: string
+    send: string
+    clear: string
+    welcome: string
+    disclaimer: string
+    suggestions: string[]
+    suggestionsTitle: string
+    online: string
+    fallback: string
+    answers: Record<string, string>
+  }
+}
+
+export const demoTranslations: Record<Language, DemoTranslation> = {
+  fr: {
+    nav: 'Modules',
+    hub: {
+      eyebrow: 'Démonstration frontend',
+      title: 'Explorez les modules de FST Campus',
+      description:
+        'Douze modules interactifs construits avec des données locales de démonstration. Aucune connexion Supabase, aucune donnée officielle et aucune action réelle ne sont effectuées.',
+      count: '{count} modules de démonstration',
+      reset: 'Réinitialiser les données de démo',
+      resetConfirmTitle: 'Réinitialiser toutes les données de démonstration ?',
+      resetConfirmText:
+        'Toutes les modifications locales seront perdues. Aucune base Supabase ne sera touchée.',
+      resetDone: 'Les données de démonstration ont été réinitialisées.',
+      resetHint:
+        'Les ajouts et modifications sont enregistrés uniquement dans ce navigateur.',
+    },
+    common: {
+      demoBadge: 'Démo',
+      demoBanner:
+        'Données locales de démonstration. Aucune information officielle de la FST Sidi Bouzid n’est affichée.',
+      demoActionNote:
+        'Cette action modifie uniquement les données de démonstration dans votre navigateur.',
+      search: 'Rechercher',
+      searchPlaceholder: 'Rechercher…',
+      filters: 'Filtres',
+      all: 'Tous',
+      resetFilters: 'Réinitialiser les filtres',
+      loading: 'Chargement des données de démonstration…',
+      errorTitle: 'Impossible de charger les données',
+      errorText:
+        'Les données locales de démonstration n’ont pas pu être lues. Réessayez ou réinitialisez la démo.',
+      retry: 'Réessayer',
+      emptyTitle: 'Aucun résultat',
+      emptyText: 'Modifiez la recherche ou les filtres pour afficher des éléments.',
+      results: '{count} résultat(s)',
+      add: 'Ajouter',
+      edit: 'Modifier',
+      delete: 'Supprimer',
+      save: 'Enregistrer',
+      cancel: 'Annuler',
+      close: 'Fermer',
+      confirm: 'Confirmer',
+      actions: 'Actions',
+      details: 'Détails',
+      preview: 'Aperçu',
+      download: 'Télécharger',
+      date: 'Date',
+      status: 'Statut',
+      type: 'Type',
+      category: 'Catégorie',
+      description: 'Description',
+      title: 'Titre',
+      name: 'Nom',
+      required: 'Ce champ est obligatoire.',
+      saved: 'Modification enregistrée localement.',
+      deleted: 'Élément supprimé localement.',
+      backToModules: 'Retour aux modules',
+      openModule: 'Ouvrir le module',
+      none: 'Aucun',
+      notSpecified: 'Non précisé',
+    },
+    announcements: {
+      title: 'Annonces',
+      description:
+        'Consultez, recherchez et gérez des annonces de démonstration par catégorie et par public.',
+      searchPlaceholder: 'Rechercher une annonce…',
+      add: 'Nouvelle annonce',
+      edit: 'Modifier l’annonce',
+      formTitle: 'Annonce de démonstration',
+      fields: {
+        titleFr: 'Titre en français',
+        titleAr: 'Titre en arabe',
+        bodyFr: 'Contenu en français',
+        bodyAr: 'Contenu en arabe',
+        category: 'Catégorie',
+        audience: 'Public cible',
+        pinned: 'Épingler en haut',
+      },
+      categories: {
+        academic: 'Académique',
+        exam: 'Examens',
+        campus: 'Campus',
+        event: 'Événement',
+      },
+      audiences: {
+        all: 'Tous',
+        student: 'Étudiants',
+        teacher: 'Enseignants',
+        admin: 'Administration',
+      },
+      emptyTitle: 'Aucune annonce',
+      emptyText: 'Aucune annonce ne correspond à la recherche.',
+      manageHint: 'Les annonces sont fictives et modifiables localement.',
+    },
+    structure: {
+      title: 'Structure académique',
+      description:
+        'Explorez et modifiez des départements, niveaux, groupes, matières et salles de démonstration.',
+      tabs: {
+        departments: 'Départements',
+        levels: 'Niveaux',
+        groups: 'Groupes',
+        subjects: 'Matières',
+        rooms: 'Salles',
+      },
+      addTitles: {
+        departments: 'Ajouter un département',
+        levels: 'Ajouter un niveau',
+        groups: 'Ajouter un groupe',
+        subjects: 'Ajouter une matière',
+        rooms: 'Ajouter une salle',
+      },
+      editTitles: {
+        departments: 'Modifier le département',
+        levels: 'Modifier le niveau',
+        groups: 'Modifier le groupe',
+        subjects: 'Modifier la matière',
+        rooms: 'Modifier la salle',
+      },
+      fields: {
+        code: 'Code',
+        nameFr: 'Nom en français',
+        nameAr: 'Nom en arabe',
+        rank: 'Rang',
+        department: 'Département',
+        level: 'Niveau',
+        semester: 'Semestre',
+        credits: 'Crédits',
+        building: 'Bâtiment',
+        capacity: 'Capacité',
+        head: 'Responsable',
+        studentCount: 'Effectif',
+        roomType: 'Type de salle',
+      },
+      roomTypes: {
+        lecture: 'Cours magistral',
+        lab: 'Laboratoire',
+        tutorial: 'TD',
+      },
+      emptyTitles: {
+        departments: 'Aucun département',
+        levels: 'Aucun niveau',
+        groups: 'Aucun groupe',
+        subjects: 'Aucune matière',
+        rooms: 'Aucune salle',
+      },
+      emptyText: 'Ajoutez un élément de démonstration ou modifiez les filtres.',
+      related: 'Données liées',
+    },
+    documents: {
+      title: 'Documents',
+      description:
+        'Parcourez une bibliothèque documentaire de démonstration, prévisualisez et générez des fichiers fictifs.',
+      searchPlaceholder: 'Rechercher un document…',
+      add: 'Nouveau document',
+      edit: 'Modifier le document',
+      formTitle: 'Document de démonstration',
+      fields: {
+        fileName: 'Nom du fichier',
+        pages: 'Nombre de pages',
+        updatedAt: 'Date de mise à jour',
+      },
+      categories: {
+        administrative: 'Administratif',
+        academic: 'Académique',
+        form: 'Formulaire',
+        guide: 'Guide',
+      },
+      emptyTitle: 'Aucun document',
+      emptyText: 'Aucun document ne correspond à la recherche.',
+      downloadNote:
+        'Le téléchargement génère un fichier texte de démonstration, pas le document original.',
+    },
+    timetable: {
+      title: 'Emploi du temps',
+      description:
+        'Consultez un emploi du temps fictif par groupe, enseignant ou salle, en vue semaine ou en liste.',
+      filters: {
+        group: 'Groupe',
+        teacher: 'Enseignant',
+        room: 'Salle',
+        view: 'Affichage',
+      },
+      views: {
+        week: 'Semaine',
+        list: 'Liste',
+      },
+      days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
+      types: {
+        course: 'Cours',
+        td: 'TD',
+        tp: 'TP',
+        exam: 'Examen',
+      },
+      add: 'Ajouter un créneau',
+      edit: 'Modifier le créneau',
+      formTitle: 'Créneau de démonstration',
+      fields: {
+        day: 'Jour',
+        start: 'Début',
+        end: 'Fin',
+        subject: 'Matière',
+        group: 'Groupe',
+        teacher: 'Enseignant',
+        room: 'Salle',
+        type: 'Type',
+      },
+      emptyTitle: 'Aucun créneau',
+      emptyText: 'Aucun créneau ne correspond aux filtres.',
+      weekHint:
+        'Cliquez sur un créneau pour afficher ses détails. Les horaires sont fictifs.',
+    },
+    resources: {
+      title: 'Ressources académiques',
+      description:
+        'Recherchez des supports de cours, TD, TP et corrections de démonstration.',
+      searchPlaceholder: 'Rechercher une ressource…',
+      add: 'Nouvelle ressource',
+      edit: 'Modifier la ressource',
+      formTitle: 'Ressource de démonstration',
+      types: {
+        course: 'Cours',
+        td: 'TD',
+        tp: 'TP',
+        exam: 'Examen',
+        correction: 'Correction',
+      },
+      fields: {
+        subject: 'Matière',
+        level: 'Niveau',
+        fileType: 'Format',
+        size: 'Taille',
+        downloads: 'Téléchargements',
+      },
+      emptyTitle: 'Aucune ressource',
+      emptyText: 'Aucune ressource ne correspond à la recherche.',
+      downloadNote:
+        'Le téléchargement produit un fichier texte de démonstration.',
+    },
+    results: {
+      title: 'Notes et résultats',
+      description:
+        'Consultez des résultats fictifs par étudiant et par semestre, avec moyenne pondérée et statut.',
+      student: 'Étudiant de démonstration',
+      semester: 'Semestre',
+      subject: 'Matière',
+      cc: 'Contrôle continu',
+      exam: 'Examen',
+      average: 'Moyenne',
+      credits: 'Crédits',
+      status: 'Statut',
+      validated: 'Validé',
+      compensated: 'Compensé',
+      failed: 'Non validé',
+      overall: 'Moyenne générale',
+      overallHint: 'Moyenne pondérée par les crédits, calculée localement.',
+      add: 'Ajouter une note',
+      edit: 'Modifier la note',
+      formTitle: 'Note de démonstration',
+      emptyTitle: 'Aucune note',
+      emptyText: 'Aucune note pour cet étudiant et ce semestre.',
+      legend: 'Les notes et statuts sont fictifs et ne représentent aucun résultat officiel.',
+    },
+    exams: {
+      title: 'Examens',
+      description:
+        'Parcourez des sujets d’examen de démonstration par matière, niveau, année et session.',
+      searchPlaceholder: 'Rechercher un examen…',
+      add: 'Nouvel examen',
+      edit: 'Modifier l’examen',
+      formTitle: 'Examen de démonstration',
+      sessions: {
+        normal: 'Session normale',
+        rattrapage: 'Rattrapage',
+      },
+      types: {
+        ds: 'DS',
+        exam: 'Examen',
+      },
+      fields: {
+        subject: 'Matière',
+        level: 'Niveau',
+        year: 'Année',
+        session: 'Session',
+        type: 'Type',
+        pages: 'Pages',
+      },
+      emptyTitle: 'Aucun examen',
+      emptyText: 'Aucun examen ne correspond à la recherche.',
+      downloadNote:
+        'Le téléchargement génère un fichier texte de démonstration.',
+    },
+    lostFound: {
+      title: 'Objets trouvés',
+      description:
+        'Déclarez ou recherchez des objets perdus et trouvés dans le cadre de la démonstration.',
+      searchPlaceholder: 'Rechercher un objet…',
+      add: 'Signaler un objet',
+      edit: 'Modifier le signalement',
+      formTitle: 'Signalement de démonstration',
+      types: {
+        lost: 'Perdu',
+        found: 'Trouvé',
+      },
+      categories: {
+        electronics: 'Électronique',
+        documents: 'Documents',
+        keys: 'Clés',
+        clothing: 'Vêtements',
+        other: 'Autre',
+      },
+      statuses: {
+        open: 'En cours',
+        resolved: 'Résolu',
+      },
+      fields: {
+        location: 'Lieu',
+        contact: 'Contact de démonstration',
+        reportedAt: 'Date du signalement',
+      },
+      markResolved: 'Marquer comme résolu',
+      emptyTitle: 'Aucun objet',
+      emptyText: 'Aucun objet ne correspond à la recherche.',
+      privacyNote:
+        'Les contacts affichés sont fictifs. Ne publiez jamais de données personnelles réelles dans la démo.',
+    },
+    internships: {
+      title: 'Stages et opportunités',
+      description:
+        'Explorez des offres fictives de stages et d’emplois, puis simulez une candidature locale.',
+      searchPlaceholder: 'Rechercher une offre…',
+      add: 'Nouvelle offre',
+      edit: 'Modifier l’offre',
+      formTitle: 'Offre de démonstration',
+      types: {
+        internship: 'Stage',
+        job: 'Emploi',
+      },
+      domains: {
+        software: 'Logiciel',
+        networks: 'Réseaux',
+        data: 'Données',
+        engineering: 'Ingénierie',
+        management: 'Gestion',
+      },
+      fields: {
+        company: 'Entreprise',
+        location: 'Lieu',
+        duration: 'Durée',
+        deadline: 'Date limite',
+        remote: 'Télétravail',
+        domain: 'Domaine',
+        apply: 'Postuler (démo)',
+        applicationTitle: 'Candidature de démonstration',
+        applicantName: 'Nom',
+        applicantEmail: 'Email',
+        message: 'Message',
+        submitApplication: 'Envoyer la candidature fictive',
+        applicationSent:
+          'Candidature simulée. Aucune donnée n’a été envoyée à une entreprise.',
+        applicationNote:
+          'Cette candidature reste dans votre navigateur et n’est transmise à personne.',
+      },
+      remote: 'Télétravail possible',
+      onsite: 'Sur site',
+      emptyTitle: 'Aucune offre',
+      emptyText: 'Aucune offre ne correspond à la recherche.',
+    },
+    clubs: {
+      title: 'Clubs et événements',
+      description:
+        'Découvrez des clubs et événements fictifs, rejoignez un club ou inscrivez-vous localement.',
+      searchPlaceholder: 'Rechercher un club ou un événement…',
+      tabs: {
+        clubs: 'Clubs',
+        events: 'Événements',
+      },
+      categories: {
+        tech: 'Technologie',
+        culture: 'Culture',
+        sport: 'Sport',
+        science: 'Sciences',
+        social: 'Solidarité',
+      },
+      fields: {
+        members: 'Membres',
+        meeting: 'Réunion',
+        join: 'Rejoindre',
+        leave: 'Quitter',
+        joined: 'Membre',
+        seats: 'Places',
+        register: 'S’inscrire',
+        registered: 'Inscrit',
+        club: 'Club',
+      },
+      addClub: 'Nouveau club',
+      addEvent: 'Nouvel événement',
+      editClub: 'Modifier le club',
+      editEvent: 'Modifier l’événement',
+      emptyTitle: 'Aucun élément',
+      emptyText: 'Aucun club ou événement ne correspond à la recherche.',
+    },
+    map: {
+      title: 'Carte du campus',
+      description:
+        'Explorez un plan interactif de démonstration avec bâtiments, services, salles et points utiles.',
+      searchPlaceholder: 'Rechercher un lieu…',
+      filters: {
+        type: 'Type de lieu',
+      },
+      types: {
+        building: 'Bâtiment',
+        service: 'Service',
+        room: 'Salle',
+        landmark: 'Point utile',
+      },
+      fields: {
+        building: 'Bâtiment',
+        floor: 'Étage',
+        x: 'Position horizontale (%)',
+        y: 'Position verticale (%)',
+      },
+      add: 'Ajouter un lieu',
+      edit: 'Modifier le lieu',
+      formTitle: 'Lieu de démonstration',
+      emptyTitle: 'Aucun lieu',
+      emptyText: 'Aucun lieu ne correspond à la recherche.',
+      hint: 'Cliquez sur un repère pour afficher ses détails. Le plan est fictif.',
+      legend: 'Légende',
+    },
+    assistant: {
+      title: 'Assistant FST',
+      description:
+        'Un assistant local à règles simples pour découvrir les modules. Aucune IA externe n’est connectée.',
+      placeholder: 'Posez une question sur les modules…',
+      send: 'Envoyer',
+      clear: 'Effacer la conversation',
+      welcome:
+        'Bonjour ! Je suis un assistant de démonstration. Je peux vous orienter vers les modules Annonces, Emploi du temps, Résultats, Documents, Stages, Clubs, Carte et autres.',
+      disclaimer:
+        'Réponses locales et fictives. Cet assistant ne contacte aucun service et ne fournit aucune information officielle.',
+      suggestions: [
+        'Où voir les annonces ?',
+        'Comment consulter l’emploi du temps ?',
+        'Où sont mes résultats ?',
+        'Comment trouver un stage ?',
+      ],
+      suggestionsTitle: 'Questions suggérées',
+      online: 'En ligne',
+      fallback:
+        'Je n’ai pas de réponse pour cette question dans la démo. Essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources ou objets trouvés.',
+      answers: {
+        announcements:
+          'Le module Annonces permet de rechercher et gérer des annonces fictives. Ouvrez /modules/announcements.',
+        structure:
+          'Le module Structure académique présente les départements, niveaux, groupes, matières et salles de démonstration. Ouvrez /modules/structure.',
+        documents:
+          'Le module Documents regroupe des documents fictifs avec recherche, filtres et aperçu. Ouvrez /modules/documents.',
+        timetable:
+          'Le module Emploi du temps affiche des créneaux fictifs par groupe, enseignant ou salle. Ouvrez /modules/timetable.',
+        resources:
+          'Le module Ressources académiques propose des cours, TD, TP, examens et corrections de démonstration. Ouvrez /modules/resources.',
+        results:
+          'Le module Notes et résultats montre des résultats fictifs par étudiant et semestre. Ouvrez /modules/results.',
+        exams:
+          'Le module Examens permet de parcourir des sujets fictifs par matière, niveau et session. Ouvrez /modules/exams.',
+        lostFound:
+          'Le module Objets trouvés permet de signaler et rechercher des objets fictifs. Ouvrez /modules/lost-found.',
+        internships:
+          'Le module Stages et opportunités présente des offres fictives et une candidature simulée. Ouvrez /modules/internships.',
+        clubs:
+          'Le module Clubs et événements permet de découvrir des clubs fictifs et de simuler une inscription. Ouvrez /modules/clubs.',
+        map:
+          'Le module Carte du campus propose un plan interactif fictif. Ouvrez /modules/map.',
+        general:
+          'Utilisez le hub /modules pour voir les douze modules de démonstration. Toutes les données restent locales à votre navigateur.',
+      },
+    },
+  },
+  ar: {
+    nav: 'الوحدات',
+    hub: {
+      eyebrow: 'عرض الواجهة الأمامية',
+      title: 'استكشف وحدات FST Campus',
+      description:
+        'اثنتا عشرة وحدة تفاعلية مبنية ببيانات محلية تجريبية. لا اتصال بـ Supabase ولا بيانات رسمية ولا إجراءات حقيقية.',
+      count: '{count} وحدة تجريبية',
+      reset: 'إعادة تعيين بيانات العرض',
+      resetConfirmTitle: 'إعادة تعيين كل بيانات العرض؟',
+      resetConfirmText:
+        'ستُفقد جميع التعديلات المحلية. لن تُمس أي قاعدة بيانات Supabase.',
+      resetDone: 'تمت إعادة تعيين بيانات العرض.',
+      resetHint:
+        'تُحفظ الإضافات والتعديلات في هذا المتصفح فقط.',
+    },
+    common: {
+      demoBadge: 'تجريبي',
+      demoBanner:
+        'بيانات محلية تجريبية. لا تُعرض أي معلومات رسمية لكلية العلوم والتقنيات بسيدي بوزيد.',
+      demoActionNote:
+        'هذا الإجراء يعدّل بيانات العرض التجريبية في متصفحك فقط.',
+      search: 'بحث',
+      searchPlaceholder: 'ابحث…',
+      filters: 'التصفية',
+      all: 'الكل',
+      resetFilters: 'إعادة تعيين التصفية',
+      loading: 'جارٍ تحميل بيانات العرض…',
+      errorTitle: 'تعذر تحميل البيانات',
+      errorText:
+        'تعذرت قراءة بيانات العرض المحلية. أعد المحاولة أو أعد تعيين العرض.',
+      retry: 'إعادة المحاولة',
+      emptyTitle: 'لا توجد نتائج',
+      emptyText: 'غيّر البحث أو التصفية لعرض عناصر.',
+      results: '{count} نتيجة',
+      add: 'إضافة',
+      edit: 'تعديل',
+      delete: 'حذف',
+      save: 'حفظ',
+      cancel: 'إلغاء',
+      close: 'إغلاق',
+      confirm: 'تأكيد',
+      actions: 'إجراءات',
+      details: 'التفاصيل',
+      preview: 'معاينة',
+      download: 'تحميل',
+      date: 'التاريخ',
+      status: 'الحالة',
+      type: 'النوع',
+      category: 'الفئة',
+      description: 'الوصف',
+      title: 'العنوان',
+      name: 'الاسم',
+      required: 'هذا الحقل مطلوب.',
+      saved: 'تم حفظ التعديل محليًا.',
+      deleted: 'تم حذف العنصر محليًا.',
+      backToModules: 'العودة إلى الوحدات',
+      openModule: 'فتح الوحدة',
+      none: 'لا شيء',
+      notSpecified: 'غير محدد',
+    },
+    announcements: {
+      title: 'الإعلانات',
+      description:
+        'اطّلع على إعلانات تجريبية وابحث فيها وأدرها حسب الفئة والجمهور.',
+      searchPlaceholder: 'ابحث عن إعلان…',
+      add: 'إعلان جديد',
+      edit: 'تعديل الإعلان',
+      formTitle: 'إعلان تجريبي',
+      fields: {
+        titleFr: 'العنوان بالفرنسية',
+        titleAr: 'العنوان بالعربية',
+        bodyFr: 'المحتوى بالفرنسية',
+        bodyAr: 'المحتوى بالعربية',
+        category: 'الفئة',
+        audience: 'الجمهور المستهدف',
+        pinned: 'تثبيت في الأعلى',
+      },
+      categories: {
+        academic: 'أكاديمي',
+        exam: 'امتحانات',
+        campus: 'الحرم الجامعي',
+        event: 'فعالية',
+      },
+      audiences: {
+        all: 'الجميع',
+        student: 'الطلبة',
+        teacher: 'الأساتذة',
+        admin: 'الإدارة',
+      },
+      emptyTitle: 'لا توجد إعلانات',
+      emptyText: 'لا يوجد إعلان يطابق البحث.',
+      manageHint: 'الإعلانات افتراضية وقابلة للتعديل محليًا.',
+    },
+    structure: {
+      title: 'الهيكل الأكاديمي',
+      description:
+        'استكشف وعدّل الأقسام والمستويات والمجموعات والمواد والقاعات التجريبية.',
+      tabs: {
+        departments: 'الأقسام',
+        levels: 'المستويات',
+        groups: 'المجموعات',
+        subjects: 'المواد',
+        rooms: 'القاعات',
+      },
+      addTitles: {
+        departments: 'إضافة قسم',
+        levels: 'إضافة مستوى',
+        groups: 'إضافة مجموعة',
+        subjects: 'إضافة مادة',
+        rooms: 'إضافة قاعة',
+      },
+      editTitles: {
+        departments: 'تعديل القسم',
+        levels: 'تعديل المستوى',
+        groups: 'تعديل المجموعة',
+        subjects: 'تعديل المادة',
+        rooms: 'تعديل القاعة',
+      },
+      fields: {
+        code: 'الرمز',
+        nameFr: 'الاسم بالفرنسية',
+        nameAr: 'الاسم بالعربية',
+        rank: 'الترتيب',
+        department: 'القسم',
+        level: 'المستوى',
+        semester: 'السداسي',
+        credits: 'الأرصدة',
+        building: 'المبنى',
+        capacity: 'الطاقة',
+        head: 'المسؤول',
+        studentCount: 'عدد الطلبة',
+        roomType: 'نوع القاعة',
+      },
+      roomTypes: {
+        lecture: 'درس نظري',
+        lab: 'مختبر',
+        tutorial: 'أعمال موجهة',
+      },
+      emptyTitles: {
+        departments: 'لا يوجد قسم',
+        levels: 'لا يوجد مستوى',
+        groups: 'لا توجد مجموعة',
+        subjects: 'لا توجد مادة',
+        rooms: 'لا توجد قاعة',
+      },
+      emptyText: 'أضف عنصرًا تجريبيًا أو غيّر التصفية.',
+      related: 'بيانات مرتبطة',
+    },
+    documents: {
+      title: 'الوثائق',
+      description:
+        'تصفح مكتبة وثائق تجريبية، عاينها وأنشئ ملفات افتراضية.',
+      searchPlaceholder: 'ابحث عن وثيقة…',
+      add: 'وثيقة جديدة',
+      edit: 'تعديل الوثيقة',
+      formTitle: 'وثيقة تجريبية',
+      fields: {
+        fileName: 'اسم الملف',
+        pages: 'عدد الصفحات',
+        updatedAt: 'تاريخ التحديث',
+      },
+      categories: {
+        administrative: 'إداري',
+        academic: 'أكاديمي',
+        form: 'استمارة',
+        guide: 'دليل',
+      },
+      emptyTitle: 'لا توجد وثائق',
+      emptyText: 'لا توجد وثيقة تطابق البحث.',
+      downloadNote:
+        'التنزيل ينشئ ملفًا نصيًا تجريبيًا وليس الوثيقة الأصلية.',
+    },
+    timetable: {
+      title: 'الجدول الزمني',
+      description:
+        'اطّلع على جدول تجريبي حسب المجموعة أو الأستاذ أو القاعة، في عرض أسبوعي أو قائمة.',
+      filters: {
+        group: 'المجموعة',
+        teacher: 'الأستاذ',
+        room: 'القاعة',
+        view: 'العرض',
+      },
+      views: {
+        week: 'الأسبوع',
+        list: 'القائمة',
+      },
+      days: ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+      types: {
+        course: 'درس',
+        td: 'أعمال موجهة',
+        tp: 'أعمال تطبيقية',
+        exam: 'امتحان',
+      },
+      add: 'إضافة حصة',
+      edit: 'تعديل الحصة',
+      formTitle: 'حصة تجريبية',
+      fields: {
+        day: 'اليوم',
+        start: 'البداية',
+        end: 'النهاية',
+        subject: 'المادة',
+        group: 'المجموعة',
+        teacher: 'الأستاذ',
+        room: 'القاعة',
+        type: 'النوع',
+      },
+      emptyTitle: 'لا توجد حصص',
+      emptyText: 'لا توجد حصة تطابق التصفية.',
+      weekHint:
+        'انقر على حصة لعرض تفاصيلها. المواعيد افتراضية.',
+    },
+    resources: {
+      title: 'الموارد الأكاديمية',
+      description:
+        'ابحث في دعامات الدروس والأعمال الموجهة والتطبيقية والتصحيحات التجريبية.',
+      searchPlaceholder: 'ابحث عن مورد…',
+      add: 'مورد جديد',
+      edit: 'تعديل المورد',
+      formTitle: 'مورد تجريبي',
+      types: {
+        course: 'درس',
+        td: 'أعمال موجهة',
+        tp: 'أعمال تطبيقية',
+        exam: 'امتحان',
+        correction: 'تصحيح',
+      },
+      fields: {
+        subject: 'المادة',
+        level: 'المستوى',
+        fileType: 'الصيغة',
+        size: 'الحجم',
+        downloads: 'التنزيلات',
+      },
+      emptyTitle: 'لا توجد موارد',
+      emptyText: 'لا يوجد مورد يطابق البحث.',
+      downloadNote: 'التنزيل ينشئ ملفًا نصيًا تجريبيًا.',
+    },
+    results: {
+      title: 'الدرجات والنتائج',
+      description:
+        'اطّلع على نتائج تجريبية حسب الطالب والسداسي مع معدل مرجح وحالة.',
+      student: 'طالب تجريبي',
+      semester: 'السداسي',
+      subject: 'المادة',
+      cc: 'المراقبة المستمرة',
+      exam: 'الامتحان',
+      average: 'المعدل',
+      credits: 'الأرصدة',
+      status: 'الحالة',
+      validated: 'مستوفى',
+      compensated: 'تعويض',
+      failed: 'غير مستوفى',
+      overall: 'المعدل العام',
+      overallHint: 'معدل مرجح بالأرصدة، يُحسب محليًا.',
+      add: 'إضافة درجة',
+      edit: 'تعديل الدرجة',
+      formTitle: 'درجة تجريبية',
+      emptyTitle: 'لا توجد درجات',
+      emptyText: 'لا توجد درجات لهذا الطالب وهذا السداسي.',
+      legend: 'الدرجات والحالات افتراضية ولا تمثل أي نتيجة رسمية.',
+    },
+    exams: {
+      title: 'الامتحانات',
+      description:
+        'تصفح مواضيع امتحانات تجريبية حسب المادة والمستوى والسنة والدورة.',
+      searchPlaceholder: 'ابحث عن امتحان…',
+      add: 'امتحان جديد',
+      edit: 'تعديل الامتحان',
+      formTitle: 'امتحان تجريبي',
+      sessions: {
+        normal: 'الدورة العادية',
+        rattrapage: 'دورة التدارك',
+      },
+      types: {
+        ds: 'اختبار',
+        exam: 'امتحان',
+      },
+      fields: {
+        subject: 'المادة',
+        level: 'المستوى',
+        year: 'السنة',
+        session: 'الدورة',
+        type: 'النوع',
+        pages: 'الصفحات',
+      },
+      emptyTitle: 'لا توجد امتحانات',
+      emptyText: 'لا يوجد امتحان يطابق البحث.',
+      downloadNote: 'التنزيل ينشئ ملفًا نصيًا تجريبيًا.',
+    },
+    lostFound: {
+      title: 'المفقودات',
+      description:
+        'أبلغ عن أشياء مفقودة أو ابحث عن أشياء عُثر عليها في إطار العرض التجريبي.',
+      searchPlaceholder: 'ابحث عن غرض…',
+      add: 'الإبلاغ عن غرض',
+      edit: 'تعديل الإبلاغ',
+      formTitle: 'إبلاغ تجريبي',
+      types: {
+        lost: 'مفقود',
+        found: 'معثور عليه',
+      },
+      categories: {
+        electronics: 'إلكترونيات',
+        documents: 'وثائق',
+        keys: 'مفاتيح',
+        clothing: 'ملابس',
+        other: 'أخرى',
+      },
+      statuses: {
+        open: 'قيد المعالجة',
+        resolved: 'تم الحل',
+      },
+      fields: {
+        location: 'المكان',
+        contact: 'جهة اتصال تجريبية',
+        reportedAt: 'تاريخ الإبلاغ',
+      },
+      markResolved: 'وضع علامة تم الحل',
+      emptyTitle: 'لا توجد عناصر',
+      emptyText: 'لا يوجد غرض يطابق البحث.',
+      privacyNote:
+        'جهات الاتصال المعروضة افتراضية. لا تنشر بيانات شخصية حقيقية في العرض.',
+    },
+    internships: {
+      title: 'التدريبات والفرص',
+      description:
+        'استكشف عروض تدريب ووظائف افتراضية ثم حاكِ ترشيحًا محليًا.',
+      searchPlaceholder: 'ابحث عن عرض…',
+      add: 'عرض جديد',
+      edit: 'تعديل العرض',
+      formTitle: 'عرض تجريبي',
+      types: {
+        internship: 'تدريب',
+        job: 'وظيفة',
+      },
+      domains: {
+        software: 'البرمجيات',
+        networks: 'الشبكات',
+        data: 'البيانات',
+        engineering: 'الهندسة',
+        management: 'الإدارة',
+      },
+      fields: {
+        company: 'الشركة',
+        location: 'المكان',
+        duration: 'المدة',
+        deadline: 'آخر أجل',
+        remote: 'العمل عن بعد',
+        domain: 'المجال',
+        apply: 'ترشح (تجريبي)',
+        applicationTitle: 'ترشيح تجريبي',
+        applicantName: 'الاسم',
+        applicantEmail: 'البريد الإلكتروني',
+        message: 'الرسالة',
+        submitApplication: 'إرسال الترشيح التجريبي',
+        applicationSent:
+          'تمت محاكاة الترشيح. لم تُرسل أي بيانات إلى أي شركة.',
+        applicationNote:
+          'يبقى هذا الترشيح في متصفحك ولا يُرسل إلى أي جهة.',
+      },
+      remote: 'إمكانية العمل عن بعد',
+      onsite: 'حضوري',
+      emptyTitle: 'لا توجد عروض',
+      emptyText: 'لا يوجد عرض يطابق البحث.',
+    },
+    clubs: {
+      title: 'النوادي والفعاليات',
+      description:
+        'اكتشف نوادي وفعاليات افتراضية، وانضم إلى نادٍ أو سجّل محليًا.',
+      searchPlaceholder: 'ابحث عن نادٍ أو فعالية…',
+      tabs: {
+        clubs: 'النوادي',
+        events: 'الفعاليات',
+      },
+      categories: {
+        tech: 'التقنية',
+        culture: 'الثقافة',
+        sport: 'الرياضة',
+        science: 'العلوم',
+        social: 'التضامن',
+      },
+      fields: {
+        members: 'الأعضاء',
+        meeting: 'اللقاء',
+        join: 'انضمام',
+        leave: 'مغادرة',
+        joined: 'عضو',
+        seats: 'المقاعد',
+        register: 'تسجيل',
+        registered: 'مسجل',
+        club: 'النادي',
+      },
+      addClub: 'نادٍ جديد',
+      addEvent: 'فعالية جديدة',
+      editClub: 'تعديل النادي',
+      editEvent: 'تعديل الفعالية',
+      emptyTitle: 'لا توجد عناصر',
+      emptyText: 'لا يوجد نادٍ أو فعالية تطابق البحث.',
+    },
+    map: {
+      title: 'خريطة الحرم الجامعي',
+      description:
+        'استكشف مخططًا تفاعليًا تجريبيًا يضم المباني والخدمات والقاعات والنقاط المفيدة.',
+      searchPlaceholder: 'ابحث عن مكان…',
+      filters: {
+        type: 'نوع المكان',
+      },
+      types: {
+        building: 'مبنى',
+        service: 'خدمة',
+        room: 'قاعة',
+        landmark: 'نقطة مفيدة',
+      },
+      fields: {
+        building: 'المبنى',
+        floor: 'الطابق',
+        x: 'الموضع الأفقي (%)',
+        y: 'الموضع العمودي (%)',
+      },
+      add: 'إضافة مكان',
+      edit: 'تعديل المكان',
+      formTitle: 'مكان تجريبي',
+      emptyTitle: 'لا توجد أماكن',
+      emptyText: 'لا يوجد مكان يطابق البحث.',
+      hint: 'انقر على علامة لعرض تفاصيلها. المخطط افتراضي.',
+      legend: 'المفتاح',
+    },
+    assistant: {
+      title: 'مساعد FST',
+      description:
+        'مساعد محلي بقواعد بسيطة لاكتشاف الوحدات. لا يوجد ذكاء اصطناعي خارجي متصل.',
+      placeholder: 'اسأل عن إحدى الوحدات…',
+      send: 'إرسال',
+      clear: 'مسح المحادثة',
+      welcome:
+        'مرحبًا! أنا مساعد تجريبي. يمكنني توجيهك إلى وحدات الإعلانات والجدول الزمني والنتائج والوثائق والتدريبات والنوادي والخريطة وغيرها.',
+      disclaimer:
+        'إجابات محلية وافتراضية. لا يتصل هذا المساعد بأي خدمة ولا يقدم أي معلومات رسمية.',
+      suggestions: [
+        'أين أجد الإعلانات؟',
+        'كيف أطّلع على الجدول الزمني؟',
+        'أين توجد نتائجي؟',
+        'كيف أجد تدريبًا؟',
+      ],
+      suggestionsTitle: 'أسئلة مقترحة',
+      online: 'متصل',
+      fallback:
+        'لا توجد إجابة لهذا السؤال في العرض. جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد أو المفقودات.',
+      answers: {
+        announcements:
+          'تتيح وحدة الإعلانات البحث في إعلانات افتراضية وإدارتها. افتح /modules/announcements.',
+        structure:
+          'تعرض وحدة الهيكل الأكاديمي الأقسام والمستويات والمجموعات والمواد والقاعات التجريبية. افتح /modules/structure.',
+        documents:
+          'تجمع وحدة الوثائق وثائق افتراضية مع البحث والتصفية والمعاينة. افتح /modules/documents.',
+        timetable:
+          'تعرض وحدة الجدول الزمني حصصًا افتراضية حسب المجموعة أو الأستاذ أو القاعة. افتح /modules/timetable.',
+        resources:
+          'تقدم وحدة الموارد الأكاديمية دروسًا وأعمالًا موجهة وتطبيقية وامتحانات وتصحيحات تجريبية. افتح /modules/resources.',
+        results:
+          'تعرض وحدة الدرجات والنتائج نتائج افتراضية حسب الطالب والسداسي. افتح /modules/results.',
+        exams:
+          'تتيح وحدة الامتحانات تصفح مواضيع افتراضية حسب المادة والمستوى والدورة. افتح /modules/exams.',
+        lostFound:
+          'تتيح وحدة المفقودات الإبلاغ عن أشياء افتراضية والبحث عنها. افتح /modules/lost-found.',
+        internships:
+          'تعرض وحدة التدريبات والفرص عروضًا افتراضية وترشيحًا محاكى. افتح /modules/internships.',
+        clubs:
+          'تتيح وحدة النوادي والفعاليات اكتشاف نوادٍ افتراضية ومحاكاة التسجيل. افتح /modules/clubs.',
+        map:
+          'تقدم وحدة خريطة الحرم الجامعي مخططًا تفاعليًا افتراضيًا. افتح /modules/map.',
+        general:
+          'استخدم مركز /modules لعرض الوحدات الاثنتي عشرة التجريبية. تبقى كل البيانات محلية في متصفحك.',
+      },
+    },
+  },
+}

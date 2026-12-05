@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, roleHome } from '../../features/auth'
 import { useLanguage } from '../../features/i18n'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { buttonStyles } from '../ui/buttonStyles'
 import { Container } from '../ui/Container'
 import {
@@ -15,6 +16,7 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 
 export function Header() {
   const { t } = useLanguage()
+  const { copy } = useDemoCopy()
   const { session, profile, loading, signOut } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -23,6 +25,7 @@ export function Header() {
   const navItems = [
     { href: '#services', label: t.nav.services },
     { href: '#roles', label: t.nav.roles },
+    { href: '#account', label: t.nav.account },
     { href: '#languages', label: t.nav.languages },
     { href: '#project', label: t.nav.project },
   ].map((item) => ({
@@ -31,6 +34,27 @@ export function Header() {
   }))
 
   const closeMenu = () => setIsMenuOpen(false)
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false)
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isMenuOpen])
 
   const handleSignOut = async () => {
     closeMenu()
@@ -71,6 +95,12 @@ export function Header() {
             aria-label={t.a11y.mainNav}
             className="hidden items-center gap-1 lg:flex"
           >
+            <Link
+              to="/modules"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-campus-blue transition-colors hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              {copy.nav}
+            </Link>
             {navItems.map((item) => (
               <a
                 key={item.href}
@@ -153,13 +183,21 @@ export function Header() {
       {isMenuOpen ? (
         <div
           id="mobile-navigation"
-          className="border-t border-campus-navy/10 bg-campus-white lg:hidden"
+          className="max-h-[calc(100svh-5rem)] overflow-y-auto overscroll-contain border-t border-campus-navy/10 bg-campus-white lg:hidden"
         >
           <Container className="py-4">
             <nav
               aria-label={t.a11y.mobileNav}
               className="flex flex-col gap-1"
             >
+              <Link
+                to="/modules"
+                onClick={closeMenu}
+                className="flex items-center justify-between rounded-xl bg-campus-blue/5 px-4 py-3 text-sm font-semibold text-campus-blue transition-colors hover:bg-campus-blue/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+              >
+                {copy.nav}
+                <ArrowRightIcon className="size-4 rtl:rotate-180" />
+              </Link>
               {navItems.map((item) => (
                 <a
                   key={item.href}

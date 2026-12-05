@@ -1,0 +1,447 @@
+import { useState } from 'react'
+import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { FormField } from '../../components/ui/FormField'
+import { SelectField } from '../../components/demo/Fields'
+import { DemoFilterSelect, DemoToolbar } from '../../components/demo/DemoToolbar'
+import { DemoPage } from '../../components/demo/DemoPage'
+import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
+import { Modal } from '../../components/demo/Modal'
+import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import { createId, downloadDemoFile, pick } from '../../features/demo/utils'
+import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import type {
+  ExamPaper,
+  ExamSession,
+  ExamType,
+} from '../../features/demo/types'
+import { usePageTitle } from '../../hooks/usePageTitle'
+
+interface ExamDraft {
+  titleFr: string
+  titleAr: string
+  subjectId: string
+  levelId: string
+  year: string
+  session: ExamSession
+  type: ExamType
+  pages: string
+}
+
+const emptyDraft: ExamDraft = {
+  titleFr: '',
+  titleAr: '',
+  subjectId: '',
+  levelId: '',
+  year: String(new Date().getFullYear()),
+  session: 'normal',
+  type: 'exam',
+  pages: '3',
+}
+
+export default function ExamsPage() {
+  const { language, copy } = useDemoCopy()
+  const collection = useDemoCollection('exams')
+  const subjects = useDemoCollection('subjects')
+  const levels = useDemoCollection('levels')
+
+  const [search, setSearch] = useState('')
+  const [subjectId, setSubjectId] = useState('all')
+  const [levelId, setLevelId] = useState('all')
+  const [session, setSession] = useState('all')
+  const [editing, setEditing] = useState<ExamPaper | null>(null)
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [draft, setDraft] = useState<ExamDraft>(emptyDraft)
+  const [formError, setFormError] = useState('')
+  const [deleting, setDeleting] = useState<ExamPaper | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  usePageTitle(copy.exams.title)
+
+  const subjectName = (id: string) => {
+    const item = subjects.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : copy.common.notSpecified
+  }
+  const levelName = (id: string) => {
+    const item = levels.items.find((entry) => entry.id === id)
+    return item ? `${item.code} — ${pick(item.name, language)}` : copy.common.notSpecified
+  }
+
+  const query = search.trim().toLowerCase()
+  const filtered = collection.items
+    .filter((item) => {
+      if (subjectId !== 'all' && item.subjectId !== subjectId) return false
+      if (levelId !== 'all' && item.levelId !== levelId) return false
+      if (session !== 'all' && item.session !== session) return false
+      if (!query) return true
+      return [
+        item.title.fr,
+        item.title.ar,
+        subjectName(item.subjectId),
+        String(item.year),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    })
+    .sort(
+      (left, right) =>
+        right.year - left.year ||
+        subjectName(left.subjectId).localeCompare(subjectName(right.subjectId)),
+    )
+
+  const openCreate = () => {
+    setEditing(null)
+    setDraft({
+      ...emptyDraft,
+      subjectId: subjects.items[0]?.id ?? '',
+      levelId: levels.items[0]?.id ?? '',
+    })
+    setFormError('')
+    setEditorOpen(true)
+  }
+
+  const openEdit = (item: ExamPaper) => {
+    setEditing(item)
+    setDraft({
+      titleFr: item.title.fr,
+      titleAr: item.title.ar,
+      subjectId: item.subjectId,
+      levelId: item.levelId,
+      year: String(item.year),
+      session: item.session,
+      type: item.type,
+      pages: String(item.pages),
+    })
+    setFormError('')
+    setEditorOpen(true)
+  }
+
+  const handleSave = async () => {
+    if (
+      !draft.titleFr.trim() ||
+      !draft.titleAr.trim() ||
+      !draft.subjectId ||
+      !draft.levelId
+    ) {
+      setFormError(copy.common.required)
+      return
+    }
+
+    const payload = {
+      title: { fr: draft.titleFr.trim(), ar: draft.titleAr.trim() },
+      subjectId: draft.subjectId,
+      levelId: draft.levelId,
+      year: Number(draft.year) || new Date().getFullYear(),
+      session: draft.session,
+      type: draft.type,
+      pages: Number(draft.pages) || 1,
+      fileType: 'PDF' as const,
+    }
+
+    if (editing) await collection.update(editing.id, payload)
+    else await collection.create({ id: createId('exam'), ...payload })
+
+    setEditorOpen(false)
+    setSaved(true)
+  }
+
+  const download = (item: ExamPaper) => {
+    downloadDemoFile(
+      `examen-${item.id}.pdf`,
+      pick(item.title, language),
+      [
+        `Matière : ${subjectName(item.subjectId)}`,
+        `Niveau : ${levelName(item.levelId)}`,
+        `Année : ${item.year}`,
+        `Session : ${copy.exams.sessions[item.session]}`,
+        `Type : ${copy.exams.types[item.type]}`,
+        `Pages : ${item.pages}`,
+        '',
+        copy.exams.downloadNote,
+      ],
+    )
+  }
+
+  const loading = collection.loading || subjects.loading || levels.loading
+  const error = collection.error || subjects.error || levels.error
+  const reload = () => {
+    collection.reload()
+    subjects.reload()
+    levels.reload()
+  }
+
+  return (
+    <DemoPage
+      title={copy.exams.title}
+      description={copy.exams.description}
+      actions={<Button onClick={openCreate}>{copy.exams.add}</Button>}
+    >
+      <DemoToolbar
+        search={search}
+        onSearchChange={setSearch}
+        placeholder={copy.exams.searchPlaceholder}
+        resultCount={filtered.length}
+      >
+        <DemoFilterSelect
+          label={copy.exams.fields.subject}
+          value={subjectId}
+          onChange={setSubjectId}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.subject} — ${copy.common.all}` },
+            ...subjects.items.map((item) => ({
+              value: item.id,
+              label: pick(item.name, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.exams.fields.level}
+          value={levelId}
+          onChange={setLevelId}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.level} — ${copy.common.all}` },
+            ...levels.items.map((item) => ({
+              value: item.id,
+              label: `${item.code} — ${pick(item.name, language)}`,
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.exams.fields.session}
+          value={session}
+          onChange={setSession}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.session} — ${copy.common.all}` },
+            ...Object.entries(copy.exams.sessions).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+        />
+      </DemoToolbar>
+
+      {saved ? (
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+        >
+          {copy.common.saved}
+        </p>
+      ) : null}
+
+      <div className="mt-6">
+        {loading ? (
+          <DemoLoading />
+        ) : error ? (
+          <DemoError onRetry={reload} />
+        ) : filtered.length === 0 ? (
+          <DemoEmpty
+            title={copy.exams.emptyTitle}
+            description={copy.exams.emptyText}
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((item) => (
+              <Card key={item.id} className="flex flex-col p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <Badge tone={item.session === 'normal' ? 'blue' : 'accent'}>
+                    {copy.exams.sessions[item.session]}
+                  </Badge>
+                  <span className="text-xs font-bold text-campus-navy/35">
+                    {item.year}
+                  </span>
+                </div>
+                <h2 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                  {pick(item.title, language)}
+                </h2>
+                <p className="mt-1 text-sm text-campus-navy/55">
+                  {subjectName(item.subjectId)}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
+                    {levelName(item.levelId)}
+                  </span>
+                  <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
+                    {copy.exams.types[item.type]} · {item.pages} p.
+                  </span>
+                </div>
+                <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
+                  <Button variant="ghost" size="sm" onClick={() => download(item)}>
+                    {copy.common.download}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ms-auto"
+                    onClick={() => openEdit(item)}
+                  >
+                    {copy.common.edit}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-red-600 hover:bg-red-50"
+                    onClick={() => setDeleting(item)}
+                  >
+                    {copy.common.delete}
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <p className="mt-4 text-xs text-campus-navy/45">
+        {copy.exams.downloadNote}
+      </p>
+
+      <Modal
+        open={editorOpen}
+        title={editing ? copy.exams.edit : copy.exams.add}
+        description={copy.common.demoActionNote}
+        onClose={() => setEditorOpen(false)}
+        closeLabel={copy.common.close}
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setEditorOpen(false)}>
+              {copy.common.cancel}
+            </Button>
+            <Button type="submit" form="exam-form">
+              {copy.common.save}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="exam-form"
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void handleSave()
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label={copy.announcements.fields.titleFr}
+              value={draft.titleFr}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, titleFr: event.target.value }))
+              }
+              required
+            />
+            <FormField
+              label={copy.announcements.fields.titleAr}
+              value={draft.titleAr}
+              dir="rtl"
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, titleAr: event.target.value }))
+              }
+              required
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.exams.fields.subject}
+              value={draft.subjectId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  subjectId: event.target.value,
+                }))
+              }
+              options={subjects.items.map((item) => ({
+                value: item.id,
+                label: pick(item.name, language),
+              }))}
+            />
+            <SelectField
+              label={copy.exams.fields.level}
+              value={draft.levelId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  levelId: event.target.value,
+                }))
+              }
+              options={levels.items.map((item) => ({
+                value: item.id,
+                label: `${item.code} — ${pick(item.name, language)}`,
+              }))}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label={copy.exams.fields.year}
+              type="number"
+              min={2000}
+              max={2100}
+              value={draft.year}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, year: event.target.value }))
+              }
+            />
+            <FormField
+              label={copy.exams.fields.pages}
+              type="number"
+              min={1}
+              value={draft.pages}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, pages: event.target.value }))
+              }
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.exams.fields.session}
+              value={draft.session}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  session: event.target.value as ExamSession,
+                }))
+              }
+              options={Object.entries(copy.exams.sessions).map(
+                ([value, label]) => ({ value, label }),
+              )}
+            />
+            <SelectField
+              label={copy.exams.fields.type}
+              value={draft.type}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  type: event.target.value as ExamType,
+                }))
+              }
+              options={Object.entries(copy.exams.types).map(
+                ([value, label]) => ({ value, label }),
+              )}
+            />
+          </div>
+          {formError ? (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {formError}
+            </p>
+          ) : null}
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title={copy.common.delete}
+        description={copy.common.demoActionNote}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          if (!deleting) return
+          void collection.remove(deleting.id)
+          setDeleting(null)
+        }}
+      />
+    </DemoPage>
+  )
+}

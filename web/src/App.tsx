@@ -1,16 +1,37 @@
+import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
-import AccountPage from './pages/account/AccountPage'
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
-import LoginPage from './pages/auth/LoginPage'
-import RegisterPage from './pages/auth/RegisterPage'
-import ResetPasswordPage from './pages/auth/ResetPasswordPage'
-import RoleDashboardPage from './pages/dashboard/RoleDashboardPage'
-import ForbiddenPage from './pages/ForbiddenPage'
-import NotFoundPage from './pages/NotFoundPage'
-import HomePage from './pages/public/HomePage'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { RoleRoute } from './routes/RoleRoute'
+
+const HomePage = lazy(() => import('./pages/public/HomePage'))
+const AccountPage = lazy(() => import('./pages/account/AccountPage'))
+const ForgotPasswordPage = lazy(
+  () => import('./pages/auth/ForgotPasswordPage'),
+)
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'))
+const RoleDashboardPage = lazy(
+  () => import('./pages/dashboard/RoleDashboardPage'),
+)
+const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const ModulesHubPage = lazy(() => import('./pages/modules/ModulesHubPage'))
+const AnnouncementsPage = lazy(
+  () => import('./pages/modules/AnnouncementsPage'),
+)
+const StructurePage = lazy(() => import('./pages/modules/StructurePage'))
+const DocumentsPage = lazy(() => import('./pages/modules/DocumentsPage'))
+const TimetablePage = lazy(() => import('./pages/modules/TimetablePage'))
+const ResourcesPage = lazy(() => import('./pages/modules/ResourcesPage'))
+const ResultsPage = lazy(() => import('./pages/modules/ResultsPage'))
+const ExamsPage = lazy(() => import('./pages/modules/ExamsPage'))
+const LostFoundPage = lazy(() => import('./pages/modules/LostFoundPage'))
+const InternshipsPage = lazy(() => import('./pages/modules/InternshipsPage'))
+const ClubsPage = lazy(() => import('./pages/modules/ClubsPage'))
+const CampusMapPage = lazy(() => import('./pages/modules/CampusMapPage'))
+const AssistantPage = lazy(() => import('./pages/modules/AssistantPage'))
 
 function App() {
   return (
@@ -18,6 +39,20 @@ function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
+
+          <Route path="modules" element={<ModulesHubPage />} />
+          <Route path="modules/announcements" element={<AnnouncementsPage />} />
+          <Route path="modules/structure" element={<StructurePage />} />
+          <Route path="modules/documents" element={<DocumentsPage />} />
+          <Route path="modules/timetable" element={<TimetablePage />} />
+          <Route path="modules/resources" element={<ResourcesPage />} />
+          <Route path="modules/results" element={<ResultsPage />} />
+          <Route path="modules/exams" element={<ExamsPage />} />
+          <Route path="modules/lost-found" element={<LostFoundPage />} />
+          <Route path="modules/internships" element={<InternshipsPage />} />
+          <Route path="modules/clubs" element={<ClubsPage />} />
+          <Route path="modules/map" element={<CampusMapPage />} />
+          <Route path="modules/assistant" element={<AssistantPage />} />
 
           <Route path="auth/login" element={<LoginPage />} />
           <Route path="auth/register" element={<RegisterPage />} />

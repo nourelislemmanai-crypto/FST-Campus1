@@ -1,0 +1,158 @@
+import { useState, type ComponentType, type ReactNode } from 'react'
+import { NavLink } from 'react-router-dom'
+import { Container } from '../components/ui/Container'
+import {
+  BellIcon,
+  BookOpenIcon,
+  CalendarIcon,
+  CloseIcon,
+  FileTextIcon,
+  GraduationCapIcon,
+  HeartIcon,
+  MailIcon,
+  MegaphoneIcon,
+  MenuIcon,
+  SparklesIcon,
+  type IconProps,
+} from '../components/ui/icons'
+import { useLanguage } from '../features/i18n'
+import { useDemoCopy } from '../features/demo/useDemoCopy'
+import { cn } from '../utils/cn'
+import type { UserRole } from '../types/database'
+
+interface NavEntry {
+  to: string
+  label: string
+  icon: ComponentType<IconProps>
+}
+
+/**
+ * Shared sidebar shell for the three role spaces. It only renders the
+ * sidebar + content area: Header/Footer still come from PublicLayout.
+ * On mobile the sidebar collapses behind a menu button.
+ */
+export function RoleLayout({
+  role,
+  children,
+}: {
+  role: UserRole
+  children: ReactNode
+}) {
+  const { t } = useLanguage()
+  const { copy } = useDemoCopy()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const dashboardLabel =
+    role === 'student'
+      ? t.auth.dashboard.studentTitle
+      : role === 'teacher'
+        ? t.auth.dashboard.teacherTitle
+        : t.auth.dashboard.adminTitle
+  const dashboardPath =
+    role === 'student'
+      ? '/espace/etudiant'
+      : role === 'teacher'
+        ? '/espace/enseignant'
+        : '/espace/administration'
+
+  const nav: NavEntry[] =
+    role === 'student'
+      ? [
+          { to: dashboardPath, label: dashboardLabel, icon: GraduationCapIcon },
+          { to: '/cours', label: copy.courses.title, icon: BookOpenIcon },
+          { to: '/modules/timetable', label: copy.timetable.title, icon: CalendarIcon },
+          { to: '/modules/results', label: copy.results.title, icon: GraduationCapIcon },
+          { to: '/modules/exams', label: copy.exams.title, icon: FileTextIcon },
+          { to: '/modules/resources', label: copy.resources.title, icon: BookOpenIcon },
+          { to: '/modules/planner', label: copy.planner.title, icon: CalendarIcon },
+          { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
+          { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
+          { to: '/modules/favoris', label: copy.favourites.title, icon: HeartIcon },
+          { to: '/annonces', label: copy.announcements.title, icon: MegaphoneIcon },
+          { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
+        ]
+      : role === 'teacher'
+        ? [
+            { to: dashboardPath, label: dashboardLabel, icon: GraduationCapIcon },
+            { to: '/espace/enseignant/annonces', label: copy.announcements.teacherTitle, icon: MegaphoneIcon },
+            { to: '/modules/results', label: copy.results.title, icon: GraduationCapIcon },
+            { to: '/modules/exams', label: copy.exams.title, icon: FileTextIcon },
+            { to: '/modules/resources', label: copy.resources.title, icon: BookOpenIcon },
+            { to: '/modules/timetable', label: copy.timetable.title, icon: CalendarIcon },
+            { to: '/modules/structure', label: copy.structure.title, icon: BookOpenIcon },
+            { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
+            { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
+            { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
+          ]
+        : [
+            { to: dashboardPath, label: dashboardLabel, icon: GraduationCapIcon },
+            { to: '/espace/administration/annonces', label: copy.announcements.adminTitle, icon: MegaphoneIcon },
+            { to: '/modules/structure', label: copy.structure.title, icon: BookOpenIcon },
+            { to: '/modules/results', label: copy.results.title, icon: GraduationCapIcon },
+            { to: '/modules/announcements', label: copy.announcements.title, icon: MegaphoneIcon },
+            { to: '/modules/documents', label: copy.documents.title, icon: FileTextIcon },
+            { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
+            { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
+            { to: '/modules', label: copy.nav, icon: SparklesIcon },
+          ]
+
+  const navList = (
+    <nav aria-label={dashboardLabel} className="flex flex-col gap-1">
+      {nav.map((entry) => {
+        const Icon = entry.icon
+        return (
+          <NavLink
+            key={entry.to}
+            to={entry.to}
+            end={entry.to === dashboardPath}
+            onClick={() => setMenuOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue',
+                isActive
+                  ? 'bg-campus-navy text-white'
+                  : 'text-campus-navy/70 hover:bg-campus-navy/5 hover:text-campus-navy',
+              )
+            }
+          >
+            <Icon className="size-4" />
+            <span className="min-w-0 truncate">{entry.label}</span>
+          </NavLink>
+        )
+      })}
+    </nav>
+  )
+
+  return (
+    <Container className="py-8 lg:py-10">
+      <button
+        type="button"
+        onClick={() => setMenuOpen((open) => !open)}
+        aria-expanded={menuOpen}
+        aria-label={menuOpen ? t.a11y.closeMenu : t.a11y.openMenu}
+        className="mb-4 inline-flex items-center gap-2 rounded-xl border border-campus-navy/10 bg-campus-white px-4 py-2.5 text-sm font-semibold text-campus-navy lg:hidden"
+      >
+        {menuOpen ? (
+          <CloseIcon className="size-4" />
+        ) : (
+          <MenuIcon className="size-4" />
+        )}
+        {dashboardLabel}
+      </button>
+
+      <div className="grid gap-6 lg:grid-cols-[248px_1fr]">
+        <aside className="hidden lg:block">
+          <div className="sticky top-24 rounded-2xl border border-campus-navy/10 bg-campus-white p-3">
+            {navList}
+          </div>
+        </aside>
+        {menuOpen ? (
+          <div className="rounded-2xl border border-campus-navy/10 bg-campus-white p-3 lg:hidden">
+            {navList}
+          </div>
+        ) : null}
+        <div className="min-w-0">{children}</div>
+      </div>
+    </Container>
+  )
+}

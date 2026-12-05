@@ -36,6 +36,11 @@ const roleIcons = {
   admin: ShieldCheckIcon,
 } as const
 
+/**
+ * @deprecated Batch C replaced this generic page with per-role dashboards
+ * (Student/Teacher/AdminDashboardPage under the role layouts). Kept for
+ * now so nothing else breaks; no route points here anymore.
+ */
 export default function RoleDashboardPage({ role }: RoleDashboardPageProps) {
   const { t, language } = useLanguage()
   const { profile, profileError } = useAuth()

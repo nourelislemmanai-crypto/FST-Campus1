@@ -13,8 +13,17 @@ const ForgotPasswordPage = lazy(
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'))
-const RoleDashboardPage = lazy(
-  () => import('./pages/dashboard/RoleDashboardPage'),
+const StudentLayout = lazy(() => import('./layouts/StudentLayout'))
+const TeacherLayout = lazy(() => import('./layouts/TeacherLayout'))
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const StudentDashboardPage = lazy(
+  () => import('./pages/dashboard/StudentDashboardPage'),
+)
+const TeacherDashboardPage = lazy(
+  () => import('./pages/dashboard/TeacherDashboardPage'),
+)
+const AdminDashboardPage = lazy(
+  () => import('./pages/dashboard/AdminDashboardPage'),
 )
 const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -62,6 +71,7 @@ function App() {
           <Route path="annonces" element={<PublicAnnouncementsPage />} />
 
           <Route path="modules" element={<ModulesHubPage />} />
+          <Route path="cours" element={<ResourcesPage coursesView />} />
           <Route path="modules/announcements" element={<AnnouncementsPage />} />
           <Route path="modules/structure" element={<StructurePage />} />
           <Route path="modules/documents" element={<DocumentsPage />} />
@@ -100,36 +110,42 @@ function App() {
             <Route path="compte" element={<AccountPage />} />
 
             <Route element={<RoleRoute allow="student" />}>
-              <Route
-                path="espace/etudiant"
-                element={<RoleDashboardPage role="student" />}
-              />
-              <Route
-                path="espace/etudiant/notifications"
-                element={<NotificationsPage />}
-              />
+              <Route element={<StudentLayout />}>
+                <Route
+                  path="espace/etudiant"
+                  element={<StudentDashboardPage />}
+                />
+                <Route
+                  path="espace/etudiant/notifications"
+                  element={<NotificationsPage />}
+                />
+              </Route>
             </Route>
 
             <Route element={<RoleRoute allow="teacher" />}>
-              <Route
-                path="espace/enseignant"
-                element={<RoleDashboardPage role="teacher" />}
-              />
-              <Route
-                path="espace/enseignant/annonces"
-                element={<TeacherAnnouncementsPage />}
-              />
+              <Route element={<TeacherLayout />}>
+                <Route
+                  path="espace/enseignant"
+                  element={<TeacherDashboardPage />}
+                />
+                <Route
+                  path="espace/enseignant/annonces"
+                  element={<TeacherAnnouncementsPage />}
+                />
+              </Route>
             </Route>
 
             <Route element={<RoleRoute allow="admin" />}>
-              <Route
-                path="espace/administration"
-                element={<RoleDashboardPage role="admin" />}
-              />
-              <Route
-                path="espace/administration/annonces"
-                element={<AdminAnnouncementsPage />}
-              />
+              <Route element={<AdminLayout />}>
+                <Route
+                  path="espace/administration"
+                  element={<AdminDashboardPage />}
+                />
+                <Route
+                  path="espace/administration/annonces"
+                  element={<AdminAnnouncementsPage />}
+                />
+              </Route>
             </Route>
           </Route>
 

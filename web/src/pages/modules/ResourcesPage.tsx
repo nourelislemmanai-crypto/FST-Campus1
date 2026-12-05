@@ -57,7 +57,7 @@ const typeTone: Record<ResourceType, 'blue' | 'teal' | 'accent' | 'navy' | 'neut
   correction: 'neutral',
 }
 
-export default function ResourcesPage() {
+export default function ResourcesPage({ coursesView = false }: { coursesView?: boolean }) {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('resources')
   const subjects = useDemoCollection('subjects')
@@ -75,7 +75,7 @@ export default function ResourcesPage() {
   const [deleting, setDeleting] = useState<ResourceItem | null>(null)
   const [saved, setSaved] = useState(false)
 
-  usePageTitle(copy.resources.title)
+  usePageTitle(coursesView ? copy.courses.title : copy.resources.title)
 
   const subjectName = (id: string) => {
     const item = subjects.items.find((entry) => entry.id === id)
@@ -201,8 +201,10 @@ export default function ResourcesPage() {
 
   return (
     <DemoPage
-      title={copy.resources.title}
-      description={copy.resources.description}
+      title={coursesView ? copy.courses.title : copy.resources.title}
+      description={
+        coursesView ? copy.courses.description : copy.resources.description
+      }
       actions={<Button onClick={openCreate}>{copy.resources.add}</Button>}
     >
       <DemoToolbar

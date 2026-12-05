@@ -3,13 +3,17 @@
 Plateforme numérique de la communauté universitaire de la **FST Sidi Bouzid** :
 site web, application Android native et backend Supabase partagé.
 
-> **État actuel : Étape 5 — intégration Supabase préparée, modules en attente.**
-> Le schéma PostgreSQL, les politiques RLS et les écrans d’authentification
-> FR/AR sont implémentés. **Les migrations ne sont pas encore appliquées** :
-> les opérations base de données sont volontairement suspendues. Aucun module
-> métier académique n’est encore développé et aucune donnée officielle n’est
-> inventée ou publiée. La feuille de route proposée est dans
-> [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **État actuel : Étape 6 — modules frontend démo.**
+> Les 12 modules de la feuille de route existent en version démo
+> (routes `/modules/*`, données fictives en `localStorage`), plus les
+> routes réelles Annonces (`/annonces`, `/espace/enseignant/annonces`,
+> `/espace/administration/annonces`) et les tableaux de bord par rôle.
+> **Tout est démo uniquement** : aucun module métier n’est branché sur
+> Supabase, aucune migration n’est appliquée, aucune donnée officielle
+> n’est inventée ou publiée. Les opérations base de données restent
+> suspendues. Voir [`docs/ROADMAP.md`](docs/ROADMAP.md),
+> [`docs/architecture.md`](docs/architecture.md) et
+> [`docs/mock-data.md`](docs/mock-data.md).
 
 ## Stack technique
 
@@ -164,9 +168,11 @@ La proposition d’ordre de construction, les dépendances, les pages, les
 composants et les entités de base de données sont documentés dans
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-Aucun module métier ne sera implémenté avant validation de cette feuille de
-route. Les tableaux de bord affichent uniquement des modules **planifiés**,
-sans données métier.
+Les 12 modules existent en version **démo frontend uniquement**
+(routes `/modules/*`, données fictives en `localStorage`) ; aucun n’est
+branché sur Supabase. Les tableaux de bord par rôle affichent les modules
+démo avec leur statut. Voir [`docs/architecture.md`](docs/architecture.md)
+et [`docs/mock-data.md`](docs/mock-data.md).
 
 ## Règles du projet
 

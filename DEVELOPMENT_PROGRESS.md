@@ -11,7 +11,8 @@ Dernière mise à jour : 5 décembre 2026
 | 3. Initialisation du projet | ✅ Terminée | Structure, Vite + React + TS, Tailwind, React Router, Git, documentation |
 | 4. Socle UI | ✅ Terminée | Design system, layouts, accueil, navigation responsive, FR/AR + RTL |
 | 5. Supabase | 🟡 Préparée | Intégration, schéma, RLS et auth prêts ; opérations base suspendues, migrations non appliquées |
-| 6. Modules principaux | ⏳ En attente | Feuille de route proposée dans `docs/ROADMAP.md`, en attente de validation |
+| 6. Modules principaux | ✅ Démo terminée | 12 modules + 5 modules transverses en démo frontend (localStorage) ; aucun module branché sur Supabase, opérations base suspendues |
+| 6b. Documentation | ✅ Terminée | `docs/architecture.md`, `docs/mock-data.md`, `docs/testing.md`, `docs/future-supabase-integration.md` ; registre des modules et feuille de route mis à jour |
 | 7. Tests | ⏳ En attente | Auth, rôles, permissions, uploads, responsive |
 | 8. Déploiement web | ⏳ En attente | Préparation et mise en ligne |
 | 9. Android natif | ⏳ En attente | Projet Java + XML, écrans, navigation, Supabase |
@@ -341,6 +342,114 @@ n’a été modifié. Le code d’intégration et d’authentification reste int
 
 Les tests ci-dessus n’ont créé aucun compte et n’ont établi aucune session.
 
+## Étape 6a — Démo frontend : socle démo et Annonces réelles (5 décembre 2026)
+
+Branche `feat/frontend-demo-12-modules`, commits `99d8332` → `2e9798b`
+(6 commits).
+
+- [x] Application rendue sans configuration Supabase : `AuthProvider` gardé
+      par `supabaseConfigError`, écran de configuration sinon
+      (`99d8332`).
+- [x] Service Annonces gardé, lecture seule (`web/src/services/announcements.ts`) :
+      ne touche jamais le client Supabase non configuré, retourne
+      `notConfigured: true` ; les pages démo utilisent la collection locale
+      (`aa824d9`).
+- [x] Routes réelles Annonces : `/annonces` (public),
+      `/espace/enseignant/annonces`, `/espace/administration/annonces`
+      (`70b75d7`).
+- [x] Règles de calcul des notes configurables en un seul endroit
+      (`web/src/features/demo/gradingRules.ts`, exemples non officiels :
+      CC 0,4 / examen 0,6, validé ≥ 10, compensé ≥ 9) (`915f945`).
+- [x] Registres de modules unifiés : un seul identifiant `campusMap` dans
+      `web/src/config/modules.ts` et `web/src/features/demo/modules.ts`
+      (`8fa1a25`) ; initialisation du chargement auth et typage des lignes
+      de service (`2e9798b`).
+- [x] Couche démo : `web/src/features/demo/` — `seed.ts` (données fictives),
+      `store.ts` (`localStorage`, clé `fst-campus-demo-db-v1`, latence 220 ms,
+      `resetDemoData()`), `useDemoCollection`, `useFavourites`, `types.ts`.
+- [x] Hub des modules `/modules` avec les 17 pages démo `/modules/*` et
+      bouton de réinitialisation des données démo.
+
+| Vérification | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 avertissement, 0 erreur |
+| `npm run build` | ✅ TypeScript + Vite OK |
+
+## Étape 6b — Démo frontend : planificateur, communauté, messagerie, notifications, favoris (5 décembre 2026)
+
+Commits `f397044` → `fd20979` (4 commits).
+
+- [x] Types et seeds démo pour `studyTasks`, `studySessions`,
+      `communityPosts`, `communityComments`, `conversations`, `messages`,
+      `notifications`, `favourites` ; hook `useFavourites` ; traductions
+      (`f397044`).
+- [x] Pages démo : Planificateur (tâches + Pomodoro), Communauté (posts et
+      commentaires), Messagerie (conversations et messages), Notifications,
+      Favoris (`b463b2e`).
+- [x] Enregistrement des 5 modules dans les registres et favoris
+      activables sur les pages concernées (`6f24f89`).
+- [x] Correction Pomodoro : fin de session sans `setState` dans un effet
+      (`fd20979`).
+
+| Vérification | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 avertissement, 0 erreur |
+| `npm run build` | ✅ TypeScript + Vite OK |
+
+## Étape 6c — Démo frontend : tableaux de bord par rôle, cours, notes, examens, assistant (5 décembre 2026)
+
+Commits `38fd659` → `be0ab4f` (7 commits).
+
+- [x] Types et seeds : années académiques, spécialités, chapitres, circuit
+      des notes et bibliothèque d’examens (`38fd659`) ; traductions FR/AR
+      correspondantes (`8e9d8a9`).
+- [x] Layouts par rôle (`StudentLayout`, `TeacherLayout`, `AdminLayout`
+      sur `RoleLayout`) et tableaux de bord dédiés
+      (`StudentDashboardPage`, `TeacherDashboardPage`,
+      `AdminDashboardPage`) ; route `/cours` (`537c5ca`).
+- [x] Hiérarchie des cours : onglets années / spécialités, chapitres,
+      filtres de ressources (`d315ba4`).
+- [x] Bibliothèque d’examens avec filtres et badges de correction ;
+      circuit des notes enseignant (brouillon → soumis) → admin (publication)
+      → étudiant (publiées uniquement), avec journal d’audit `gradeAudit`
+      (`8374d63`).
+- [x] Assistant : mots-clés darija et nouveaux sujets ; favoris des clubs
+      (`e871ed3`) ; resserrement du type `ModuleCopyKey` aux 17 sections de
+      modules (`be0ab4f`).
+- [x] `pages/dashboard/RoleDashboardPage.tsx` est **déprécié** : remplacé
+      par les trois tableaux de bord par rôle, il n’est plus routé.
+
+| Vérification | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 avertissement, 0 erreur |
+| `npm run build` | ✅ TypeScript + Vite OK |
+| Test navigateur en direct | ⛔ Non effectué pour les lots A/B/C : QA manuelle en attente, voir `docs/testing.md` §3 |
+
+## Étape 6d — Documentation de la démo (5 décembre 2026)
+
+- [x] `docs/architecture.md` : stack, arborescence, routage, couche démo,
+      layouts, i18n/RTL, tokens, rôles (démo uniquement), décisions V3.
+- [x] `docs/mock-data.md` : 30 collections démo et leurs volumes, clé
+      `localStorage`, réinitialisation, règles de notes (exemples),
+      remplacement futur par Supabase.
+- [x] `docs/testing.md` : commandes exactes, résultats réels (lint 0,
+      build OK, aucun test automatisé), checklist de QA manuelle en attente.
+- [x] `docs/future-supabase-integration.md` : prérequis P0, tables à
+      ajouter, correspondance types démo ↔ base, notes RLS (dont la
+      particularité de portée niveau des enseignants pour les annonces),
+      buckets Storage à décider, rappel de réinitialisation de l’ancienne
+      clé secrète, ordre de bascule.
+- [x] Registre `web/src/config/modules.ts` : les 17 modules avec une route
+      démo sont marqués `frontend-only` (démo/`localStorage`, pas
+      Supabase) avec leur chemin ; commentaire clarifié.
+- [x] `docs/ROADMAP.md` §8 : décisions V3 enregistrées, modules
+      Communauté / Messagerie / Notifications / Planificateur désormais
+      existants en démo, fusion démo `46671a04` documentée.
+- [x] `README.md` : état « Étape 6 — modules frontend démo ».
+- [x] `web/README.md` : ligne obsolète « Supabase n’est pas encore
+      connecté » corrigée (client gardé, clé publishable
+      `VITE_SUPABASE_PUBLISHABLE_KEY`).
+
 ## Ce qui n’est pas encore fait
 
 - Opérations Supabase suspendues par décision : aucune migration, aucune table,
@@ -349,9 +458,15 @@ Les tests ci-dessus n’ont créé aucun compte et n’ont établi aucune sessio
   `HTTP 404` / `PGRST205`).
 - Aucun compte réel créé ; aucun administrateur amorcé.
 - Aucun test d’authentification de bout en bout avec un email confirmé.
-- Aucun module académique, note, examen ou communauté.
-- Les tableaux de bord sont des squelettes d’authentification avec modules
-  planifiés, pas des modules métier.
+- Aucun module métier branché sur Supabase : les 12 modules + 5 modules
+  transverses existent uniquement en version démo frontend (`localStorage`,
+  données fictives). Aucune table métier, aucune RLS active, aucun compte
+  réel.
+- Les tableaux de bord par rôle sont des tableaux de bord démo avec modules
+  `frontend-only`, pas des modules branchés sur Supabase.
+- QA manuelle des lots A/B/C non effectuée (routes, tableaux de bord,
+  FR/AR/RTL, circuit des notes, assistant darija) : voir `docs/testing.md` §3.
+- Aucun test automatisé n’existe dans le projet.
 - Aucun projet Android.
 - Aucune donnée officielle inventée.
 - Aucun logo officiel, PDF ou plan de campus intégré.
@@ -362,12 +477,14 @@ Les tests ci-dessus n’ont créé aucun compte et n’ont établi aucune sessio
 
 ## Prochaine étape
 
-1. Valider la feuille de route `docs/ROADMAP.md` et l’ordre proposé.
-2. Choisir le premier module à implémenter. Proposition : **Annonces**, car il
-   réutilise `academic_announcements` et permet de valider toute la chaîne.
-3. Ne reprendre les opérations Supabase (migrations, comptes, RLS active) que
-   sur autorisation explicite.
-4. Après autorisation seulement : appliquer les migrations, créer le premier
-   administrateur et tester l’authentification réelle.
-5. Implémenter ensuite les modules un par un, avec la définition de « terminé »
-   de la feuille de route.
+1. Effectuer la QA manuelle des lots A/B/C (checklist dans
+   `docs/testing.md` §3) : routes, tableaux de bord, FR/AR/RTL à 390 px et
+   1440 px, circuit des notes, assistant darija, favoris des clubs.
+2. Ne reprendre les opérations Supabase (migrations, comptes, RLS active)
+   que sur autorisation explicite.
+3. Après autorisation seulement : appliquer les migrations, créer le premier
+   administrateur et tester l’authentification réelle (voir
+   `docs/future-supabase-integration.md`).
+4. Basculer ensuite les modules un par un de la démo vers Supabase, en
+   commençant par Annonces, avec la définition de « terminé » de la feuille
+   de route.

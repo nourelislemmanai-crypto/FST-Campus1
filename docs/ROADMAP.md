@@ -239,11 +239,48 @@ Un module n’est terminé que si :
 - [ ] `DEVELOPMENT_PROGRESS.md` est mis à jour.
 - [ ] Aucune donnée officielle inventée n’est présente.
 
-## 8. Décision attendue
+## 8. Décisions enregistrées (5 décembre 2026)
 
-Le premier module proposé est **Annonces**, en lecture publique puis gestion
-administrative, car il réutilise `academic_announcements` et permet de valider
-la chaîne complète : migration → RLS → requête → écran → FR/AR → tests.
+### Décisions V3 — validées
 
-Aucun module métier ne sera implémenté avant validation explicite de ce choix
-et de l’ordre proposé.
+- **Android natif uniquement** : Java + XML, sans Capacitor, sans WebView,
+  sans emballage d’APK web. L’application Android partagera le même backend
+  Supabase que le web.
+- **Notes** : l’enseignant saisit et **soumet** ses notes ; seul
+  l’administrateur **publie**. L’étudiant ne voit que les notes publiées.
+- **Carte du campus simple** : plan statique avec points d’intérêt, sans
+  navigation intérieure ni GPS.
+- **Modules de vie de campus inclus** : Objets trouvés, Stages et Clubs font
+  partie du périmètre, au même titre que les modules académiques.
+- **Utilisateurs** : Étudiant, Enseignant, Administrateur. **Langues** :
+  français et arabe.
+- **Projet propre** : inspiré de projets open source existants, pas un fork.
+
+### Démo frontend — état au 5 décembre 2026
+
+La proposition initiale (premier module : Annonces, en attente de validation)
+a été remplacée par une **démo frontend complète, sans Supabase** (décision
+du 5 décembre 2026 : opérations base de données suspendues). Les 12 modules
+de la feuille de route existent en version démo sur les routes `/modules/*`
+(données fictives en `localStorage`, voir `docs/mock-data.md`), plus les
+routes réelles Annonces (`/annonces`, `/espace/enseignant/annonces`,
+`/espace/administration/annonces`).
+
+Les modules **Communauté, Messagerie, Notifications et Planificateur
+d’étude**, absents de la carte initiale des modules, existent désormais en
+version démo (routes `/modules/community`, `/modules/messages`,
+`/modules/notifications`, `/modules/planner`) : les lacunes relevées dans la
+feuille de route sont comblées côté démo. Il reste à définir leurs tables
+Supabase avant toute bascule (voir
+`docs/future-supabase-integration.md` §3).
+
+La fusion de démonstration (`46671a04`, « Complete FST Campus frontend
+modules and demo », 5 décembre 2026) est désormais documentée : architecture
+dans `docs/architecture.md`, données démo dans `docs/mock-data.md`, tests
+dans `docs/testing.md`, intégration Supabase future dans
+`docs/future-supabase-integration.md`, suivi dans
+`DEVELOPMENT_PROGRESS.md` (étape 6).
+
+Aucun module métier n’est encore branché sur Supabase : la bascule se fera
+module par module après application des migrations de l’étape 5 et création
+du premier administrateur, sur autorisation explicite.

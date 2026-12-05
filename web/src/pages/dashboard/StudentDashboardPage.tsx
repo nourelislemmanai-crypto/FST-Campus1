@@ -9,6 +9,15 @@ import { formatDate, formatNumber, pick } from '../../features/demo/utils'
 import { weightedAverage } from '../../features/demo/gradingRules'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
+import {
+  FlashcardsWidget,
+  NotesWidget,
+  PomodoroWidget,
+  ProgressWidget,
+  QuoteWidget,
+  TasksWidget,
+  UpcomingEventsWidget,
+} from './DashboardWorkspaceWidgets'
 
 export default function StudentDashboardPage() {
   const { t, language } = useLanguage()
@@ -106,6 +115,21 @@ export default function StudentDashboardPage() {
             />
           </div>
 
+          <div className="mt-6">
+            <h2 className="text-lg font-bold text-campus-navy">
+              {copy.dashboards.workspace}
+            </h2>
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+              <QuoteWidget />
+              <PomodoroWidget />
+              <TasksWidget />
+              <UpcomingEventsWidget />
+              <ProgressWidget />
+              <NotesWidget />
+              <FlashcardsWidget />
+            </div>
+          </div>
+
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <WidgetCard
               title={copy.dashboards.upcomingTimetable}
@@ -185,8 +209,13 @@ export default function StudentDashboardPage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 {[
                   { to: '/cours', label: copy.courses.title },
+                  { to: '/matieres', label: copy.courses.overviewTitle },
                   { to: '/modules/exams', label: copy.exams.title },
                   { to: '/modules/resources', label: copy.resources.title },
+                  { to: '/modules/notes', label: copy.notes.title },
+                  { to: '/modules/flashcards', label: copy.flashcards.title },
+                  { to: '/modules/calendrier', label: copy.calendar.title },
+                  { to: '/modules/services', label: copy.services.title },
                   { to: '/modules/clubs', label: copy.clubs.title },
                   { to: '/modules/map', label: copy.map.title },
                   { to: '/modules/assistant', label: copy.assistant.title },

@@ -35,6 +35,16 @@ const StructurePage = lazy(() => import('./pages/modules/StructurePage'))
 const DocumentsPage = lazy(() => import('./pages/modules/DocumentsPage'))
 const TimetablePage = lazy(() => import('./pages/modules/TimetablePage'))
 const ResourcesPage = lazy(() => import('./pages/modules/ResourcesPage'))
+const SubjectWorkspacePage = lazy(
+  () => import('./pages/modules/SubjectWorkspacePage'),
+)
+const SubjectOverviewPage = lazy(
+  () => import('./pages/modules/SubjectOverviewPage'),
+)
+const NotesPage = lazy(() => import('./pages/modules/NotesPage'))
+const FlashcardsPage = lazy(() => import('./pages/modules/FlashcardsPage'))
+const CalendarPage = lazy(() => import('./pages/modules/CalendarPage'))
+const ServicesPage = lazy(() => import('./pages/modules/ServicesPage'))
 const ResultsPage = lazy(() => import('./pages/modules/ResultsPage'))
 const ExamsPage = lazy(() => import('./pages/modules/ExamsPage'))
 const LostFoundPage = lazy(() => import('./pages/modules/LostFoundPage'))
@@ -72,6 +82,15 @@ function App() {
 
           <Route path="modules" element={<ModulesHubPage />} />
           <Route path="cours" element={<ResourcesPage coursesView />} />
+          <Route path="matieres" element={<SubjectOverviewPage />} />
+          <Route
+            path="cours/:subjectId"
+            element={<SubjectWorkspacePage />}
+          />
+          <Route path="modules/notes" element={<NotesPage />} />
+          <Route path="modules/flashcards" element={<FlashcardsPage />} />
+          <Route path="modules/calendrier" element={<CalendarPage />} />
+          <Route path="modules/services" element={<ServicesPage />} />
           <Route path="modules/announcements" element={<AnnouncementsPage />} />
           <Route path="modules/structure" element={<StructurePage />} />
           <Route path="modules/documents" element={<DocumentsPage />} />

@@ -5,6 +5,14 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { formatDate, pick } from '../../features/demo/utils'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
+import {
+  FlashcardsWidget,
+  NotesWidget,
+  PomodoroWidget,
+  QuoteWidget,
+  TasksWidget,
+  UpcomingEventsWidget,
+} from './DashboardWorkspaceWidgets'
 
 export default function TeacherDashboardPage() {
   const { t, language } = useLanguage()
@@ -75,6 +83,20 @@ export default function TeacherDashboardPage() {
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
             />
+          </div>
+
+          <div className="mt-6">
+            <h2 className="text-lg font-bold text-campus-navy">
+              {copy.dashboards.workspace}
+            </h2>
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+              <QuoteWidget />
+              <PomodoroWidget />
+              <TasksWidget />
+              <UpcomingEventsWidget />
+              <NotesWidget />
+              <FlashcardsWidget />
+            </div>
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -156,6 +178,10 @@ export default function TeacherDashboardPage() {
                   { to: '/modules/exams', label: copy.exams.title },
                   { to: '/modules/resources', label: copy.resources.title },
                   { to: '/cours', label: copy.courses.title },
+                  { to: '/matieres', label: copy.courses.overviewTitle },
+                  { to: '/modules/notes', label: copy.notes.title },
+                  { to: '/modules/flashcards', label: copy.flashcards.title },
+                  { to: '/modules/calendrier', label: copy.calendar.title },
                   { to: '/modules/timetable', label: copy.timetable.title },
                   { to: '/modules/assistant', label: copy.assistant.title },
                 ].map((link) => (

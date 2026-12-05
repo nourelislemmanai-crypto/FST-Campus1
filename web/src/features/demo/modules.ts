@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   GraduationCapIcon,
   HeartIcon,
+  InfoIcon,
   MailIcon,
   MapPinIcon,
   MegaphoneIcon,
@@ -33,12 +34,16 @@ export type DemoModuleId =
   | 'campusMap'
   | 'assistant'
   | 'planner'
+  | 'notes'
+  | 'flashcards'
+  | 'calendar'
+  | 'services'
   | 'community'
   | 'messages'
   | 'notifications'
   | 'favourites'
 
-// Only the 17 module sections have title/description; other DemoTranslation
+// Only the 21 module sections have title/description; other DemoTranslation
 // sections (dashboards, courses, …) are not module copy and must stay out
 // of this union, or copy[module.copyKey].title stops type-checking.
 type ModuleCopyKey =
@@ -55,6 +60,10 @@ type ModuleCopyKey =
   | 'map'
   | 'assistant'
   | 'planner'
+  | 'notes'
+  | 'flashcards'
+  | 'calendar'
+  | 'services'
   | 'community'
   | 'messages'
   | 'notifications'
@@ -145,6 +154,30 @@ export const demoModules: DemoModuleDefinition[] = [
     path: '/modules/planner',
     icon: TimerIcon,
     copyKey: 'planner',
+  },
+  {
+    id: 'notes',
+    path: '/modules/notes',
+    icon: FileTextIcon,
+    copyKey: 'notes',
+  },
+  {
+    id: 'flashcards',
+    path: '/modules/flashcards',
+    icon: GraduationCapIcon,
+    copyKey: 'flashcards',
+  },
+  {
+    id: 'calendar',
+    path: '/modules/calendrier',
+    icon: CalendarIcon,
+    copyKey: 'calendar',
+  },
+  {
+    id: 'services',
+    path: '/modules/services',
+    icon: InfoIcon,
+    copyKey: 'services',
   },
   {
     id: 'community',

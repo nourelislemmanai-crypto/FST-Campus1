@@ -75,8 +75,10 @@ non configuré) ; les espaces de rôle sont enveloppés par `ProtectedRoute`
 | `/` | `pages/public/HomePage.tsx` |
 | `/annonces` | `features/announcements/pages/PublicAnnouncementsPage.tsx` |
 | `/modules` | `pages/modules/ModulesHubPage.tsx` (hub démo + réinitialisation) |
-| `/cours` | `pages/modules/ResourcesPage.tsx` (vue cours : années / spécialités / chapitres) |
-| `/modules/announcements` … `/modules/favoris` | 17 pages démo, une par module (voir `features/demo/modules.ts`) |
+| `/cours` | `pages/modules/ResourcesPage.tsx` (vue cours : années / spécialités / chapitres, cartes matières vers les espaces matières) |
+| `/matieres` | `pages/modules/SubjectOverviewPage.tsx` (toutes les matières, progression, liens vers les espaces matières) |
+| `/cours/:subjectId` | `pages/modules/SubjectWorkspacePage.tsx` (espace matière : Cours / TD / TP / Examens / Corrigés, chapitres, sujets d’examen, favoris) |
+| `/modules/announcements` … `/modules/favoris` | 21 pages démo, une par module (voir `features/demo/modules.ts`), dont `/modules/notes`, `/modules/flashcards`, `/modules/calendrier` et `/modules/services` |
 | `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password` | pages d’authentification |
 | `/acces-refuse`, `*` | `ForbiddenPage`, `NotFoundPage` |
 
@@ -101,12 +103,15 @@ La démo est un magasin local, sans appel réseau :
 
 | Fichier | Rôle |
 |---|---|
-| `seed.ts` | Données fictives initiales (30 collections, voir `docs/mock-data.md`) |
+| `seed.ts` | Données fictives initiales (34 collections, voir `docs/mock-data.md`) |
 | `store.ts` | Magasin `localStorage` (clé `fst-campus-demo-db-v1`), latence simulée 220 ms, `resetDemoData()` |
-| `types.ts` | Types démo + `DemoDatabase` (30 collections) |
+| `types.ts` | Types démo + `DemoDatabase` (34 collections) |
 | `useDemoCollection.ts` | Hook de lecture/écriture d’une collection |
 | `useFavourites.ts` | Hook des favoris (collection `favourites`) |
-| `modules.ts` | Registre des 17 modules démo et leurs routes `/modules/*` |
+| `usePomodoro.ts` | Minuteur Pomodoro partagé (page Planificateur + widget des tableaux de bord) |
+| `calendarUtils.ts` | Fusion des événements du calendrier (événements manuels, échéances des tâches, événements de clubs) |
+| `progressUtils.ts` | Indicateurs de progression (matière : tâches terminées + flashcards connues ; chapitre : flashcards connues) ; `null` quand la démo n’a aucune donnée |
+| `modules.ts` | Registre des 21 modules démo et leurs routes `/modules/*` |
 | `gradingRules.ts` | Règles de calcul des notes — **exemples, non officielles** |
 | `index.ts`, `utils.ts`, `useDemoCopy.ts` | Exports et utilitaires |
 
@@ -127,6 +132,14 @@ la collection locale.
   (dépréciée, non routée) a été supprimée lors du nettoyage de finalisation
   du 5 décembre 2026, avec les tables de copie `moduleTranslations` /
   `modulePhaseTranslations` qu’elle seule utilisait.
+- Chaque tableau de bord contient un « espace de travail du jour »
+  (`pages/dashboard/DashboardWorkspaceWidgets.tsx`) : minuteur Pomodoro
+  (même hook que le Planificateur), tâches du jour, calendrier à venir,
+  notes récentes, flashcards et progression. Les widgets sont composés par
+  rôle : l’étudiant a les six, l’enseignant cinq (sans la progression),
+  l’administrateur quatre (calendrier, tâches, Pomodoro, notes) ; les
+  statistiques et les contenus métier (file de révision, journal d’audit,
+  annonces) restent propres à chaque rôle.
 
 ## 6. i18n FR/AR et RTL
 
@@ -186,6 +199,20 @@ ne transite par la démo.
   navigation intérieure ni GPS.
 - **Modules de vie de campus inclus** : Objets trouvés, Stages et Clubs font
   partie du périmètre, au même titre que les modules académiques.
+- **Espaces matières et modules d’étude (5 décembre 2026)** : page
+  « Matières » (`/matieres`) listant les matières avec recherche, icône
+  circulaire et indicateurs de progression, chaque matière ayant un espace
+  (`/cours/:subjectId`) avec bannière, fil d’Ariane, onglets Cours /
+  Examens / Enregistrements, sections repliables, chapitres avec
+  progression et panneau latéral « Autres matières » ; nouveaux modules
+  démo Notes, Flashcards, Calendrier (événements manuels + échéances des
+  tâches + événements de clubs ; les dates d’examens affichées sont des
+  exemples fictifs) et Services étudiants (contenu de démonstration
+  uniquement, sans coordonnée réelle). Les tableaux de bord sont des
+  espaces de travail modulaires (citation du jour, Pomodoro circulaire
+  partagé avec le Planificateur, tâches, calendrier, événements à venir,
+  notes, flashcards, progression) composés par rôle ; les widgets vides
+  affichent un message et un bouton d’action vers le module.
 - **Utilisateurs** : Étudiant, Enseignant, Administrateur. **Langues** :
   français et arabe.
 - **Projet propre** : inspiré de projets open source existants, pas un fork.

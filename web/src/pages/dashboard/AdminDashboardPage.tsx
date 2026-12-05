@@ -5,6 +5,13 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { formatDate, pick } from '../../features/demo/utils'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
+import {
+  CalendarWidget,
+  NotesWidget,
+  PomodoroWidget,
+  QuoteWidget,
+  TasksWidget,
+} from './DashboardWorkspaceWidgets'
 
 export default function AdminDashboardPage() {
   const { t, language } = useLanguage()
@@ -82,6 +89,19 @@ export default function AdminDashboardPage() {
               to="/espace/administration/annonces"
               linkLabel={copy.dashboards.viewAll}
             />
+          </div>
+
+          <div className="mt-6">
+            <h2 className="text-lg font-bold text-campus-navy">
+              {copy.dashboards.workspace}
+            </h2>
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+              <QuoteWidget />
+              <CalendarWidget />
+              <TasksWidget />
+              <PomodoroWidget />
+              <NotesWidget />
+            </div>
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -169,6 +189,8 @@ export default function AdminDashboardPage() {
                   { to: '/modules/structure', label: copy.structure.title },
                   { to: '/modules/documents', label: copy.documents.title },
                   { to: '/modules/announcements', label: copy.announcements.title },
+                  { to: '/modules/calendrier', label: copy.calendar.title },
+                  { to: '/modules/services', label: copy.services.title },
                   { to: '/modules', label: copy.nav },
                 ].map((link) => (
                   <Link

@@ -157,6 +157,10 @@ export interface DemoTranslation {
       fileName: string
       pages: string
       updatedAt: string
+      subject: string
+      chapter: string
+      semester: string
+      year: string
     }
     categories: Record<string, string>
     emptyTitle: string
@@ -220,6 +224,7 @@ export interface DemoTranslation {
       year: string
       specialty: string
       semester: string
+      chapter: string
     }
     chaptersTitle: string
     chaptersEmpty: string
@@ -291,6 +296,8 @@ export interface DemoTranslation {
       pages: string
       specialty: string
       correctionLabel: string
+      chapter: string
+      semester: string
     }
     correctionBadge: string
     correctionNote: string
@@ -542,10 +549,171 @@ export interface DemoTranslation {
     publishedResults: string
     noAudit: string
     mySubjects: string
+    workspace: string
+    pomodoroWidget: string
+    tasksWidget: string
+    notesWidget: string
+    flashcardsWidget: string
+    calendarWidget: string
+    progressWidget: string
+    upcomingEvents: string
+    noEvents: string
+    studyMinutes: string
+    recentNotes: string
+    noNotes: string
+    noDecks: string
+    knownCards: string
+    decksCount: string
+    notesCount: string
+    dailyQuote: string
+    dailyQuoteNote: string
+    dailyQuotes: string[]
+    upcomingEventsWidget: string
+    startLearning: string
+    sessionsToday: string
   }
   courses: {
     title: string
     description: string
+    workspaceTitle: string
+    workspaceHint: string
+    backToCourses: string
+    noSubject: string
+    chaptersSection: string
+    examsSection: string
+    favouritesSection: string
+    noResourcesInSection: string
+    noExamsInSubject: string
+    noChaptersInSubject: string
+    noFavouritesInSubject: string
+    resourcesCount: string
+    overviewTitle: string
+    overviewDescription: string
+    completionLabel: string
+    noCompletionData: string
+    chaptersCount: string
+    examsCount: string
+    searchPlaceholder: string
+    tabs: {
+      courses: string
+      exams: string
+      saved: string
+    }
+    continueChapter: string
+    otherSubjects: string
+  }
+  notes: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    add: string
+    edit: string
+    fields: {
+      title: string
+      content: string
+      subject: string
+      chapter: string
+      createdAt: string
+      updatedAt: string
+    }
+    emptyTitle: string
+    emptyText: string
+    noSubject: string
+    viewNote: string
+    backToNotes: string
+    deleteNote: string
+  }
+  flashcards: {
+    title: string
+    description: string
+    searchPlaceholder: string
+    addDeck: string
+    editDeck: string
+    addCard: string
+    editCard: string
+    fields: {
+      deckTitle: string
+      subject: string
+      chapter: string
+      question: string
+      answer: string
+    }
+    decksTitle: string
+    cardsTitle: string
+    studyMode: string
+    flip: string
+    markKnown: string
+    markUnknown: string
+    known: string
+    unknown: string
+    progressLabel: string
+    next: string
+    previous: string
+    finish: string
+    studyDone: string
+    restart: string
+    backToDecks: string
+    noSubject: string
+    emptyDecksTitle: string
+    emptyDecksText: string
+    emptyCardsTitle: string
+    emptyCardsText: string
+    deleteDeck: string
+    deleteCard: string
+  }
+  calendar: {
+    title: string
+    description: string
+    views: {
+      month: string
+      week: string
+      day: string
+    }
+    kinds: Record<'exam' | 'deadline' | 'event' | 'session', string>
+    sources: Record<'exam' | 'task' | 'event' | 'manual', string>
+    add: string
+    edit: string
+    fields: {
+      title: string
+      description: string
+      date: string
+      kind: string
+      location: string
+    }
+    demoNote: string
+    examDemoNote: string
+    upcomingTitle: string
+    noEvents: string
+    noEventsDay: string
+    today: string
+    tomorrow: string
+    inDays: string
+    previous: string
+    next: string
+    emptyTitle: string
+    emptyText: string
+    derivedFrom: string
+  }
+  services: {
+    title: string
+    description: string
+    demoWarning: string
+    sections: {
+      admin: string
+      calendar: string
+      contacts: string
+      library: string
+      guidance: string
+      faq: string
+    }
+    adminText: string
+    calendarText: string
+    contactsText: string
+    libraryText: string
+    guidanceText: string
+    faqItems: { question: string; answer: string }[]
+    contactPlaceholder: string
+    placeholderNote: string
   }
 }
 
@@ -735,6 +903,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         fileName: 'Nom du fichier',
         pages: 'Nombre de pages',
         updatedAt: 'Date de mise à jour',
+        subject: 'Matière',
+        chapter: 'Chapitre',
+        semester: 'Semestre',
+        year: 'Année universitaire',
       },
       categories: {
         administrative: 'Administratif',
@@ -811,6 +983,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         year: 'Année universitaire',
         specialty: 'Spécialité',
         semester: 'Semestre',
+        chapter: 'Chapitre',
       },
       chaptersTitle: 'Chapitres du cours',
       chaptersEmpty:
@@ -912,6 +1085,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         pages: 'Pages',
         specialty: 'Spécialité',
         correctionLabel: 'Libellé de la correction (démo)',
+        chapter: 'Chapitre',
+        semester: 'Semestre',
       },
       emptyTitle: 'Aucun examen',
       emptyText: 'Aucun examen ne correspond à la recherche.',
@@ -1073,7 +1248,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       suggestionsTitle: 'Questions suggérées',
       online: 'En ligne',
       fallback:
-        'Je n’ai pas de réponse vérifiée pour cette question dans la démo. Je ne peux pas inventer de dates, d’horaires, de salles ou de notes : essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources, planificateur, communauté, messages, notifications ou favoris.',
+        'Je n’ai pas de réponse vérifiée pour cette question dans la démo. Je ne peux pas inventer de dates, d’horaires, de salles ou de notes : essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources, planificateur, communauté, messages, notifications, favoris, notes, flashcards, calendrier ou services.',
       answers: {
         announcements:
           'Le module Annonces permet de rechercher et gérer des annonces fictives. Ouvrez /modules/announcements.',
@@ -1098,9 +1273,17 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         map:
           'Le module Carte du campus propose un plan interactif fictif. Ouvrez /modules/map.',
         general:
-          'Utilisez le hub /modules pour voir les dix-sept modules de démonstration. Toutes les données restent locales à votre navigateur.',
+          'Utilisez le hub /modules pour voir les vingt et un modules de démonstration. Toutes les données restent locales à votre navigateur.',
         planner:
           'Le planificateur d’études permet de créer des tâches par matière, de suivre les échéances et de lancer un minuteur Pomodoro de démonstration. Ouvrez /modules/planner.',
+        notes:
+          'Le module Notes de révision permet de rédiger des notes personnelles liées à une matière ou un chapitre. Ouvrez /modules/notes.',
+        flashcards:
+          'Le module Flashcards propose des paquets de cartes de révision par matière, avec un mode étude. Ouvrez /modules/flashcards.',
+        calendar:
+          'Le module Calendrier affiche les événements de démonstration en vue mois, semaine ou jour. Les dates sont fictives. Ouvrez /modules/calendrier.',
+        services:
+          'Le module Services étudiants présente des informations générales de démonstration : aucune coordonnée officielle. Ouvrez /modules/services.',
         community:
           'La communauté est un forum de démonstration pour publier, commenter et réagir. Ouvrez /modules/community.',
         messages:
@@ -1281,11 +1464,221 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       publishedResults: 'Notes publiées',
       noAudit: 'Aucune action enregistrée.',
       mySubjects: 'Mes matières (démo)',
+      workspace: 'Espace de travail du jour',
+      pomodoroWidget: 'Pomodoro',
+      tasksWidget: 'Tâches du jour',
+      notesWidget: 'Notes récentes',
+      flashcardsWidget: 'Flashcards',
+      calendarWidget: 'Calendrier',
+      progressWidget: 'Progression',
+      upcomingEvents: 'Événements à venir (démo)',
+      noEvents: 'Aucun événement à venir.',
+      studyMinutes: '{minutes} min de travail',
+      recentNotes: 'Notes récentes',
+      noNotes: 'Aucune note pour le moment.',
+      noDecks: 'Aucun paquet de flashcards.',
+      knownCards: '{known} sur {total} cartes connues',
+      decksCount: '{count} paquet(s)',
+      notesCount: '{count} note(s)',
+      dailyQuote: 'Citation du jour',
+      dailyQuoteNote: 'Exemple de motivation — démonstration.',
+      dailyQuotes: [
+        'Chaque petite révision compte : avance un pas à la fois.',
+        'La régularité bat la vitesse : révise un peu chaque jour.',
+        'Comprendre vaut mieux que mémoriser : pose-toi les bonnes questions.',
+        'Un chapitre à la fois, et la matière devient claire.',
+        'Les erreurs d’aujourd’hui sont les réussites de demain.',
+        'Révise, teste-toi, recommence : c’est ainsi qu’on progresse.',
+        'Ton effort d’aujourd’hui prépare tes résultats de demain.',
+      ],
+      upcomingEventsWidget: 'Événements à venir',
+      startLearning: 'Commencer à apprendre',
+      sessionsToday: '{count} session(s) aujourd’hui',
     },
     courses: {
       title: 'Cours',
       description:
         'Parcourez les ressources de cours par année, spécialité, semestre et matière, avec les chapitres de démonstration.',
+      workspaceTitle: 'Espace matière',
+      workspaceHint:
+        'Retrouvez les cours, TD, TP, examens et corrigés de démonstration de cette matière, organisés par section.',
+      backToCourses: 'Retour aux cours',
+      noSubject: 'Matière introuvable dans la démo.',
+      chaptersSection: 'Chapitres',
+      examsSection: 'Examens et sujets',
+      favouritesSection: 'Mes favoris de cette matière',
+      noResourcesInSection: 'Aucune ressource de démonstration dans cette section.',
+      noExamsInSubject: 'Aucun examen de démonstration pour cette matière.',
+      noChaptersInSubject: 'Aucun chapitre de démonstration pour cette matière.',
+      noFavouritesInSubject: 'Aucun favori pour cette matière.',
+      resourcesCount: '{count} ressource(s)',
+      overviewTitle: 'Toutes les matières',
+      overviewDescription:
+        'Parcourez toutes les matières de démonstration, avec leur progression, puis ouvrez l’espace de chaque matière.',
+      completionLabel: '{done} sur {total} terminé(s) — {percent} %',
+      noCompletionData: 'Aucune donnée de progression pour cette matière.',
+      chaptersCount: '{count} chapitre(s)',
+      examsCount: '{count} examen(s)',
+      searchPlaceholder: 'Rechercher une matière…',
+      tabs: {
+        courses: 'Cours',
+        exams: 'Examens',
+        saved: 'Enregistrements',
+      },
+      continueChapter: 'Poursuivre le chapitre',
+      otherSubjects: 'Autres matières',
+    },
+    notes: {
+      title: 'Notes de révision',
+      description:
+        'Rédigez des notes personnelles de révision, liées à une matière ou un chapitre de démonstration. Elles restent dans votre navigateur.',
+      searchPlaceholder: 'Rechercher une note…',
+      add: 'Nouvelle note',
+      edit: 'Modifier la note',
+      fields: {
+        title: 'Titre',
+        content: 'Contenu',
+        subject: 'Matière',
+        chapter: 'Chapitre',
+        createdAt: 'Créée le',
+        updatedAt: 'Modifiée le',
+      },
+      emptyTitle: 'Aucune note',
+      emptyText: 'Ajoutez une note de démonstration ou modifiez la recherche.',
+      noSubject: 'Sans matière',
+      viewNote: 'Ouvrir la note',
+      backToNotes: 'Retour aux notes',
+      deleteNote: 'Supprimer la note',
+    },
+    flashcards: {
+      title: 'Flashcards',
+      description:
+        'Créez des paquets de cartes de révision par matière et chapitre, puis révisez en mode étude. Progression stockée localement.',
+      searchPlaceholder: 'Rechercher un paquet ou une carte…',
+      addDeck: 'Nouveau paquet',
+      editDeck: 'Modifier le paquet',
+      addCard: 'Nouvelle carte',
+      editCard: 'Modifier la carte',
+      fields: {
+        deckTitle: 'Titre du paquet',
+        subject: 'Matière',
+        chapter: 'Chapitre',
+        question: 'Question',
+        answer: 'Réponse',
+      },
+      decksTitle: 'Paquets',
+      cardsTitle: 'Cartes du paquet',
+      studyMode: 'Mode étude',
+      flip: 'Retourner la carte',
+      markKnown: 'Je connais',
+      markUnknown: 'À revoir',
+      known: 'Connue',
+      unknown: 'À revoir',
+      progressLabel: '{known} sur {total} cartes connues',
+      next: 'Suivante',
+      previous: 'Précédente',
+      finish: 'Terminer la révision',
+      studyDone: 'Révision terminée : {known} carte(s) connue(s) sur {total}.',
+      restart: 'Recommencer',
+      backToDecks: 'Retour aux paquets',
+      noSubject: 'Sans matière',
+      emptyDecksTitle: 'Aucun paquet',
+      emptyDecksText: 'Créez un paquet de démonstration pour commencer.',
+      emptyCardsTitle: 'Aucune carte',
+      emptyCardsText: 'Ajoutez une carte à ce paquet.',
+      deleteDeck: 'Supprimer le paquet',
+      deleteCard: 'Supprimer la carte',
+    },
+    calendar: {
+      title: 'Calendrier',
+      description:
+        'Vue mensuelle, hebdomadaire ou journalière des événements de démonstration : échéances, événements de clubs et sessions d’examens fictives.',
+      views: {
+        month: 'Mois',
+        week: 'Semaine',
+        day: 'Jour',
+      },
+      kinds: {
+        exam: 'Examen',
+        deadline: 'Échéance',
+        event: 'Événement',
+        session: 'Session de révision',
+      },
+      sources: {
+        exam: 'Sujet d’examen',
+        task: 'Tâche',
+        event: 'Événement de club',
+        manual: 'Événement démo',
+      },
+      add: 'Nouvel événement',
+      edit: 'Modifier l’événement',
+      fields: {
+        title: 'Titre',
+        description: 'Description',
+        date: 'Date',
+        kind: 'Type',
+        location: 'Lieu',
+      },
+      demoNote:
+        'Toutes les dates sont des exemples fictifs de démonstration. Aucune n’est une date officielle.',
+      examDemoNote:
+        'Exemple de session d’examens (démo) : ce n’est pas une date réelle.',
+      upcomingTitle: 'À venir',
+      noEvents: 'Aucun événement de démonstration dans cette période.',
+      noEventsDay: 'Aucun événement ce jour-là.',
+      today: 'Aujourd’hui',
+      tomorrow: 'Demain',
+      inDays: 'Dans {days} j',
+      previous: 'Précédent',
+      next: 'Suivant',
+      emptyTitle: 'Aucun événement',
+      emptyText: 'Ajoutez un événement de démonstration ou changez de période.',
+      derivedFrom: 'Depuis : {source}',
+    },
+    services: {
+      title: 'Services étudiants',
+      description:
+        'Informations générales de démonstration sur les services du campus. Aucune coordonnée ni procédure officielle : tout est un exemple à remplacer.',
+      demoWarning:
+        'Contenu de démonstration uniquement. Les coordonnées, horaires et procédures affichés sont des exemples fictifs à remplacer par les informations officielles de la FST Sidi Bouzid.',
+      sections: {
+        admin: 'Informations administratives',
+        calendar: 'Calendrier académique (exemple)',
+        contacts: 'Contacts utiles',
+        library: 'Bibliothèque',
+        guidance: 'Orientation et accompagnement',
+        faq: 'Questions fréquentes',
+      },
+      adminText:
+        'Exemple de présentation des démarches administratives (inscription, attestations, relevés) : les étapes réelles dépendent des services officiels de la faculté et ne sont pas décrites ici.',
+      calendarText:
+        'Exemple de structure d’un calendrier académique (semestres, sessions d’examens, vacances) : les dates réelles sont publiées par la faculté. Aucune date affichée ici n’est officielle.',
+      contactsText:
+        'Les contacts ci-dessous sont des exemples fictifs. Remplacez-les par les coordonnées officielles avant toute publication.',
+      libraryText:
+        'Exemple de présentation d’une bibliothèque de campus : espaces de travail, prêt de documents et règles d’usage sont décrits à titre d’exemple uniquement.',
+      guidanceText:
+        'Exemple d’accompagnement : orientation, tutorat entre étudiants et aide à la recherche de stage, décrits de façon générique. Aucun service réel n’est engagé par cette démo.',
+      faqItems: [
+        {
+          question: 'Ces informations sont-elles officielles ?',
+          answer:
+            'Non. Tout le contenu de cette page est un exemple de démonstration, à remplacer par les informations officielles de la faculté.',
+        },
+        {
+          question: 'Où trouver les dates officielles des examens ?',
+          answer:
+            'Dans la démo, les dates sont fictives. En conditions réelles, elles seraient publiées par les services officiels de la faculté.',
+        },
+        {
+          question: 'Comment contacter un service ?',
+          answer:
+            'Les contacts affichés ici sont des exemples fictifs. Utilisez les coordonnées officielles publiées par la faculté.',
+        },
+      ],
+      contactPlaceholder: 'Contact démo — à remplacer par les coordonnées officielles',
+      placeholderNote:
+        'Exemple (démo) — aucune coordonnée réelle n’est affichée.',
     },
   },
   ar: {
@@ -1470,6 +1863,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         fileName: 'اسم الملف',
         pages: 'عدد الصفحات',
         updatedAt: 'تاريخ التحديث',
+        subject: 'المادة',
+        chapter: 'الفصل',
+        semester: 'السداسي',
+        year: 'السنة الجامعية',
       },
       categories: {
         administrative: 'إداري',
@@ -1546,6 +1943,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         year: 'السنة الجامعية',
         specialty: 'التخصص',
         semester: 'السداسي',
+        chapter: 'الفصل',
       },
       chaptersTitle: 'فصول الدرس',
       chaptersEmpty: 'لا توجد فصول لهذه المادة في العرض.',
@@ -1644,6 +2042,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         pages: 'الصفحات',
         specialty: 'التخصص',
         correctionLabel: 'تسمية التصحيح (تجريبي)',
+        chapter: 'الفصل',
+        semester: 'السداسي',
       },
       emptyTitle: 'لا توجد امتحانات',
       emptyText: 'لا يوجد امتحان يطابق البحث.',
@@ -1805,7 +2205,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       suggestionsTitle: 'أسئلة مقترحة',
       online: 'متصل',
       fallback:
-        'لا توجد إجابة تم التحقق منها لهذا السؤال في العرض. لا يمكنني اختراع تواريخ أو مواعيد أو قاعات أو درجات: جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد، المخطط، المجتمع، الرسائل، الإشعارات أو المفضلة.',
+        'لا توجد إجابة تم التحقق منها لهذا السؤال في العرض. لا يمكنني اختراع تواريخ أو مواعيد أو قاعات أو درجات: جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد، المخطط، المجتمع، الرسائل، الإشعارات، المفضلة، الملاحظات، البطاقات، الرزنامة أو الخدمات.',
       answers: {
         announcements:
           'تتيح وحدة الإعلانات البحث في إعلانات افتراضية وإدارتها. افتح /modules/announcements.',
@@ -1830,9 +2230,17 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         map:
           'تقدم وحدة خريطة الحرم الجامعي مخططًا تفاعليًا افتراضيًا. افتح /modules/map.',
         general:
-          'استخدم مركز /modules لعرض الوحدات السبع عشرة التجريبية. تبقى كل البيانات محلية في متصفحك.',
+          'استخدم مركز /modules لعرض الوحدات التجريبية الواحدة والعشرين. تبقى كل البيانات محلية في متصفحك.',
         planner:
           'يتيح مخطط الدراسة إنشاء مهام حسب المادة ومتابعة المواعيد النهائية وتشغيل مؤقت بومودورو تجريبي. افتح /modules/planner.',
+        notes:
+          'تتيح وحدة ملاحظات المراجعة كتابة ملاحظات شخصية مرتبطة بمادة أو فصل. افتح /modules/notes.',
+        flashcards:
+          'تقدم وحدة البطاقات التعليمية حزم بطاقات مراجعة حسب المادة، مع وضع دراسة. افتح /modules/flashcards.',
+        calendar:
+          'تعرض وحدة الرزنامة الفعاليات التجريبية في عرض شهري أو أسبوعي أو يومي. التواريخ افتراضية. افتح /modules/calendrier.',
+        services:
+          'تقدم وحدة خدمات الطلبة معلومات عامة تجريبية: لا توجد بيانات اتصال رسمية. افتح /modules/services.',
         community:
           'المجتمع منتدى تجريبي للنشر والتعليق والتفاعل. افتح /modules/community.',
         messages:
@@ -2009,11 +2417,220 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       publishedResults: 'درجات منشورة',
       noAudit: 'لا توجد إجراءات مسجلة.',
       mySubjects: 'موادي (تجريبي)',
+      workspace: 'مساحة عمل اليوم',
+      pomodoroWidget: 'بومودورو',
+      tasksWidget: 'مهام اليوم',
+      notesWidget: 'ملاحظات أخيرة',
+      flashcardsWidget: 'البطاقات التعليمية',
+      calendarWidget: 'الرزنامة',
+      progressWidget: 'التقدم',
+      upcomingEvents: 'الفعاليات القادمة (تجريبي)',
+      noEvents: 'لا توجد فعاليات قادمة.',
+      studyMinutes: '{minutes} دقيقة عمل',
+      recentNotes: 'ملاحظات أخيرة',
+      noNotes: 'لا توجد ملاحظات بعد.',
+      noDecks: 'لا توجد حزم بطاقات.',
+      knownCards: '{known} من {total} بطاقات معروفة',
+      decksCount: '{count} حزمة',
+      notesCount: '{count} ملاحظة',
+      dailyQuote: 'اقتباس اليوم',
+      dailyQuoteNote: 'مثال على تحفيز — تجريبي.',
+      dailyQuotes: [
+        'كل مراجعة صغيرة مهمة: تقدّم خطوة بخطوة.',
+        'الانتظام يتغلب على السرعة: راجع قليلًا كل يوم.',
+        'الفهم أفضل من الحفظ: اسأل نفسك الأسئلة الصحيحة.',
+        'فصلًا بعد فصل، تصبح المادة واضحة.',
+        'أخطاء اليوم هي نجاحات الغد.',
+        'راجع واختبر نفسك وأعد المحاولة: هكذا نتقدم.',
+        'جهدك اليوم يهيّئ نتائج الغد.',
+      ],
+      upcomingEventsWidget: 'الفعاليات القادمة',
+      startLearning: 'ابدأ التعلم',
+      sessionsToday: '{count} جلسة اليوم',
     },
     courses: {
       title: 'الدروس',
       description:
         'تصفح موارد الدروس حسب السنة والتخصص والسداسي والمادة، مع فصول تجريبية.',
+      workspaceTitle: 'مساحة المادة',
+      workspaceHint:
+        'اعثر على الدروس والأعمال الموجهة والتطبيقية والامتحانات والتصحيحات التجريبية لهذه المادة، مرتبة حسب القسم.',
+      backToCourses: 'العودة إلى الدروس',
+      noSubject: 'المادة غير موجودة في العرض.',
+      chaptersSection: 'الفصول',
+      examsSection: 'الامتحانات والمواضيع',
+      favouritesSection: 'مفضلتي في هذه المادة',
+      noResourcesInSection: 'لا توجد موارد تجريبية في هذا القسم.',
+      noExamsInSubject: 'لا توجد امتحانات تجريبية لهذه المادة.',
+      noChaptersInSubject: 'لا توجد فصول تجريبية لهذه المادة.',
+      noFavouritesInSubject: 'لا توجد عناصر مفضلة لهذه المادة.',
+      resourcesCount: '{count} مورد',
+      overviewTitle: 'كل المواد',
+      overviewDescription:
+        'تصفح كل المواد التجريبية مع تقدمها، ثم افتح مساحة كل مادة.',
+      completionLabel: '{done} من {total} منجز — {percent}٪',
+      noCompletionData: 'لا توجد بيانات تقدم لهذه المادة.',
+      chaptersCount: '{count} فصل',
+      examsCount: '{count} امتحان',
+      searchPlaceholder: 'ابحث عن مادة…',
+      tabs: {
+        courses: 'الدروس',
+        exams: 'الامتحانات',
+        saved: 'المحفوظات',
+      },
+      continueChapter: 'متابعة الفصل',
+      otherSubjects: 'مواد أخرى',
+    },
+    notes: {
+      title: 'ملاحظات المراجعة',
+      description:
+        'اكتب ملاحظات مراجعة شخصية مرتبطة بمادة أو فصل تجريبي. تبقى في متصفحك.',
+      searchPlaceholder: 'ابحث عن ملاحظة…',
+      add: 'ملاحظة جديدة',
+      edit: 'تعديل الملاحظة',
+      fields: {
+        title: 'العنوان',
+        content: 'المحتوى',
+        subject: 'المادة',
+        chapter: 'الفصل',
+        createdAt: 'أُنشئت في',
+        updatedAt: 'عُدّلت في',
+      },
+      emptyTitle: 'لا توجد ملاحظات',
+      emptyText: 'أضف ملاحظة تجريبية أو عدّل البحث.',
+      noSubject: 'بدون مادة',
+      viewNote: 'فتح الملاحظة',
+      backToNotes: 'العودة إلى الملاحظات',
+      deleteNote: 'حذف الملاحظة',
+    },
+    flashcards: {
+      title: 'البطاقات التعليمية',
+      description:
+        'أنشئ حزم بطاقات مراجعة حسب المادة والفصل، ثم راجع في وضع الدراسة. يُحفظ التقدم محليًا.',
+      searchPlaceholder: 'ابحث عن حزمة أو بطاقة…',
+      addDeck: 'حزمة جديدة',
+      editDeck: 'تعديل الحزمة',
+      addCard: 'بطاقة جديدة',
+      editCard: 'تعديل البطاقة',
+      fields: {
+        deckTitle: 'عنوان الحزمة',
+        subject: 'المادة',
+        chapter: 'الفصل',
+        question: 'السؤال',
+        answer: 'الإجابة',
+      },
+      decksTitle: 'الحزم',
+      cardsTitle: 'بطاقات الحزمة',
+      studyMode: 'وضع الدراسة',
+      flip: 'قلب البطاقة',
+      markKnown: 'أعرفها',
+      markUnknown: 'تحتاج مراجعة',
+      known: 'معروفة',
+      unknown: 'تحتاج مراجعة',
+      progressLabel: '{known} من {total} بطاقات معروفة',
+      next: 'التالية',
+      previous: 'السابقة',
+      finish: 'إنهاء المراجعة',
+      studyDone: 'انتهت المراجعة: {known} بطاقة معروفة من {total}.',
+      restart: 'إعادة البدء',
+      backToDecks: 'العودة إلى الحزم',
+      noSubject: 'بدون مادة',
+      emptyDecksTitle: 'لا توجد حزم',
+      emptyDecksText: 'أنشئ حزمة تجريبية للبدء.',
+      emptyCardsTitle: 'لا توجد بطاقات',
+      emptyCardsText: 'أضف بطاقة إلى هذه الحزمة.',
+      deleteDeck: 'حذف الحزمة',
+      deleteCard: 'حذف البطاقة',
+    },
+    calendar: {
+      title: 'الرزنامة',
+      description:
+        'عرض شهري أو أسبوعي أو يومي للفعاليات التجريبية: المواعيد النهائية وفعاليات النوادي ودورات امتحانات افتراضية.',
+      views: {
+        month: 'الشهر',
+        week: 'الأسبوع',
+        day: 'اليوم',
+      },
+      kinds: {
+        exam: 'امتحان',
+        deadline: 'موعد نهائي',
+        event: 'فعالية',
+        session: 'جلسة مراجعة',
+      },
+      sources: {
+        exam: 'موضوع امتحان',
+        task: 'مهمة',
+        event: 'فعالية نادٍ',
+        manual: 'فعالية تجريبية',
+      },
+      add: 'فعالية جديدة',
+      edit: 'تعديل الفعالية',
+      fields: {
+        title: 'العنوان',
+        description: 'الوصف',
+        date: 'التاريخ',
+        kind: 'النوع',
+        location: 'المكان',
+      },
+      demoNote:
+        'كل التواريخ أمثلة افتراضية للعرض التجريبي. لا يوجد أي تاريخ رسمي.',
+      examDemoNote:
+        'مثال على دورة امتحانات (تجريبي): ليس تاريخًا حقيقيًا.',
+      upcomingTitle: 'القادمة',
+      noEvents: 'لا توجد فعاليات تجريبية في هذه الفترة.',
+      noEventsDay: 'لا توجد فعاليات في هذا اليوم.',
+      today: 'اليوم',
+      tomorrow: 'غدًا',
+      inDays: 'بعد {days} يوم',
+      previous: 'السابق',
+      next: 'التالي',
+      emptyTitle: 'لا توجد فعاليات',
+      emptyText: 'أضف فعالية تجريبية أو غيّر الفترة.',
+      derivedFrom: 'المصدر: {source}',
+    },
+    services: {
+      title: 'خدمات الطلبة',
+      description:
+        'معلومات عامة تجريبية حول خدمات الحرم الجامعي. لا توجد بيانات اتصال أو إجراءات رسمية: كل شيء مثال يجب استبداله.',
+      demoWarning:
+        'محتوى تجريبي فقط. بيانات الاتصال والمواعيد والإجراءات المعروضة أمثلة افتراضية يجب استبدالها بالمعلومات الرسمية للكلية.',
+      sections: {
+        admin: 'المعلومات الإدارية',
+        calendar: 'الرزنامة الأكاديمية (مثال)',
+        contacts: 'جهات اتصال مفيدة',
+        library: 'المكتبة',
+        guidance: 'التوجيه والمرافقة',
+        faq: 'أسئلة شائعة',
+      },
+      adminText:
+        'مثال على عرض الإجراءات الإدارية (التسجيل والشهادات وكشوف الدرجات): الخطوات الحقيقية تعتمد على الخدمات الرسمية للكلية ولا تُوصف هنا.',
+      calendarText:
+        'مثال على بنية رزنامة أكاديمية (السداسيات ودورات الامتحانات والعطل): التواريخ الحقيقية تنشرها الكلية. لا يوجد أي تاريخ معروض هنا رسميًا.',
+      contactsText:
+        'جهات الاتصال أدناه أمثلة افتراضية. استبدلها ببيانات الاتصال الرسمية قبل أي نشر.',
+      libraryText:
+        'مثال على عرض مكتبة جامعية: فضاءات العمل وإعارة الوثائق وقواعد الاستعمال موصوفة على سبيل المثال فقط.',
+      guidanceText:
+        'مثال على المرافقة: التوجيه والتدريس بين الطلبة والمساعدة في البحث عن تدريب، موصوفة بشكل عام. لا يلتزم هذا العرض بأي خدمة حقيقية.',
+      faqItems: [
+        {
+          question: 'هل هذه المعلومات رسمية؟',
+          answer:
+            'لا. كل محتوى هذه الصفحة مثال تجريبي يجب استبداله بالمعلومات الرسمية للكلية.',
+        },
+        {
+          question: 'أين أجد التواريخ الرسمية للامتحانات؟',
+          answer:
+            'في العرض، التواريخ افتراضية. في الواقع، تنشرها الخدمات الرسمية للكلية.',
+        },
+        {
+          question: 'كيف أتصل بخدمة ما؟',
+          answer:
+            'جهات الاتصال المعروضة هنا أمثلة افتراضية. استخدم بيانات الاتصال الرسمية التي تنشرها الكلية.',
+        },
+      ],
+      contactPlaceholder: 'جهة اتصال تجريبية — تُستبدل ببيانات الاتصال الرسمية',
+      placeholderNote: 'مثال (تجريبي) — لا تُعرض أي بيانات اتصال حقيقية.',
     },
   },
 }

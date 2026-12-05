@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -9,9 +9,14 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import { PomodoroRing } from '../../components/demo/PomodoroRing'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import {
+  pomodoroDurations,
+  usePomodoro,
+} from '../../features/demo/usePomodoro'
 import type { StudyPriority, StudyTask } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
@@ -31,8 +36,6 @@ const emptyDraft = (): TaskDraft => ({
   done: false,
 })
 
-const durations = [15, 25, 50] as const
-
 function todayStart(): Date {
   const now = new Date()
   now.setHours(0, 0, 0, 0)
@@ -43,12 +46,6 @@ function daysUntil(iso: string): number {
   const target = new Date(`${iso}T12:00:00`)
   const diff = target.getTime() - todayStart().getTime()
   return Math.round(diff / 86_400_000)
-}
-
-function formatTimer(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
 
 export default function StudyPlannerPage() {
@@ -67,16 +64,31 @@ export default function StudyPlannerPage() {
   const [deleting, setDeleting] = useState<StudyTask | null>(null)
   const [saved, setSaved] = useState(false)
 
-  const [timerDuration, setTimerDuration] = useState<number>(25)
   const [timerTaskId, setTimerTaskId] = useState('')
-  const [timerSeconds, setTimerSeconds] = useState(25 * 60)
-  const [timerRunning, setTimerRunning] = useState(false)
-  const [timerDone, setTimerDone] = useState(false)
-  // True once the timer has been started since the last reset / duration
-  // change / completion: it distinguishes "Démarrer" (never started)
-  // from "Reprendre" (paused mid-session). See B3.
-  const [timerStarted, setTimerStarted] = useState(false)
-  const secondsRef = useRef(25 * 60)
+  const createSession = sessions.create
+  // Shared Pomodoro timer (features/demo/usePomodoro.ts): the dashboard
+  // widget uses the same hook, so the countdown is never duplicated.
+  const {
+    timerDuration,
+    timerSeconds,
+    timerRunning,
+    timerStarted,
+    timerDone,
+    changeDuration,
+    resetTimer,
+    toggleTimer,
+  } = usePomodoro((minutes) => {
+    const taskId = timerTaskId || tasks.items[0]?.id
+    if (taskId) {
+      void createSession({
+        id: createId('sess'),
+        taskId,
+        minutes,
+        date: new Date().toISOString().slice(0, 10),
+        kind: 'pomodoro',
+      })
+    }
+  })
 
   usePageTitle(copy.planner.title)
 
@@ -112,64 +124,6 @@ export default function StudyPlannerPage() {
     .filter((item) => !item.done)
     .sort((left, right) => left.dueDate.localeCompare(right.dueDate))
     .slice(0, 5)
-
-  const createSession = sessions.create
-
-  const completeTimer = useCallback(() => {
-    setTimerRunning(false)
-    setTimerDone(true)
-    setTimerStarted(false)
-    const taskId = timerTaskId || tasks.items[0]?.id
-    if (taskId) {
-      void createSession({
-        id: createId('sess'),
-        taskId,
-        minutes: timerDuration,
-        date: new Date().toISOString().slice(0, 10),
-        kind: 'pomodoro',
-      })
-    }
-    secondsRef.current = timerDuration * 60
-    setTimerSeconds(timerDuration * 60)
-  }, [timerTaskId, tasks.items, createSession, timerDuration])
-
-  useEffect(() => {
-    if (!timerRunning) return
-    const id = window.setInterval(() => {
-      secondsRef.current -= 1
-      setTimerSeconds(secondsRef.current)
-      if (secondsRef.current <= 0) {
-        window.clearInterval(id)
-        completeTimer()
-      }
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [timerRunning, completeTimer])
-
-  const changeDuration = (minutes: number) => {
-    setTimerDuration(minutes)
-    setTimerRunning(false)
-    secondsRef.current = minutes * 60
-    setTimerSeconds(minutes * 60)
-    setTimerDone(false)
-    setTimerStarted(false)
-  }
-
-  const resetTimer = () => {
-    setTimerRunning(false)
-    secondsRef.current = timerDuration * 60
-    setTimerSeconds(timerDuration * 60)
-    setTimerDone(false)
-    setTimerStarted(false)
-  }
-
-  const toggleTimer = () => {
-    setTimerDone(false)
-    if (!timerRunning) {
-      setTimerStarted(true)
-    }
-    setTimerRunning((running) => !running)
-  }
 
   const openCreate = () => {
     setEditing(null)
@@ -307,14 +261,12 @@ export default function StudyPlannerPage() {
             {copy.planner.timerHint}
           </p>
           <div className="mt-4 flex flex-col items-center">
-            <p
-              className="text-5xl font-bold tabular-nums tracking-tight text-campus-navy"
-              aria-live="polite"
-            >
-              {formatTimer(timerSeconds)}
-            </p>
+            <PomodoroRing
+              seconds={timerSeconds}
+              totalSeconds={timerDuration * 60}
+            />
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {durations.map((minutes) => (
+              {pomodoroDurations.map((minutes) => (
                 <button
                   key={minutes}
                   type="button"

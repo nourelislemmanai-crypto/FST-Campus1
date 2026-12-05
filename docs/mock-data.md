@@ -10,7 +10,7 @@ salles, notes, examens, étudiants ou enseignants réels).
 | Élément | Emplacement |
 |---|---|
 | Données initiales (seed) | `web/src/features/demo/seed.ts` (`seedDatabase`) |
-| Types des collections | `web/src/features/demo/types.ts` (`DemoDatabase`, 30 collections) |
+| Types des collections | `web/src/features/demo/types.ts` (`DemoDatabase`, 34 collections) |
 | Magasin local | `web/src/features/demo/store.ts` |
 | Clé `localStorage` | `fst-campus-demo-db-v1` |
 | Latence simulée | 220 ms par opération (`LATENCY_MS` dans `store.ts`) |
@@ -36,13 +36,13 @@ Comptés dans `seed.ts` (5 décembre 2026) :
 | `groups` | 4 | Groupes |
 | `subjects` | 6 | Matières |
 | `rooms` | 5 | Salles |
-| `documents` | 5 | Documents |
+| `documents` | 7 | Documents (dont 2 liés matière / chapitre / semestre / année) |
 | `timetable` | 12 | Créneaux d’emploi du temps |
-| `resources` | 10 | Ressources de cours |
+| `resources` | 10 | Ressources de cours (8 liées à un chapitre) |
 | `students` | 3 | Étudiants fictifs (démo uniquement) |
 | `results` | 12 | Relevés de notes fictifs |
 | `gradeAudit` | 3 | Journal d’audit du circuit des notes |
-| `exams` | 9 | Sujets d’examen (métadonnées, aucun fichier réel) |
+| `exams` | 9 | Sujets d’examen (métadonnées, aucun fichier réel ; chapitre et semestre renseignés) |
 | `lostFound` | 6 | Objets trouvés / perdus |
 | `internships` | 6 | Offres de stage fictives |
 | `clubs` | 5 | Clubs étudiants |
@@ -56,11 +56,43 @@ Comptés dans `seed.ts` (5 décembre 2026) :
 | `messages` | 6 | Messages |
 | `notifications` | 5 | Notifications |
 | `favourites` | 4 | Favoris (clubs, ressources, …) |
+| `studyNotes` | 3 | Notes personnelles de révision (liées matière / chapitre) |
+| `flashcardDecks` | 2 | Paquets de flashcards (par matière / chapitre) |
+| `flashcards` | 6 | Cartes question / réponse (progression `known`) |
+| `calendarEvents` | 4 | Événements démo du calendrier (sessions d’examens fictives, libellées « exemple (démo) ») |
 
 Les collections `studyTasks`, `studySessions`, `communityPosts`,
 `communityComments`, `conversations`, `messages`, `notifications` et
 `favourites` ont été ajoutées au lot B ; `academicYears`, `specialties`,
-`chapters` et `gradeAudit` au lot C.
+`chapters` et `gradeAudit` au lot C ; `studyNotes`, `flashcardDecks`,
+`flashcards` et `calendarEvents` lors de l’extension « espaces matières,
+notes, flashcards, calendrier, services » (5 décembre 2026).
+
+### Organisation des documents et des ressources
+
+- `ResourceItem.chapterId` (optionnel) relie une ressource à un chapitre ;
+  `DocumentItem` porte `subjectId`, `chapterId`, `semester` et `yearId`
+  (tous optionnels) ; `ExamPaper` porte `chapterId` et `semester`
+  (optionnels, le semestre retombe sinon sur celui de la matière).
+- Les pages Ressources, Documents et Examens filtrent sur ces métadonnées.
+  La page `/cours/:subjectId` (espace matière) regroupe les ressources par
+  section (Cours, TD, TP, Examens, Corrigés), affiche les chapitres, les
+  sujets d’examen de la matière et les favoris de la matière.
+- Le calendrier (`/modules/calendrier`) fusionne les `calendarEvents`
+  manuels avec les échéances des `studyTasks` et les dates des `events` de
+  clubs (`features/demo/calendarUtils.ts`). Les sujets d’examen n’ont pas de
+  date dans la démo (année seulement) : les sessions d’examens affichées
+  viennent des `calendarEvents` manuels, explicitement libellés comme des
+  exemples fictifs, jamais comme des dates réelles.
+- La progression affichée sur `/matieres`, `/cours` et `/cours/:subjectId`
+  vient uniquement des données démo (`features/demo/progressUtils.ts`) :
+  tâches terminées + flashcards connues pour une matière, flashcards
+  connues pour un chapitre. Quand la démo n’a ni tâche ni carte pour une
+  matière, l’interface affiche « aucune donnée de progression » au lieu
+  d’un faux 0 %.
+- La citation du jour des tableaux de bord est une liste de phrases de
+  motivation de démonstration (`dashboards.dailyQuotes`, FR/AR), tournante
+  par jour de l’année ; elle ne cite aucun auteur réel.
 
 ## 3. Règles de calcul des notes (exemples, non officielles)
 

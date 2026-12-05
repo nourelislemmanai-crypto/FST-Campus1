@@ -38,11 +38,14 @@ ci-dessous, **en attente**.
 À vérifier dans un navigateur réel, en FR et en AR, à 390 px et à 1440 px :
 
 - [ ] Toutes les routes de `web/src/App.tsx` s’ouvrent sans erreur :
-      `/`, `/annonces`, `/modules`, `/cours`, les 17 routes `/modules/*`,
-      `/auth/*`, `/compte`, `/espace/etudiant`,
-      `/espace/etudiant/notifications`, `/espace/enseignant`,
-      `/espace/enseignant/annonces`, `/espace/administration`,
-      `/espace/administration/annonces`, `/acces-refuse`, page 404.
+      `/`, `/annonces`, `/modules`, `/cours`, `/matieres`,
+      `/cours/:subjectId` (une matière existante et une inexistante), les
+      21 routes `/modules/*` (dont `/modules/notes`, `/modules/flashcards`,
+      `/modules/calendrier`, `/modules/services`), `/auth/*`, `/compte`,
+      `/espace/etudiant`, `/espace/etudiant/notifications`,
+      `/espace/enseignant`, `/espace/enseignant/annonces`,
+      `/espace/administration`, `/espace/administration/annonces`,
+      `/acces-refuse`, page 404.
 - [ ] Les 3 tableaux de bord de rôle affichent leurs modules et leur
       navigation propre (Student / Teacher / AdminLayout).
 - [ ] FR/AR + RTL : bascule de langue, direction du document, police Cairo
@@ -59,7 +62,28 @@ ci-dessous, **en attente**.
 - [ ] Badges de correction des examens et filtres de la bibliothèque
       d’examens.
 - [ ] `/cours` : onglets années / spécialités, chapitres, filtres de
-      ressources.
+      ressources, cartes matières vers les espaces matières ; `/matieres` :
+      recherche, cartes avec icône circulaire et indicateurs de progression
+      (tâches terminées + flashcards connues ; « aucune donnée » quand la
+      démo n’a ni tâche ni carte pour la matière) ; espace matière
+      `/cours/:subjectId` : bannière avec compteurs et bouton « Poursuivre
+      le chapitre », fil d’Ariane, onglets Cours / Examens /
+      Enregistrements, sections repliables, chapitres avec progression,
+      panneau « Autres matières » avec progression par matière.
+- [ ] Nouveaux modules : création / modification / suppression de notes
+      (lien matière / chapitre), paquets et cartes de flashcards, mode étude
+      (retourner, connu / à revoir, progression par paquet), calendrier
+      (vues mois / semaine / jour, événements démo + échéances des tâches +
+      événements de clubs, aucune date d’examen présentée comme réelle),
+      services étudiants (contenu démo uniquement, contacts = exemples).
+- [ ] Tableaux de bord : citation du jour (démo, FR/AR, bouton « Commencer
+      à apprendre »), minuteur Pomodoro circulaire (même minuteur que le
+      planificateur, pastilles de sessions du jour), tâches, calendrier,
+      événements à venir, notes, flashcards, progression — composition
+      propre à chaque rôle (étudiant / enseignant / admin) ; widgets vides :
+      message + bouton d’action vers le module.
+- [ ] Filtres documents / examens / ressources par matière, chapitre,
+      semestre et année universitaire.
 - [ ] Assistant : requêtes en français, en arabe et en darija, réponses
       pertinentes, aucun débordement.
 - [ ] Favoris des clubs : ajout/retrait, persistance après rechargement,

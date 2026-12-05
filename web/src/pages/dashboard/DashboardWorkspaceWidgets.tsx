@@ -1,0 +1,529 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Button } from '../../components/ui/Button'
+import { buttonStyles } from '../../components/ui/buttonStyles'
+import { Badge } from '../../components/ui/Badge'
+import { PomodoroRing } from '../../components/demo/PomodoroRing'
+import { createId, formatDate, pick } from '../../features/demo/utils'
+import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import {
+  pomodoroDurations,
+  usePomodoro,
+} from '../../features/demo/usePomodoro'
+import {
+  mergeCalendarItems,
+  upcomingItems,
+} from '../../features/demo/calendarUtils'
+import { WidgetCard } from './DashboardWidgets'
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+/**
+ * Empty state modelled on the reference dashboard cards: a short
+ * message with one action button that opens the module.
+ */
+function EmptyState({
+  message,
+  actionLabel,
+  to,
+}: {
+  message: string
+  actionLabel: string
+  to: string
+}) {
+  return (
+    <div className="flex flex-col items-center py-3 text-center">
+      <p className="text-sm text-campus-navy/55">{message}</p>
+      <Link
+        to={to}
+        className={buttonStyles({ variant: 'primary', size: 'sm', className: 'mt-3' })}
+      >
+        {actionLabel}
+      </Link>
+    </div>
+  )
+}
+
+function daysBetween(fromIso: string, toIso: string): number {
+  const from = new Date(`${fromIso}T12:00:00`).getTime()
+  const to = new Date(`${toIso}T12:00:00`).getTime()
+  return Math.round((to - from) / 86_400_000)
+}
+
+/**
+ * Daily motivation: one demo quote per day, rotating through the
+ * translated list by day of year. Demo content only, clearly labelled.
+ */
+export function QuoteWidget() {
+  const { copy } = useDemoCopy()
+  const [dayIndex] = useState(() => {
+    const now = new Date()
+    const yearStart = new Date(now.getFullYear(), 0, 0)
+    return Math.floor((now.getTime() - yearStart.getTime()) / 86_400_000)
+  })
+  const quotes = copy.dashboards.dailyQuotes
+  const quote =
+    quotes.length === 0 ? '' : quotes[dayIndex % quotes.length] ?? ''
+
+  return (
+    <WidgetCard title={copy.dashboards.dailyQuote}>
+      <p className="text-base font-semibold leading-7 text-campus-navy">
+        « {quote} »
+      </p>
+      <p className="mt-3 text-xs leading-5 text-campus-navy/45">
+        {copy.dashboards.dailyQuoteNote}
+      </p>
+      <Link
+        to="/cours"
+        className={buttonStyles({ variant: 'primary', size: 'sm', className: 'mt-4' })}
+      >
+        {copy.dashboards.startLearning}
+      </Link>
+    </WidgetCard>
+  )
+}
+
+/**
+ * Upcoming demo events (next 3): manual calendar events, task
+ * deadlines and club events, with a relative-day label. The full
+ * calendar lives at /modules/calendrier.
+ */
+export function UpcomingEventsWidget() {
+  const { language, copy } = useDemoCopy()
+  const manualEvents = useDemoCollection('calendarEvents')
+  const tasks = useDemoCollection('studyTasks')
+  const clubEvents = useDemoCollection('events')
+  const [today] = useState(() => todayIso())
+
+  const items = upcomingItems(
+    mergeCalendarItems(manualEvents.items, tasks.items, clubEvents.items),
+    today,
+    3,
+  )
+
+  const relativeLabel = (date: string) => {
+    const days = daysBetween(today, date)
+    if (days <= 0) return copy.calendar.today
+    if (days === 1) return copy.calendar.tomorrow
+    return copy.calendar.inDays.replace('{days}', String(days))
+  }
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.upcomingEventsWidget}
+      to="/modules/calendrier"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {items.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noEvents}
+          actionLabel={copy.calendar.add}
+          to="/modules/calendrier"
+        />
+      ) : (
+      <ul className="space-y-2">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+          >
+            <span className="min-w-0 flex-1 truncate font-semibold text-campus-navy">
+              {pick(item.title, language)}
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <Badge tone={item.kind === 'exam' ? 'accent' : 'blue'}>
+                {copy.calendar.kinds[item.kind]}
+              </Badge>
+              <span className="text-xs font-semibold text-campus-navy/55">
+                {relativeLabel(item.date)} · {formatDate(item.date, language)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      )}
+    </WidgetCard>
+  )
+}
+
+/**
+ * Compact Pomodoro widget: the same shared timer hook as the Study
+ * Planner page (features/demo/usePomodoro.ts). A completed session is
+ * recorded against the first pending task, when one exists.
+ */
+export function PomodoroWidget() {
+  const { copy } = useDemoCopy()
+  const tasks = useDemoCollection('studyTasks')
+  const sessions = useDemoCollection('studySessions')
+  const [today] = useState(() => todayIso())
+  const {
+    timerDuration,
+    timerSeconds,
+    timerRunning,
+    timerStarted,
+    timerDone,
+    changeDuration,
+    resetTimer,
+    toggleTimer,
+  } = usePomodoro((minutes) => {
+    const taskId = tasks.items.find((task) => !task.done)?.id
+    if (!taskId) return
+    void sessions.create({
+      id: createId('sess'),
+      taskId,
+      minutes,
+      date: todayIso(),
+      kind: 'pomodoro',
+    })
+  })
+
+  const sessionsToday = sessions.items.filter(
+    (session) => session.kind === 'pomodoro' && session.date === today,
+  ).length
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.pomodoroWidget}
+      to="/modules/planner"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      <div className="flex flex-col items-center">
+        <PomodoroRing
+          seconds={timerSeconds}
+          totalSeconds={timerDuration * 60}
+        />
+        <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <span
+              key={index}
+              className={
+                index < Math.min(sessionsToday, 4)
+                  ? 'size-2.5 rounded-full bg-campus-teal'
+                  : 'size-2.5 rounded-full bg-campus-navy/15'
+              }
+            />
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs font-semibold text-campus-navy/55">
+          {copy.dashboards.sessionsToday.replace(
+            '{count}',
+            String(sessionsToday),
+          )}
+        </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {pomodoroDurations.map((minutes) => (
+            <button
+              key={minutes}
+              type="button"
+              onClick={() => changeDuration(minutes)}
+              aria-pressed={timerDuration === minutes}
+              className={
+                timerDuration === minutes
+                  ? 'rounded-full bg-campus-navy px-3 py-1.5 text-xs font-bold text-white'
+                  : 'rounded-full border border-campus-navy/15 bg-campus-white px-3 py-1.5 text-xs font-semibold text-campus-navy/70 hover:bg-campus-navy/5'
+              }
+            >
+              {copy.planner.durations[String(minutes) as '15' | '25' | '50']}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button size="sm" onClick={toggleTimer}>
+            {timerRunning
+              ? copy.planner.pause
+              : timerStarted
+                ? copy.planner.resume
+                : copy.planner.start}
+          </Button>
+          <Button size="sm" variant="outline" onClick={resetTimer}>
+            {copy.planner.reset}
+          </Button>
+        </div>
+        {timerDone ? (
+          <p
+            role="status"
+            className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
+          >
+            {copy.planner.timerDone}
+          </p>
+        ) : null}
+      </div>
+    </WidgetCard>
+  )
+}
+
+export function TasksWidget() {
+  const { language, copy } = useDemoCopy()
+  const tasks = useDemoCollection('studyTasks')
+  const subjects = useDemoCollection('subjects')
+
+  const subjectName = (id: string) => {
+    const item = subjects.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : copy.common.notSpecified
+  }
+  const due = tasks.items
+    .filter((task) => !task.done)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 4)
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.tasksWidget}
+      to="/modules/planner"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {due.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noTasks}
+          actionLabel={copy.planner.add}
+          to="/modules/planner"
+        />
+      ) : (
+        <ul className="space-y-2">
+        {due.map((task) => (
+          <li
+            key={task.id}
+            className="flex items-center gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+          >
+            <input
+              type="checkbox"
+              checked={false}
+              aria-label={copy.planner.markDone}
+              onChange={() => void tasks.update(task.id, { done: true })}
+              className="size-4 shrink-0 accent-campus-teal"
+            />
+            <span className="min-w-0 flex-1 truncate font-semibold text-campus-navy">
+              {task.title}
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
+              {subjectName(task.subjectId)} · {formatDate(task.dueDate, language)}
+            </span>
+          </li>
+        ))}
+        </ul>
+      )}
+    </WidgetCard>
+  )
+}
+
+export function NotesWidget() {
+  const { language, copy } = useDemoCopy()
+  const notes = useDemoCollection('studyNotes')
+  const subjects = useDemoCollection('subjects')
+
+  const subjectName = (id?: string) => {
+    if (!id) return copy.notes.noSubject
+    const item = subjects.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : copy.common.notSpecified
+  }
+  const recent = [...notes.items]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 3)
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.notesWidget}
+      to="/modules/notes"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {recent.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noNotes}
+          actionLabel={copy.notes.add}
+          to="/modules/notes"
+        />
+      ) : (
+      <ul className="space-y-2">
+        {recent.map((note) => (
+          <li key={note.id}>
+            <Link
+              to="/modules/notes"
+              className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
+            >
+              {note.title}
+              <span className="mt-0.5 block text-xs font-normal text-campus-navy/50">
+                {subjectName(note.subjectId)} ·{' '}
+                {formatDate(note.updatedAt, language)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      )}
+    </WidgetCard>
+  )
+}
+
+export function FlashcardsWidget() {
+  const { copy } = useDemoCopy()
+  const decks = useDemoCollection('flashcardDecks')
+  const cards = useDemoCollection('flashcards')
+
+  const total = cards.items.length
+  const known = cards.items.filter((card) => card.known).length
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.flashcardsWidget}
+      to="/modules/flashcards"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {decks.items.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noDecks}
+          actionLabel={copy.flashcards.addDeck}
+          to="/modules/flashcards"
+        />
+      ) : (
+      <>
+      <p className="text-sm text-campus-navy/65">
+        {copy.dashboards.decksCount.replace('{count}', String(decks.items.length))}
+        {' · '}
+        {copy.dashboards.knownCards
+          .replace('{known}', String(known))
+          .replace('{total}', String(total))}
+      </p>
+      <div
+        className="mt-3 h-2.5 overflow-hidden rounded-full bg-campus-navy/10"
+        role="progressbar"
+        aria-valuenow={total === 0 ? 0 : Math.round((known / total) * 100)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="h-full rounded-full bg-campus-teal transition-all"
+          style={{
+            width: `${total === 0 ? 0 : Math.round((known / total) * 100)}%`,
+          }}
+        />
+      </div>
+      <ul className="mt-3 space-y-2">
+        {decks.items.slice(0, 3).map((deck) => {
+          const deckCards = cards.items.filter((card) => card.deckId === deck.id)
+          const deckKnown = deckCards.filter((card) => card.known).length
+          return (
+            <li
+              key={deck.id}
+              className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+            >
+              <span className="min-w-0 truncate font-semibold text-campus-navy">
+                {deck.title}
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
+                {copy.flashcards.progressLabel
+                  .replace('{known}', String(deckKnown))
+                  .replace('{total}', String(deckCards.length))}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      </>
+      )}
+    </WidgetCard>
+  )
+}
+
+export function CalendarWidget() {
+  const { language, copy } = useDemoCopy()
+  const manualEvents = useDemoCollection('calendarEvents')
+  const tasks = useDemoCollection('studyTasks')
+  const clubEvents = useDemoCollection('events')
+
+  const items = upcomingItems(
+    mergeCalendarItems(manualEvents.items, tasks.items, clubEvents.items),
+    todayIso(),
+    5,
+  )
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.calendarWidget}
+      to="/modules/calendrier"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {items.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noEvents}
+          actionLabel={copy.calendar.add}
+          to="/modules/calendrier"
+        />
+      ) : (
+      <ul className="space-y-2">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+          >
+            <span className="min-w-0 flex-1 truncate font-semibold text-campus-navy">
+              {pick(item.title, language)}
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <Badge tone={item.kind === 'exam' ? 'accent' : 'blue'}>
+                {copy.calendar.kinds[item.kind]}
+              </Badge>
+              <span className="text-xs font-semibold text-campus-navy/55">
+                {formatDate(item.date, language)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      )}
+      <p className="mt-3 text-xs leading-5 text-campus-navy/45">
+        {copy.calendar.demoNote}
+      </p>
+    </WidgetCard>
+  )
+}
+
+export function ProgressWidget() {
+  const { copy } = useDemoCopy()
+  const tasks = useDemoCollection('studyTasks')
+  const sessions = useDemoCollection('studySessions')
+
+  const doneCount = tasks.items.filter((item) => item.done).length
+  const totalCount = tasks.items.length
+  const progressPercent =
+    totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
+  const totalMinutes = sessions.items.reduce(
+    (sum, session) => sum + session.minutes,
+    0,
+  )
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.progressWidget}
+      to="/modules/planner"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      <p className="text-sm text-campus-navy/65">
+        {copy.planner.progressLabel
+          .replace('{done}', String(doneCount))
+          .replace('{total}', String(totalCount))}
+        {' · '}
+        {copy.dashboards.studyMinutes.replace('{minutes}', String(totalMinutes))}
+      </p>
+      <div
+        className="mt-3 h-2.5 overflow-hidden rounded-full bg-campus-navy/10"
+        role="progressbar"
+        aria-valuenow={progressPercent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="h-full rounded-full bg-campus-teal transition-all"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+      {totalCount > 0 && doneCount === totalCount ? (
+        <p className="mt-3 text-sm font-semibold text-emerald-700">
+          {copy.planner.allDone}
+        </p>
+      ) : null}
+    </WidgetCard>
+  )
+}

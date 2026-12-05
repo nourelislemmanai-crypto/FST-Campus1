@@ -13,6 +13,11 @@ export type CampusModuleId =
   | 'clubs'
   | 'campusMap'
   | 'assistant'
+  | 'planner'
+  | 'community'
+  | 'messages'
+  | 'notifications'
+  | 'favourites'
 
 export interface ModuleCopy {
   title: string
@@ -86,6 +91,31 @@ export const moduleTranslations: Record<
       description:
         'Assistant pour répondre aux questions fréquentes sur le campus.',
     },
+    planner: {
+      title: 'Planificateur d’études',
+      description:
+        'Tâches par matière, échéances et minuteur Pomodoro pour organiser ses révisions.',
+    },
+    community: {
+      title: 'Communauté',
+      description:
+        'Forum étudiant : publications, commentaires et entraide entre étudiants.',
+    },
+    messages: {
+      title: 'Messages',
+      description:
+        'Conversations entre étudiants, enseignants et clubs du campus.',
+    },
+    notifications: {
+      title: 'Notifications',
+      description:
+        'Alertes système, annonces et informations de compte, au même endroit.',
+    },
+    favourites: {
+      title: 'Favoris',
+      description:
+        'Examens, ressources, documents, clubs et événements enregistrés.',
+    },
   },
   ar: {
     resources: {
@@ -147,6 +177,31 @@ export const moduleTranslations: Record<
       title: 'المساعد الافتراضي',
       description:
         'مساعد للإجابة عن الأسئلة الشائعة حول الحرم الجامعي.',
+    },
+    planner: {
+      title: 'مخطط الدراسة',
+      description:
+        'مهام حسب المادة ومواعيد نهائية ومؤقت بومودورو لتنظيم المراجعة.',
+    },
+    community: {
+      title: 'المجتمع',
+      description:
+        'منتدى طلابي: منشورات وتعليقات ومساعدة متبادلة بين الطلبة.',
+    },
+    messages: {
+      title: 'الرسائل',
+      description:
+        'محادثات بين الطلبة والأساتذة ونوادي الحرم الجامعي.',
+    },
+    notifications: {
+      title: 'الإشعارات',
+      description:
+        'تنبيهات النظام والإعلانات ومعلومات الحساب في مكان واحد.',
+    },
+    favourites: {
+      title: 'المفضلة',
+      description:
+        'امتحانات وموارد ووثائق ونوادٍ وفعاليات محفوظة.',
     },
   },
 }

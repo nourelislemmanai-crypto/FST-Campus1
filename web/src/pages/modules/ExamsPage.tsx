@@ -9,8 +9,10 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import { HeartIcon } from '../../components/ui/icons'
 import { createId, downloadDemoFile, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type {
   ExamPaper,
@@ -46,6 +48,7 @@ export default function ExamsPage() {
   const collection = useDemoCollection('exams')
   const subjects = useDemoCollection('subjects')
   const levels = useDemoCollection('levels')
+  const favourites = useFavourites()
 
   const [search, setSearch] = useState('')
   const [subjectId, setSubjectId] = useState('all')
@@ -165,12 +168,18 @@ export default function ExamsPage() {
     )
   }
 
-  const loading = collection.loading || subjects.loading || levels.loading
-  const error = collection.error || subjects.error || levels.error
+  const loading =
+    collection.loading ||
+    subjects.loading ||
+    levels.loading ||
+    favourites.loading
+  const error =
+    collection.error || subjects.error || levels.error || favourites.error
   const reload = () => {
     collection.reload()
     subjects.reload()
     levels.reload()
+    favourites.reload()
   }
 
   return (
@@ -271,6 +280,25 @@ export default function ExamsPage() {
                 <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
                   <Button variant="ghost" size="sm" onClick={() => download(item)}>
                     {copy.common.download}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={favourites.isFavourite('exam', item.id)}
+                    aria-label={
+                      favourites.isFavourite('exam', item.id)
+                        ? copy.favourites.removeFavourite
+                        : copy.favourites.addFavourite
+                    }
+                    onClick={() => void favourites.toggle('exam', item.id)}
+                  >
+                    <HeartIcon
+                      className={
+                        favourites.isFavourite('exam', item.id)
+                          ? 'size-4 fill-red-500 text-red-500'
+                          : 'size-4'
+                      }
+                    />
                   </Button>
                   <Button
                     variant="ghost"

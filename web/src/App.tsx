@@ -33,6 +33,15 @@ const InternshipsPage = lazy(() => import('./pages/modules/InternshipsPage'))
 const ClubsPage = lazy(() => import('./pages/modules/ClubsPage'))
 const CampusMapPage = lazy(() => import('./pages/modules/CampusMapPage'))
 const AssistantPage = lazy(() => import('./pages/modules/AssistantPage'))
+const StudyPlannerPage = lazy(
+  () => import('./pages/modules/StudyPlannerPage'),
+)
+const CommunityPage = lazy(() => import('./pages/modules/CommunityPage'))
+const MessagesPage = lazy(() => import('./pages/modules/MessagesPage'))
+const NotificationsPage = lazy(
+  () => import('./pages/modules/NotificationsPage'),
+)
+const FavouritesPage = lazy(() => import('./pages/modules/FavouritesPage'))
 const PublicAnnouncementsPage = lazy(
   () => import('./features/announcements/pages/PublicAnnouncementsPage'),
 )
@@ -65,6 +74,14 @@ function App() {
           <Route path="modules/clubs" element={<ClubsPage />} />
           <Route path="modules/map" element={<CampusMapPage />} />
           <Route path="modules/assistant" element={<AssistantPage />} />
+          <Route path="modules/planner" element={<StudyPlannerPage />} />
+          <Route path="modules/community" element={<CommunityPage />} />
+          <Route path="modules/messages" element={<MessagesPage />} />
+          <Route
+            path="modules/notifications"
+            element={<NotificationsPage />}
+          />
+          <Route path="modules/favoris" element={<FavouritesPage />} />
 
           <Route element={<RequireSupabase />}>
             <Route path="auth/login" element={<LoginPage />} />
@@ -86,6 +103,10 @@ function App() {
               <Route
                 path="espace/etudiant"
                 element={<RoleDashboardPage role="student" />}
+              />
+              <Route
+                path="espace/etudiant/notifications"
+                element={<NotificationsPage />}
               />
             </Route>
 

@@ -1,14 +1,18 @@
 import type { ComponentType } from 'react'
 import {
+  BellIcon,
   BookOpenIcon,
   BriefcaseIcon,
   CalendarIcon,
   FileTextIcon,
   GraduationCapIcon,
+  HeartIcon,
+  MailIcon,
   MapPinIcon,
   MegaphoneIcon,
   SearchIcon,
   SparklesIcon,
+  TimerIcon,
   UsersIcon,
   type IconProps,
 } from '../../components/ui/icons'
@@ -29,6 +33,11 @@ export type DemoModuleId =
   // the campus map is 'campusMap' everywhere, path /modules/map.
   | 'campusMap'
   | 'assistant'
+  | 'planner'
+  | 'community'
+  | 'messages'
+  | 'notifications'
+  | 'favourites'
 
 type ModuleCopyKey = Exclude<keyof DemoTranslation, 'nav' | 'hub' | 'common'>
 
@@ -111,5 +120,35 @@ export const demoModules: DemoModuleDefinition[] = [
     path: '/modules/assistant',
     icon: SparklesIcon,
     copyKey: 'assistant',
+  },
+  {
+    id: 'planner',
+    path: '/modules/planner',
+    icon: TimerIcon,
+    copyKey: 'planner',
+  },
+  {
+    id: 'community',
+    path: '/modules/community',
+    icon: UsersIcon,
+    copyKey: 'community',
+  },
+  {
+    id: 'messages',
+    path: '/modules/messages',
+    icon: MailIcon,
+    copyKey: 'messages',
+  },
+  {
+    id: 'notifications',
+    path: '/modules/notifications',
+    icon: BellIcon,
+    copyKey: 'notifications',
+  },
+  {
+    id: 'favourites',
+    path: '/modules/favoris',
+    icon: HeartIcon,
+    copyKey: 'favourites',
   },
 ]

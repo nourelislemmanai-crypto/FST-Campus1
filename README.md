@@ -4,14 +4,18 @@ Plateforme numérique de la communauté universitaire de la **FST Sidi Bouzid** 
 site web, application Android native et backend Supabase partagé.
 
 > **État actuel : Étape 6 — modules frontend démo.**
-> Les 12 modules de la feuille de route existent en version démo
-> (routes `/modules/*`, données fictives en `localStorage`), plus les
-> routes réelles Annonces (`/annonces`, `/espace/enseignant/annonces`,
-> `/espace/administration/annonces`) et les tableaux de bord par rôle.
+> Les 21 modules existent en version démo
+> (routes `/modules/*`, données fictives en `localStorage`, 34 collections,
+> 39 routes + 404), plus les routes réelles Annonces (`/annonces`,
+> `/espace/enseignant/annonces`, `/espace/administration/annonces`),
+> les espaces par matière (`/matieres`, `/cours/:subjectId`) et les
+> tableaux de bord par rôle en espaces de travail modulaires. L'affiche
+> FST Campus est intégrée comme image Hero de l'accueil.
 > **Tout est démo uniquement** : aucun module métier n’est branché sur
 > Supabase, aucune migration n’est appliquée, aucune donnée officielle
 > n’est inventée ou publiée. Les opérations base de données restent
-> suspendues. Voir [`docs/ROADMAP.md`](docs/ROADMAP.md),
+> suspendues. Vérification navigateur en cours (passe QA parallèle).
+> Voir [`docs/ROADMAP.md`](docs/ROADMAP.md),
 > [`docs/architecture.md`](docs/architecture.md) et
 > [`docs/mock-data.md`](docs/mock-data.md).
 
@@ -168,11 +172,13 @@ La proposition d’ordre de construction, les dépendances, les pages, les
 composants et les entités de base de données sont documentés dans
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-Les 12 modules existent en version **démo frontend uniquement**
+Les 21 modules existent en version **démo frontend uniquement**
 (routes `/modules/*`, données fictives en `localStorage`) ; aucun n’est
-branché sur Supabase. Les tableaux de bord par rôle affichent les modules
-démo avec leur statut. Voir [`docs/architecture.md`](docs/architecture.md)
-et [`docs/mock-data.md`](docs/mock-data.md).
+branché sur Supabase. Les 4 modules les plus récents sont Notes,
+Flashcards, Calendrier et Services aux étudiants ; les tableaux de bord
+par rôle affichent les modules démo avec leur statut. Voir
+[`docs/architecture.md`](docs/architecture.md) et
+[`docs/mock-data.md`](docs/mock-data.md).
 
 ## Règles du projet
 

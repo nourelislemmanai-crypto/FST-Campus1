@@ -84,8 +84,10 @@ android/
   `web/src/services/` (modèle : `services/announcements.ts`).
 - **Modèles** : miroirs des types TypeScript de
   `web/src/types/database.ts` (`Profile`, `AcademicAnnouncement`,
-  `NotificationRecord`, …) et des futures tables de
-  `docs/supabase-integration-plan.md` §2.2. Mêmes noms de champs
+  `NotificationRecord`, …), des futures tables de
+  `docs/supabase-integration-plan.md` §2.2 et des types démo
+  `web/src/features/demo/types.ts` (`StudyNote`, `FlashcardDeck`,
+  `Flashcard`, `CalendarEvent`) pour les nouveaux modules. Mêmes noms de champs
   (`title_fr`, `title_ar`, `is_published`, …) pour que web et Android
   lisent les mêmes lignes.
 
@@ -127,7 +129,7 @@ exposée doit être réinitialisée avant toute chose
 
 ## 3. Modules et parité avec le web
 
-L'application reprend les **17 modules démo** du web
+L'application reprend les **21 modules démo** du web
 (`web/src/features/demo/modules.ts`, routes `/modules/*`), dans le
 **même ordre que la feuille de route** (`docs/ROADMAP.md` §6 et
 `docs/supabase-integration-plan.md` §11, étape 6) :
@@ -138,12 +140,12 @@ L'application reprend les **17 modules démo** du web
 | 2 | Structure académique (départements, niveaux, groupes, matières, salles) | P1 — nécessaire à tous les modules suivants |
 | 3 | Documents | P1 — services administratifs |
 | 4 | Emploi du temps | P2 — dépend de la structure et des salles |
-| 5 | Ressources / Cours (années, spécialités, chapitres) | P2 — dépend de la structure et du Storage |
+| 5 | Ressources / Cours (années, spécialités, chapitres) | P2 — dépend de la structure et du Storage ; espaces par matière (`/matieres`, `/cours/:subjectId`) : onglets Cours/Examens/Enregistrements, sections Cours/TD/TP/Corrigés, chapitres avec progression, panneau « Autres matières » |
 | 6 | Notes et résultats | P2 — le plus sensible : validation et publication |
-| 7 | Examens | P2 — réutilise matières et Storage |
+| 7 | Examens | P2 — réutilise matières et Storage ; sujets filtrés par matière/chapitre/semestre/année |
 | 8 | Objets trouvés, Stages, Clubs et événements | P3 — vie de campus |
 | 9 | Carte du campus (plan statique, points d'intérêt) | P4 — après stabilisation des bâtiments et salles |
-| 10 | Planificateur, Communauté, Messagerie, Notifications, Favoris | Transverses — après les modules académiques |
+| 10 | Planificateur, Notes, Flashcards, Calendrier, Services, Communauté, Messagerie, Notifications, Favoris | Transverses — après les modules académiques ; tableaux de bord modulaires (widgets citation, Pomodoro, tâches, notes, flashcards, calendrier, progression, événements à venir) |
 | 11 | Assistant FST | P5 — uniquement sur des données publiées et vérifiées ; routeur par mots-clés d'abord, LLM ensuite via Edge Function (voir §10) |
 
 Parité ne veut pas dire copie écran par écran : chaque module reprend
@@ -158,16 +160,22 @@ puis en écriture complète dans un second temps.
 Fonctionnalités par rôle (même matrice que le web) :
 
 - **Étudiant** : annonces de son niveau/groupe, emploi du temps de
-  son groupe, ressources de ses matières, sujets d'examen publiés,
+  son groupe, ressources de ses matières, espaces par matière
+  (Cours/TD/TP/Examens/Corrigés), sujets d'examen publiés,
   **ses notes publiées uniquement**, documents, objets trouvés, stages,
-  clubs, carte, planificateur, communauté, messagerie, notifications,
+  clubs, carte, planificateur, notes personnelles, flashcards,
+  calendrier, services aux étudiants, communauté, messagerie, notifications,
   favoris.
 - **Enseignant** : annonces de ses groupes, ses créneaux, gestion de
-  ses ressources, **saisie et soumission des notes** (brouillon →
-  soumis), sujets d'examen de ses matières.
+  ses ressources, espaces par matière de ses matières,
+  **saisie et soumission des notes** (brouillon →
+  soumis), sujets d'examen de ses matières, notes personnelles,
+  flashcards, calendrier.
 - **Admin** : publication des annonces, gestion de la structure et des
   utilisateurs, **relecture et publication des notes** (seul l'admin
-  publie), validation des offres de stage, modération.
+  publie), validation des offres de stage, modération, contenus
+  Services (sections d'information, FAQ, contacts, calendrier
+  universitaire).
 
 ## 4. Authentification et sessions
 
@@ -206,13 +214,15 @@ Fonctionnalités par rôle (même matrice que le web) :
   temps, documents, sujets d'examen, carte). **Ce qui n'est jamais mis
   en cache en clair** : les notes et résultats — ils sont rechargés à
   chaque ouverture de l'écran, uniquement sur session valide, et ne
-  sont pas persistés dans Room. Les tâches du planificateur et les
-  favoris, données personnelles, sont stockés localement et
+  sont pas persistés dans Room. Les tâches du planificateur, les notes
+  personnelles, les flashcards, les événements de calendrier manuels
+  et les favoris, données personnelles, sont stockés localement et
   synchronisés quand le réseau revient.
 - **Synchronisation** : WorkManager, déclenchée à l'ouverture de
   l'application et au retour du réseau ; `pull` des contenus publiés
   modifiés depuis la dernière synchronisation (`updated_at`), `push`
-  des créations locales (tâche, favori, message, déclaration d'objet
+  des créations locales (tâche, note, paquet de flashcards, événement
+  de calendrier manuel, favori, message, déclaration d'objet
   trouvé) avec gestion des conflits (le serveur gagne, l'utilisateur
   est informé).
 - **Indicateur d'état** : chaque écran affiche « hors-ligne — données
@@ -395,12 +405,12 @@ correspondante du plan Supabase n'est pas validée.
 | 0 — Cadre | Projet Android Studio, Gradle, navigation, thème (palette §10), FR/AR + RTL, écrans auth (connexion/inscription/mot de passe oublié) | Étape 1–3 : migrations Stage 5, premier admin, auth réelle testée |
 | 1 — Annonces | Liste publique, détail, ciblage par rôle/département/niveau, création admin | Bascule Annonces + correction §6.4 |
 | 2 — Structure | Départements, niveaux, groupes, matières, salles (lecture + admin) | Bascule Structure académique |
-| 3 — Documents + Examens | Bibliothèque, téléchargement PDF, sujets par matière/niveau | Buckets Storage + bascules Documents et Examens |
-| 4 — Emploi du temps + Ressources | Emploi du temps du groupe, ressources par matière/chapitre, cache hors-ligne | Bascules Emploi du temps et Ressources |
+| 3 — Documents + Examens | Bibliothèque, téléchargement PDF, sujets par matière/chapitre/semestre/année | Buckets Storage + bascules Documents et Examens |
+| 4 — Emploi du temps + Ressources | Emploi du temps du groupe, ressources par matière/chapitre, espaces par matière (`/matieres`, `/cours/:subjectId`), cache hors-ligne | Bascules Emploi du temps et Ressources |
 | 5 — Notes et résultats | Saisie/soumission enseignant, relecture/publication admin, consultation étudiant (notes publiées uniquement) | Bascule Notes + `grading_rules` saisies par l'administration |
 | 6 — Vie de campus | Objets trouvés, stages, clubs et événements | Bascules correspondantes |
 | 7 — Carte | Plan statique, bâtiments, points d'intérêt | Bascule Carte |
-| 8 — Transverses | Planificateur, communauté, messagerie, notifications push (Edge Function FCM), favoris | Bascules correspondantes + Edge Function notifications |
+| 8 — Transverses | Planificateur, Notes, Flashcards, Calendrier, Services, communauté, messagerie, notifications push (Edge Function FCM), favoris, tableaux de bord modulaires (widgets) | Bascules correspondantes + Edge Function notifications |
 | 9 — Assistant | Routeur par mots-clés FR/AR/darija sur données publiées, puis LLM via Edge Function | Données publiées vérifiées ; clés IA côté serveur uniquement |
 
 Chaque phase se termine par : tests unitaires + Espresso, vérification

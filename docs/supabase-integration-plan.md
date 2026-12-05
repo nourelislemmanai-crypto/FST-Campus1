@@ -26,8 +26,8 @@ uniquement.**
 | Schéma Stage 5 | Rédigé, **non appliqué** : `supabase/migrations/20261204000100_stage5_initial_schema.sql` et `20261204000200_stage5_rls_policies.sql` |
 | Base de données Supabase | Aucune table créée ; une requête sur les 10 tables prévues répondrait `404` / `PGRST205` |
 | Comptes réels | Aucun ; aucun administrateur amorcé ; connexion réelle bloquée |
-| Application web | Démo frontend uniquement, branche `feat/frontend-demo-12-modules` (HEAD `423552a`) |
-| Données démo | `localStorage`, clé `fst-campus-demo-db-v1`, 30 collections, latence simulée 220 ms (`web/src/features/demo/store.ts`) ; réinitialisable par `resetDemoData()` depuis `/modules` |
+| Application web | Démo frontend uniquement, branche `feat/frontend-demo-12-modules` (HEAD `52ddd43`) |
+| Données démo | `localStorage`, clé `fst-campus-demo-db-v1`, 34 collections, latence simulée 220 ms (`web/src/features/demo/store.ts`) ; réinitialisable par `resetDemoData()` depuis `/modules` |
 | Service Annonces | `web/src/services/announcements.ts` : lecture seule, gardé par `supabaseConfigError` (`web/src/integrations/supabase/env.ts`) ; retourne `notConfigured: true` tant que Supabase n'est pas configuré ; créer/modifier/supprimer **non implémentés en V1** |
 | Client Supabase | Gardé : seule une clé **publishable** (`VITE_SUPABASE_PUBLISHABLE_KEY`, `sb_publishable_...`) est acceptée ; une clé secrète est refusée et affiche l'écran de configuration |
 | Authentification réelle | Code prêt (`web/src/features/auth/AuthProvider.tsx`, pages `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`, gardes `ProtectedRoute` / `RoleRoute`) mais jamais testée avec une session réelle |
@@ -104,6 +104,13 @@ futures :
 | `conversations` | Conversations de messagerie | Messagerie |
 | `messages` | Messages | Messagerie |
 | `favourites` | Favoris (type + identifiant de l'élément) | Favoris |
+| `study_notes` | Notes d'étude personnelles (démo `studyNotes`) | Notes |
+| `flashcard_decks` | Paquets de flashcards (démo `flashcardDecks`) | Flashcards |
+| `flashcards` | Cartes d'un paquet (démo `flashcards`) | Flashcards |
+| `calendar_events` | Événements du calendrier (démo `calendarEvents`) | Calendrier |
+| `service_content` | Sections d'information des services — administration, calendrier universitaire, bibliothèque, orientation — bilingues | Services |
+| `service_faqs` | Questions fréquentes des services | Services |
+| `service_contacts` | Contacts des services (coordonnées officielles à saisir par l'administration) | Services |
 | `reports` | Signalements de contenus | Modération |
 | `moderation_actions` | Actions des modérateurs | Modération |
 
@@ -116,6 +123,19 @@ level security`), privilèges `anon` révoqués, droits accordés à
 Champs bilingues `*_fr` / `*_ar` obligatoires pour tout contenu affiché
 (titres, descriptions, noms), comme `academic_announcements`.
 
+**Modèle des espaces par matière** (démo
+`web/src/pages/modules/SubjectWorkspacePage.tsx`, routes `/matieres`
+et `/cours/:subjectId`) : aucune table supplémentaire. Les espaces
+reprennent les tables existantes avec des colonnes de rattachement :
+`academic_resources.type` couvre `course` (Cours), `td`, `tp`,
+`correction` (Corrigés), plus `exam`, `video`, `external` ;
+`academic_resources.chapter_id` lie une ressource à un chapitre ;
+`documents.subject_id` / `chapter_id` / `semester` / `year_id` et
+`exam_papers.chapter_id` / `semester` rattachent documents et sujets
+à la matière, au chapitre, au semestre et à l'année. Ces colonnes
+sont à ajouter lors des bascules Ressources, Documents et Examens
+(voir §3).
+
 **Non créé à ce stade :** aucune de ces tables n'existe ; les migrations
 correspondantes restent à écrire, une par lot de modules (§11), et à
 valider avant application.
@@ -123,7 +143,7 @@ valider avant application.
 ## 3. Correspondance collections démo → tables
 
 Collections définies dans `web/src/features/demo/types.ts`
-(`DemoDatabase`, 30 collections) et seedées dans
+(`DemoDatabase`, 34 collections) et seedées dans
 `web/src/features/demo/seed.ts`. Le seed démo **ne doit jamais être
 importé dans Supabase** ; seules les données officielles saisies par
 l'administration y entreront.
@@ -139,13 +159,13 @@ l'administration y entreront.
 | `subjects` | `academic_subjects` | À créer |
 | `chapters` | `academic_chapters` | À créer |
 | `rooms` | `academic_rooms` | À créer |
-| `documents` | `documents` (+ `document_categories`) | À créer |
+| `documents` | `documents` (+ `document_categories`) | À créer ; métadonnées `subject_id`, `chapter_id`, `semester`, `year_id` (organisation par matière/chapitre/semestre/année) |
 | `timetable` | `timetable_entries` (+ `timetable_publications`) | À créer |
-| `resources` | `academic_resources` (+ `resource_files`) | À créer |
+| `resources` | `academic_resources` (+ `resource_files`) | À créer ; types `course` / `td` / `tp` / `correction` (+ `exam`, `video`, `external`), lien `chapter_id` |
 | `students` | `student_profiles` (+ `profiles`) | Existe (Stage 5) ; les 3 étudiants démo sont fictifs |
 | `results` | `grades` + `grade_components` + `grade_publications` | À créer ; voir §9 |
 | `gradeAudit` | `grade_audit_logs` | À créer ; voir §9 |
-| `exams` | `exam_papers` (+ `exam_files`) | À créer ; la démo ne contient que des métadonnées, aucun fichier réel |
+| `exams` | `exam_papers` (+ `exam_files`) | À créer ; la démo ne contient que des métadonnées, aucun fichier réel ; métadonnées `chapter_id`, `semester` |
 | `lostFound` | `lost_found_items` | À créer |
 | `internships` | `internship_opportunities` | À créer |
 | `clubs` | `clubs` | À créer |
@@ -159,6 +179,11 @@ l'administration y entreront.
 | `messages` | `messages` | À créer |
 | `notifications` | `notifications` | Existe (Stage 5) |
 | `favourites` | `favourites` | À créer ; types démo : `exam`, `resource`, `document`, `club`, `event`, `post` |
+| `studyNotes` | `study_notes` | À créer ; données personnelles de l'utilisateur |
+| `flashcardDecks` | `flashcard_decks` | À créer ; données personnelles de l'utilisateur |
+| `flashcards` | `flashcards` | À créer ; données personnelles de l'utilisateur |
+| `calendarEvents` | `calendar_events` | À créer ; événements manuels de l'utilisateur + événements dérivés (examens, tâches, événements de clubs) — voir §4.2 |
+| — (pas de collection) | `service_content`, `service_faqs`, `service_contacts` | Contenu Services statique en copie FR/AR dans la démo (`web/src/pages/modules/ServicesPage.tsx`) : aucun contact, horaire ou procédure réel n'y figure, tous les contacts sont des placeholders visibles ; tables à créer et contenus officiels à saisir par l'administration |
 
 ## 4. Relations entre tables
 
@@ -170,6 +195,8 @@ academic_departments (1) ──< academic_specialties (1) ──< academic_subje
 academic_departments (1) ──< academic_levels (via academic_groups)
 academic_levels (1) ──< academic_groups >── academic_departments (1)
 academic_subjects (1) ──< academic_chapters (1) ──< academic_resources
+academic_subjects (1) ──< study_notes / flashcard_decks (1) ──< flashcards
+academic_chapters (1) ──< study_notes / flashcard_decks / academic_resources
 academic_subjects (1) ──< assessments (1) ──< grades
 academic_subjects (1) ──< exam_papers
 academic_groups (1) ──< timetable_entries >── academic_subjects (1)
@@ -209,6 +236,19 @@ set null` pour les références d'auteur (`created_by`).
   `messages.conversation_id` → `conversations.id` ;
   `club_memberships` : unique `(club_id, user_id)` ;
   `favourites` : unique `(user_id, item_type, item_id)`.
+- `study_notes.subject_id` / `chapter_id` → `academic_subjects.id` /
+  `academic_chapters.id` (facultatifs) ; `flashcard_decks.subject_id` /
+  `chapter_id` facultatifs ; `flashcards.deck_id` →
+  `flashcard_decks.id` (`on delete cascade`).
+- `calendar_events` : `source` (`manual`, `exam`, `task`, `event`) +
+  `source_id` facultatif vers `exam_papers`, `study_tasks` ou
+  `campus_events`. Les événements dérivés ne sont pas saisis : ils
+  sont calculés à partir de leur source (un examen publié, une tâche
+  de l'utilisateur, un événement de club publié) ; seul un événement
+  `manual` est une ligne créée par l'utilisateur.
+- `service_content`, `service_faqs`, `service_contacts` : contenus
+  administratifs sans lien académique ; `created_by` →
+  `profiles.id` (`on delete set null`).
 
 ## 5. Rôles et permissions
 
@@ -234,7 +274,8 @@ accordées explicitement, une ligne par (utilisateur, permission),
 `admin_permission`, migration dédiée) avant les modules concernés :
 `publish_grades` (publication des résultats), `manage_documents`
 (bibliothèque documentaire), `manage_timetable` (publication des
-emplois du temps). Un administrateur sans la permission explicite ne
+emplois du temps), `manage_services` (contenus Services : sections
+d'information, FAQ, contacts). Un administrateur sans la permission explicite ne
 peut pas effectuer l'action, même avec le rôle `admin` — c'est le
 modèle déjà appliqué dans la migration Stage 5
 (`has_admin_permission(...)`).
@@ -293,6 +334,9 @@ table, `anon` révoqué, `authenticated` seul autorisé, politiques
 | `clubs`, `campus_events` | Tout authentifié (clubs actifs, événements publiés) | Création de club : admin ; gestion d'un club : ses responsables (`club_memberships.role = 'manager'`) |
 | `club_memberships` | Membres du club + admin | L'utilisateur rejoint/quitte pour lui-même ; l'admin gère |
 | `study_tasks`, `study_sessions` | Propriétaire uniquement (`user_id = auth.uid()`) | Propriétaire uniquement |
+| `study_notes`, `flashcard_decks`, `flashcards` | Propriétaire uniquement (`user_id = auth.uid()`) ; les cartes ne sont lisibles que via le paquet du propriétaire | Propriétaire uniquement |
+| `calendar_events` | Propriétaire uniquement pour les événements manuels ; les événements dérivés sont lisibles selon la visibilité de leur source (examen publié, tâche du propriétaire, événement de club publié) | Propriétaire uniquement (événements manuels) ; les événements dérivés sont calculés, jamais saisis |
+| `service_content`, `service_faqs`, `service_contacts` | Tout authentifié (contenus publiés) | Admin `manage_services` |
 | `community_posts`, `community_comments` | Tout authentifié | Auteur : ses propres contenus ; modération : admin `moderate_content` |
 | `conversations`, `messages` | Participants uniquement | Participants uniquement ; pas de lecture par l'admin (voir §10) |
 | `favourites` | Propriétaire uniquement | Propriétaire uniquement |
@@ -511,6 +555,13 @@ une route non gardée ou le frontend :
   modération passe par les signalements `reports`).
 - **Données personnelles du planificateur** : tâches et sessions
   Pomodoro — propriétaire uniquement.
+- **Notes, flashcards et calendrier personnels** : notes d'étude,
+  paquets et cartes, événements manuels du calendrier — propriétaire
+  uniquement (même règle que le planificateur) ; les événements
+  dérivés suivent la visibilité de leur source.
+- **Contenus Services** : aucun contact, horaire ou procédure réel
+  tant que l'administration ne les a pas saisis — la démo n'affiche
+  que des placeholders visibles.
 - **Notifications** : destinataire uniquement.
 - **Journaux d'audit** : admin `view_audit_logs` uniquement.
 
@@ -561,7 +612,8 @@ Storage par chemin, tester un upload et une URL signée par rôle.
 route** (`docs/ROADMAP.md` §6) : Annonces → Structure académique →
 Documents → Emploi du temps → Ressources → Notes et résultats →
 Examens → Objets trouvés → Stages → Clubs et événements → Carte →
-Assistant. Pour chaque module, dans cet ordre strict :
+Planificateur, Notes, Flashcards, Calendrier, Services → Communauté,
+Messagerie, Notifications, Favoris → Assistant. Pour chaque module, dans cet ordre strict :
 1. écrire la migration du module (tables + RLS + triggers + audit) ;
 2. l'appliquer et vérifier la RLS par rôle (§12) ;
 3. saisir les données officielles par l'administration (jamais le
@@ -655,3 +707,8 @@ Avant de déclarer un module basculé, et avant la validation finale :
 9. **Coefficients et seuils officiels** (§9.3) : à fournir par
    l'administration avant la bascule du module Notes — rien n'est
    inventé ici.
+10. **Contenus Services** : qui fournit les contacts, horaires,
+    procédures et le calendrier universitaire officiels ? Aucun
+    contenu réel n'existe dans la démo (placeholders visibles) : à
+    saisir par l'administration avant la bascule Services, avec la
+    permission `manage_services` (§5).

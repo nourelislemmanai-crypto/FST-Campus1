@@ -11,7 +11,7 @@ Dernière mise à jour : 5 décembre 2026
 | 3. Initialisation du projet | ✅ Terminée | Structure, Vite + React + TS, Tailwind, React Router, Git, documentation |
 | 4. Socle UI | ✅ Terminée | Design system, layouts, accueil, navigation responsive, FR/AR + RTL |
 | 5. Supabase | 🟡 Préparée | Intégration, schéma, RLS et auth prêts ; opérations base suspendues, migrations non appliquées |
-| 6. Modules principaux | ✅ Démo terminée | 12 modules + 5 modules transverses en démo frontend (localStorage) ; aucun module branché sur Supabase, opérations base suspendues |
+| 6. Modules principaux | ✅ Démo terminée | 21 modules en démo frontend (localStorage) : 12 modules de la feuille de route + 5 transverses + 4 nouveaux (Notes, Flashcards, Calendrier, Services) ; 34 collections, 39 routes (+ 404) ; aucun module branché sur Supabase, opérations base suspendues |
 | 6b. Documentation | ✅ Terminée | `docs/architecture.md`, `docs/mock-data.md`, `docs/testing.md`, `docs/future-supabase-integration.md` ; registre des modules et feuille de route mis à jour |
 | 7. Tests | ⏳ En attente | Auth, rôles, permissions, uploads, responsive |
 | 8. Déploiement web | ⏳ En attente | Préparation et mise en ligne |
@@ -450,6 +450,81 @@ Commits `38fd659` → `be0ab4f` (7 commits).
       connecté » corrigée (client gardé, clé publishable
       `VITE_SUPABASE_PUBLISHABLE_KEY`).
 
+## Étape 6e — Correctifs post-QA, finalisation et nouveaux modules (5 décembre 2026)
+
+Commits `4d7ee44` → `52ddd43` (7 commits), branche
+`feat/frontend-demo-12-modules`, HEAD `52ddd43`.
+
+### Correctifs QA (B1, B2, B3)
+
+- [x] **B1 — connexion démo** (`4d7ee44`) : sélecteur de rôle en session
+      locale uniquement, pour rendre les tableaux de bord
+      `/espace/etudiant`, `/espace/enseignant` et
+      `/espace/administration` utilisables et testables en démo. Ne crée
+      aucun compte Supabase et ne doit pas être confondue avec Supabase
+      Auth ; les gardes de rôle restent en place.
+- [x] **B2 — Planificateur responsive 390 px** (`7c77932`) : cartes du
+      planificateur ramenées à la largeur du viewport, plus de
+      débordement horizontal à 390 px.
+- [x] **B3 — libellé Pomodoro** (`7c77932`) : le bouton affiche
+      « Démarrer » à l'arrêt au lieu de « Reprendre » ; le minuteur lui-même
+      était déjà fonctionnel.
+
+### Affiche intégrée comme Hero
+
+- [x] Affiche FST Campus fournie par l'utilisateur intégrée comme image
+      Hero/Banner de la page d'accueil (`73f2231`) : WebP optimisé
+      (1058 px / 89 Ko et 800 px / 63 Ko, contre 1,25 Mo pour le PNG
+      source), `srcset`/`sizes`, ratio intrinsèque, textes alternatifs FR
+      et AR. Le logo officiel n'est pas remplacé, le design navy/blanc et
+      les autres sections sont inchangés.
+
+### Finalisation et nettoyage
+
+- [x] Fonctionnalités partielles finalisées, code mort supprimé, nom du
+      projet aligné sur **FSTSBZ Campus** dans l'application et la
+      documentation (`bec95e0`).
+- [x] Plans préparés : `docs/supabase-integration-plan.md` et
+      `docs/android-app-plan.md` (`991f12a`).
+
+### Espaces par matière
+
+- [x] Vue d'ensemble des matières `/matieres` et espace par matière
+      `/cours/:subjectId` (`df57639`) : bannière Hero, onglets
+      Cours / Examens / Enregistrements, sections repliables
+      Cours / TD / TP / Corrigés, chapitres avec progression, sujets
+      d'examen liés à la matière et au chapitre, panneau
+      « Autres matières ».
+- [x] Ressources : catégories TD/TP et lien chapitre ; Documents et
+      Examens : métadonnées matière / chapitre / semestre / année et
+      filtres correspondants.
+
+### Nouveaux modules et tableaux de bord
+
+- [x] **Notes** (`/modules/notes`) : notes d'étude personnelles, CRUD,
+      lien facultatif matière/chapitre (`52ddd43`).
+- [x] **Flashcards** (`/modules/flashcards`) : paquets et cartes, mode
+      révision avec suivi connu / non connu (`52ddd43`).
+- [x] **Calendrier** (`/modules/calendrier`) : vues mois / semaine /
+      jour, CRUD des événements manuels, événements dérivés
+      (examens, tâches, événements de clubs) (`52ddd43`).
+- [x] **Services** (`/modules/services`) : informations administratives,
+      exemple de calendrier universitaire, bibliothèque, orientation,
+      contacts en placeholders démo visibles, FAQ (`52ddd43`).
+- [x] Tableaux de bord par rôle retravaillés en espaces de travail
+      quotidiens modulaires (`DashboardWorkspaceWidgets.tsx`) : citation
+      du jour, Pomodoro circulaire, tâches, notes, flashcards,
+      calendrier, progression, événements à venir.
+- [x] Nouvelles collections démo : `studyNotes`, `flashcardDecks`,
+      `flashcards`, `calendarEvents` — 30 → **34 collections**,
+      17 → **21 modules**, 33 → **39 routes** (+ 404).
+
+| Vérification | Résultat |
+|---|---|
+| `npm run lint` | ✅ 0 avertissement, 0 erreur (vérifié sur HEAD `52ddd43`) |
+| `npm run build` | ✅ TypeScript + Vite OK (vérifié sur HEAD `52ddd43`) |
+| Vérification navigateur | ⏳ Vérification navigateur en cours (passe QA parallèle) ; résultats à consigner dans l'audit final |
+
 ## Ce qui n’est pas encore fait
 
 - Opérations Supabase suspendues par décision : aucune migration, aucune table,
@@ -458,18 +533,21 @@ Commits `38fd659` → `be0ab4f` (7 commits).
   `HTTP 404` / `PGRST205`).
 - Aucun compte réel créé ; aucun administrateur amorcé.
 - Aucun test d’authentification de bout en bout avec un email confirmé.
-- Aucun module métier branché sur Supabase : les 12 modules + 5 modules
-  transverses existent uniquement en version démo frontend (`localStorage`,
+- Aucun module métier branché sur Supabase : les 21 modules existent
+  uniquement en version démo frontend (`localStorage`,
   données fictives). Aucune table métier, aucune RLS active, aucun compte
   réel.
 - Les tableaux de bord par rôle sont des tableaux de bord démo avec modules
   `frontend-only`, pas des modules branchés sur Supabase.
-- QA manuelle des lots A/B/C non effectuée (routes, tableaux de bord,
-  FR/AR/RTL, circuit des notes, assistant darija) : voir `docs/testing.md` §3.
+- Vérification navigateur en cours (nouvelle passe QA parallèle sur le lot
+  post-QA) : résultats à consigner dans l'audit final, pas encore connus —
+  voir `docs/testing.md` §3.
 - Aucun test automatisé n’existe dans le projet.
 - Aucun projet Android.
 - Aucune donnée officielle inventée.
-- Aucun logo officiel, PDF ou plan de campus intégré.
+- Affiche FST Campus intégrée comme image Hero de l'accueil (WebP
+  optimisé) ; aucun logo officiel intégré (le logo existant n'a pas été
+  remplacé), aucun PDF ni plan de campus intégré.
 - Aucun commit Git créé : l’identité Git (`user.name` / `user.email`) n’est
   toujours pas configurée sur ce Mac.
 - L’ancienne clé secrète doit toujours être réinitialisée manuellement dans le

@@ -27,7 +27,13 @@ export type ModulePriority = 'high' | 'medium' | 'later'
 /**
  * Implementation status of a module.
  * - 'frontend-only': a real frontend route exists and works with demo
- *   data (no backend yet).
+ *   data stored in localStorage (features/demo). It is NOT Supabase-backed:
+ *   no table, no RLS, no real account is involved. The route is a demo
+ *   route (/modules/*) unless stated otherwise (announcements also has
+ *   the real routes /annonces, /espace/enseignant/annonces and
+ *   /espace/administration/annonces, whose service is guarded by
+ *   supabaseConfigError and falls back to demo data while Supabase is
+ *   unconfigured).
  * - 'planning': no route yet, planning entry only.
  */
 export type ModuleStatus = 'frontend-only' | 'planning'
@@ -71,7 +77,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 1,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/structure',
   },
   {
     id: 'documents',
@@ -79,7 +86,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 1,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/documents',
   },
   {
     id: 'campusMap',
@@ -87,7 +95,7 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 1,
     priority: 'medium',
-    status: 'planning',
+    status: 'frontend-only',
     path: '/modules/map',
   },
   {
@@ -96,7 +104,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher'],
     phase: 2,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/resources',
   },
   {
     id: 'timetable',
@@ -104,7 +113,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher'],
     phase: 2,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/timetable',
   },
   {
     id: 'results',
@@ -112,7 +122,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher'],
     phase: 2,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/results',
   },
   {
     id: 'exams',
@@ -120,7 +131,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher'],
     phase: 2,
     priority: 'medium',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/exams',
   },
   {
     id: 'lostFound',
@@ -128,7 +140,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 4,
     priority: 'later',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/lost-found',
   },
   {
     id: 'internships',
@@ -136,7 +149,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 4,
     priority: 'later',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/internships',
   },
   {
     id: 'clubs',
@@ -144,7 +158,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 4,
     priority: 'later',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/clubs',
   },
   {
     id: 'assistant',
@@ -152,7 +167,8 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 4,
     priority: 'later',
-    status: 'planning',
+    status: 'frontend-only',
+    path: '/modules/assistant',
   },
   {
     id: 'planner',
@@ -160,7 +176,7 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student'],
     phase: 3,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
     path: '/modules/planner',
   },
   {
@@ -169,7 +185,7 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 3,
     priority: 'medium',
-    status: 'planning',
+    status: 'frontend-only',
     path: '/modules/community',
   },
   {
@@ -178,7 +194,7 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 3,
     priority: 'high',
-    status: 'planning',
+    status: 'frontend-only',
     path: '/modules/messages',
   },
   {
@@ -187,7 +203,7 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 3,
     priority: 'medium',
-    status: 'planning',
+    status: 'frontend-only',
     path: '/modules/notifications',
   },
   {
@@ -196,7 +212,7 @@ export const campusModules: CampusModuleDefinition[] = [
     roles: ['student', 'teacher', 'admin'],
     phase: 3,
     priority: 'medium',
-    status: 'planning',
+    status: 'frontend-only',
     path: '/modules/favoris',
   },
 ]

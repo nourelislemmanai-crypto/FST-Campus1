@@ -186,16 +186,23 @@ export default function ExamsPage() {
       `examen-${item.id}.pdf`,
       pick(item.title, language),
       [
-        `Matière : ${subjectName(item.subjectId)}`,
-        `Niveau : ${levelName(item.levelId)}`,
-        `Année : ${item.year}`,
-        `Session : ${copy.exams.sessions[item.session]}`,
-        `Type : ${copy.exams.types[item.type]}`,
-        `Pages : ${item.pages}`,
+        `${copy.exams.fields.subject} : ${subjectName(item.subjectId)}`,
+        `${copy.exams.fields.level} : ${levelName(item.levelId)}`,
+        `${copy.exams.fields.year} : ${item.year}`,
+        `${copy.exams.fields.session} : ${copy.exams.sessions[item.session]}`,
+        `${copy.exams.fields.type} : ${copy.exams.types[item.type]}`,
+        `${copy.exams.fields.pages} : ${item.pages}`,
         ...(item.hasCorrection ? [copy.exams.correctionNote] : []),
         '',
         copy.exams.downloadNote,
       ],
+      {
+        header: copy.common.demoFileHeader,
+        footer: [
+          copy.common.demoFileGenerated,
+          copy.common.demoFileUnofficial,
+        ],
+      },
     )
   }
 

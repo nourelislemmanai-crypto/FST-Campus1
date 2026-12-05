@@ -42,7 +42,6 @@ export interface Translation {
     account: string
     languages: string
     project: string
-    cta: string
   }
   brand: {
     name: string
@@ -56,11 +55,6 @@ export interface Translation {
     imageAlt: string
     primaryCta: string
     secondaryCta: string
-    panelBadge: string
-    panelTitle: string
-    panelItems: Array<{ label: string; value: string }>
-    panelNoteTitle: string
-    panelNote: string
   }
   features: {
     eyebrow: string
@@ -130,9 +124,9 @@ export const translations: Record<Language, Translation> = {
   fr: {
     auth: authTranslations.fr,
     meta: {
-      title: 'FST Campus — Plateforme universitaire de la FST Sidi Bouzid',
+      title: 'FSTSBZ Campus — Plateforme universitaire de la FST Sidi Bouzid',
       description:
-        'FST Campus réunit ressources académiques, examens, emploi du temps, résultats et services étudiants dans une plateforme bilingue et sécurisée.',
+        'FSTSBZ Campus réunit ressources académiques, examens, emploi du temps, résultats et services étudiants dans une plateforme bilingue et sécurisée.',
     },
     a11y: {
       skipToContent: 'Aller au contenu principal',
@@ -151,10 +145,9 @@ export const translations: Record<Language, Translation> = {
       account: 'Comptes',
       languages: 'Langues',
       project: 'Projet',
-      cta: 'Voir les services',
     },
     brand: {
-      name: 'FST Campus',
+      name: 'FSTSBZ Campus',
       faculty: 'FST Sidi Bouzid',
       stage: 'Étape 5 — Comptes sécurisés',
     },
@@ -162,21 +155,11 @@ export const translations: Record<Language, Translation> = {
       eyebrow: 'Plateforme numérique de la FST Sidi Bouzid',
       title: 'Toute la vie universitaire, sur une seule plateforme.',
       description:
-        'Ressources, examens, emploi du temps, résultats et services étudiants : FST Campus réunira la communauté de la FST Sidi Bouzid dans une expérience bilingue, sécurisée et accessible sur le web comme sur Android.',
+        'Ressources, examens, emploi du temps, résultats et services étudiants : FSTSBZ Campus réunira la communauté de la FST Sidi Bouzid dans une expérience bilingue, sécurisée et accessible sur le web comme sur Android.',
       imageAlt:
         'Étudiant devant le bâtiment de la Faculté des Sciences et Techniques de Sidi Bouzid — FST Campus : Apprendre, Réussir, Innover. Votre campus, toujours avec vous !',
       primaryCta: 'Découvrir les services',
       secondaryCta: 'Comprendre les rôles',
-      panelBadge: 'Aperçu du projet',
-      panelTitle: 'Une base pensée pour durer',
-      panelItems: [
-        { label: 'Web + Android', value: 'Deux expériences natives' },
-        { label: 'Français + العربية', value: 'Une interface réellement RTL' },
-        { label: 'Supabase', value: 'Un backend partagé et sécurisé' },
-      ],
-      panelNoteTitle: 'Architecture commune',
-      panelNote:
-        'Les mêmes comptes, les mêmes données et les mêmes permissions sur le web et sur mobile.',
     },
     features: {
       eyebrow: 'Modules prévus',
@@ -294,7 +277,7 @@ export const translations: Record<Language, Translation> = {
       eyebrow: 'Une construction progressive',
       title: 'Un projet réel, vérifié étape par étape.',
       description:
-        'FST Campus avance sans données inventées et sans raccourcis techniques. Chaque module est construit, testé et sécurisé avant le suivant.',
+        'FSTSBZ Campus avance sans données inventées et sans raccourcis techniques. Chaque module est construit, testé et sécurisé avant le suivant.',
       items: [
         {
           title: 'Sécurité par défaut',
@@ -331,7 +314,7 @@ export const translations: Record<Language, Translation> = {
       stageTitle: 'État actuel',
       stage: 'Étape 5 — Comptes sécurisés',
       note: 'Aucune donnée officielle n’est publiée à ce stade.',
-      copyright: '© {year} FST Campus. Tous droits réservés.',
+      copyright: '© {year} FSTSBZ Campus. Tous droits réservés.',
     },
     config: {
       eyebrow: 'Configuration requise',
@@ -358,9 +341,9 @@ export const translations: Record<Language, Translation> = {
     auth: authTranslations.ar,
     meta: {
       title:
-        'FST Campus — المنصة الجامعية لكلية العلوم والتقنيات بسيدي بوزيد',
+        'FSTSBZ Campus — المنصة الجامعية لكلية العلوم والتقنيات بسيدي بوزيد',
       description:
-        'تجمع FST Campus الموارد الأكاديمية والامتحانات والجدول الزمني والنتائج وخدمات الطلبة في منصة آمنة ثنائية اللغة.',
+        'تجمع FSTSBZ Campus الموارد الأكاديمية والامتحانات والجدول الزمني والنتائج وخدمات الطلبة في منصة آمنة ثنائية اللغة.',
     },
     a11y: {
       skipToContent: 'انتقل إلى المحتوى الرئيسي',
@@ -379,10 +362,9 @@ export const translations: Record<Language, Translation> = {
       account: 'الحسابات',
       languages: 'اللغات',
       project: 'المشروع',
-      cta: 'استكشف الخدمات',
     },
     brand: {
-      name: 'FST Campus',
+      name: 'FSTSBZ Campus',
       faculty: 'كلية العلوم والتقنيات بسيدي بوزيد',
       stage: 'المرحلة 5 — حسابات آمنة',
     },
@@ -390,21 +372,11 @@ export const translations: Record<Language, Translation> = {
       eyebrow: 'المنصة الرقمية لكلية العلوم والتقنيات بسيدي بوزيد',
       title: 'كل الحياة الجامعية في منصة واحدة.',
       description:
-        'الموارد والامتحانات والجدول الزمني والنتائج وخدمات الطلبة: ستجمع FST Campus مجتمع كلية العلوم والتقنيات بسيدي بوزيد في تجربة ثنائية اللغة وآمنة على الويب وأندرويد.',
+        'الموارد والامتحانات والجدول الزمني والنتائج وخدمات الطلبة: ستجمع FSTSBZ Campus مجتمع كلية العلوم والتقنيات بسيدي بوزيد في تجربة ثنائية اللغة وآمنة على الويب وأندرويد.',
       imageAlt:
         'طالب أمام مبنى كلية العلوم والتقنيات بسيدي بوزيد — FST Campus: تعلّم، انجح، ابتكر. حرمك الجامعي معك دائمًا!',
       primaryCta: 'اكتشف الخدمات',
       secondaryCta: 'تعرّف على الأدوار',
-      panelBadge: 'لمحة عن المشروع',
-      panelTitle: 'أساس مصمم ليدوم',
-      panelItems: [
-        { label: 'الويب + أندرويد', value: 'تجربتان أصليتان' },
-        { label: 'الفرنسية + العربية', value: 'واجهة RTL حقيقية' },
-        { label: 'Supabase', value: 'خادم مشترك وآمن' },
-      ],
-      panelNoteTitle: 'بنية مشتركة',
-      panelNote:
-        'نفس الحسابات والبيانات والصلاحيات على الويب وعلى الهاتف.',
     },
     features: {
       eyebrow: 'وحدات قادمة',
@@ -518,7 +490,7 @@ export const translations: Record<Language, Translation> = {
       eyebrow: 'بناء تدريجي',
       title: 'مشروع حقيقي، يُتحقق منه خطوة بخطوة.',
       description:
-        'يتقدم FST Campus دون بيانات مُختلقة أو اختصارات تقنية. تُبنى كل وحدة وتُختبر وتُؤمَّن قبل الانتقال إلى التي تليها.',
+        'يتقدم FSTSBZ Campus دون بيانات مُختلقة أو اختصارات تقنية. تُبنى كل وحدة وتُختبر وتُؤمَّن قبل الانتقال إلى التي تليها.',
       items: [
         {
           title: 'الأمان أولًا',
@@ -553,7 +525,7 @@ export const translations: Record<Language, Translation> = {
       stageTitle: 'الحالة الحالية',
       stage: 'المرحلة 5 — حسابات آمنة',
       note: 'لا تُنشر أي بيانات رسمية في هذه المرحلة.',
-      copyright: '© {year} FST Campus. جميع الحقوق محفوظة.',
+      copyright: '© {year} FSTSBZ Campus. جميع الحقوق محفوظة.',
     },
     config: {
       eyebrow: 'إعداد مطلوب',

@@ -225,13 +225,20 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       `${item.title.fr.replace(/\s+/g, '-').toLowerCase()}.pdf`,
       pick(item.title, language),
       [
-        `Matière : ${subjectName(item.subjectId)}`,
-        `Niveau : ${levelName(item.levelId)}`,
-        `Type : ${copy.resources.types[item.type]}`,
-        `Mise à jour : ${formatDate(item.updatedAt, language)}`,
+        `${copy.resources.fields.subject} : ${subjectName(item.subjectId)}`,
+        `${copy.resources.fields.level} : ${levelName(item.levelId)}`,
+        `${copy.common.type} : ${copy.resources.types[item.type]}`,
+        `${copy.common.date} : ${formatDate(item.updatedAt, language)}`,
         '',
         pick(item.description, language),
       ],
+      {
+        header: copy.common.demoFileHeader,
+        footer: [
+          copy.common.demoFileGenerated,
+          copy.common.demoFileUnofficial,
+        ],
+      },
     )
   }
 

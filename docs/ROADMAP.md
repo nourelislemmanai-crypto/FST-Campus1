@@ -1,4 +1,4 @@
-# FST Campus — Feuille de route des modules métier
+# FSTSBZ Campus — Feuille de route des modules métier
 
 Statut : **proposition soumise à validation**. Aucun module métier n’est
 implémenté à ce stade. Ce document sert à choisir l’ordre de construction et à

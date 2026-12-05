@@ -1,4 +1,4 @@
-# FST Campus — Architecture frontend (démo)
+# FSTSBZ Campus — Architecture frontend (démo)
 
 Dernière mise à jour : 5 décembre 2026. État : **Étape 6 — modules frontend
 démo**. Aucun module métier n’est branché sur Supabase ; tout fonctionne sur
@@ -46,7 +46,6 @@ web/src/
 │   ├── auth/                  # Login, Register, ForgotPassword, ResetPassword
 │   ├── account/AccountPage.tsx
 │   ├── dashboard/             # Student/Teacher/AdminDashboardPage
-│   │                          # RoleDashboardPage.tsx : DÉPRÉCIÉ (voir §5)
 │   └── modules/               # 1 page par module démo (+ ModulesHubPage)
 ├── features/
 │   ├── i18n/                  # traductions FR/AR, LanguageProvider
@@ -124,14 +123,18 @@ la collection locale.
   `TeacherLayout` et `AdminLayout` l’étendent avec leur navigation propre.
 - Chaque rôle a son tableau de bord dédié :
   `StudentDashboardPage`, `TeacherDashboardPage`, `AdminDashboardPage`
-  (Batch C). `pages/dashboard/RoleDashboardPage.tsx` est **déprécié** : il
-  n’est plus routé et ne doit plus être utilisé ; il sera supprimé lors d’un
-  nettoyage ultérieur.
+  (Batch C). L’ancienne page générique `pages/dashboard/RoleDashboardPage.tsx`
+  (dépréciée, non routée) a été supprimée lors du nettoyage de finalisation
+  du 5 décembre 2026, avec les tables de copie `moduleTranslations` /
+  `modulePhaseTranslations` qu’elle seule utilisait.
 
 ## 6. i18n FR/AR et RTL
 
 - Traductions centralisées dans `features/i18n/translations.ts` (et
-  `moduleTranslations.ts`, `authTranslations.ts`, traductions démo).
+  `authTranslations.ts`, traductions démo). `moduleTranslations.ts` ne
+  contient plus que les types partagés (`CampusModuleId`, `ModulePhase`) :
+  les titres et descriptions des modules vivent dans les traductions
+  démo, atteints via le `copyKey` de chaque module.
 - `LanguageProvider` : langue mémorisée dans `localStorage`, langue par
   défaut français.
 - À chaque changement : `document.documentElement.lang`, `dir` (`ltr`/`rtl`),

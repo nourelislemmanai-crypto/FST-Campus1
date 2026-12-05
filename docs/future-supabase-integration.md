@@ -1,4 +1,4 @@
-# FST Campus — Intégration Supabase future
+# FSTSBZ Campus — Intégration Supabase future
 
 Dernière mise à jour : 5 décembre 2026. **Document de planification
 uniquement** : aucune des opérations décrites ici n’a été appliquée. Les

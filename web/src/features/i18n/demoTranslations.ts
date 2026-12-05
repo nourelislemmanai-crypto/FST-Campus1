@@ -19,9 +19,7 @@ export interface DemoTranslation {
     demoActionNote: string
     search: string
     searchPlaceholder: string
-    filters: string
     all: string
-    resetFilters: string
     loading: string
     errorTitle: string
     errorText: string
@@ -37,19 +35,20 @@ export interface DemoTranslation {
     close: string
     confirm: string
     actions: string
-    details: string
     preview: string
     download: string
     date: string
     status: string
     type: string
     category: string
-    description: string
-    title: string
     name: string
     required: string
+    demoFileHeader: string
+    demoFileGenerated: string
+    demoFileUnofficial: string
+    invalidTimeRange: string
+    invalidGradeRange: string
     saved: string
-    deleted: string
     backToModules: string
     openModule: string
     none: string
@@ -61,7 +60,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     fields: {
       titleFr: string
       titleAr: string
@@ -132,12 +130,8 @@ export interface DemoTranslation {
       head: string
       studentCount: string
       roomType: string
-      year: string
-      specialty: string
       startYear: string
       label: string
-      chapter: string
-      order: string
     }
     roomTypes: Record<'lecture' | 'lab' | 'tutorial', string>
     emptyTitles: Record<
@@ -159,7 +153,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     fields: {
       fileName: string
       pages: string
@@ -187,7 +180,6 @@ export interface DemoTranslation {
     types: Record<'course' | 'td' | 'tp' | 'exam', string>
     add: string
     edit: string
-    formTitle: string
     fields: {
       day: string
       start: string
@@ -208,7 +200,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     types: Record<
       | 'course'
       | 'td'
@@ -256,7 +247,6 @@ export interface DemoTranslation {
     overallHint: string
     add: string
     edit: string
-    formTitle: string
     emptyTitle: string
     emptyText: string
     legendTitle: string
@@ -282,9 +272,6 @@ export interface DemoTranslation {
       adminHint: string
       studentHint: string
       publishedOnlyNote: string
-      submittedBy: string
-      reviewedBy: string
-      publishedAt: string
     }
   }
   exams: {
@@ -293,7 +280,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     sessions: Record<'normal' | 'rattrapage' | 'principal', string>
     types: Record<'ds' | 'exam' | 'controle' | 'tp', string>
     fields: {
@@ -318,7 +304,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     types: Record<'lost' | 'found', string>
     categories: Record<string, string>
     statuses: Record<'open' | 'resolved', string>
@@ -338,7 +323,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     types: Record<'internship' | 'job', string>
     domains: Record<string, string>
     fields: {
@@ -405,7 +389,6 @@ export interface DemoTranslation {
     }
     add: string
     edit: string
-    formTitle: string
     emptyTitle: string
     emptyText: string
     hint: string
@@ -431,7 +414,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     fields: {
       title: string
       subject: string
@@ -462,7 +444,7 @@ export interface DemoTranslation {
     emptyText: string
     overdue: string
     dueToday: string
-    dueSoon: string
+    dueInDays: string
     allDone: string
   }
   community: {
@@ -471,7 +453,6 @@ export interface DemoTranslation {
     searchPlaceholder: string
     add: string
     edit: string
-    formTitle: string
     fields: {
       title: string
       body: string
@@ -552,7 +533,6 @@ export interface DemoTranslation {
     drafts: string
     published: string
     myAverage: string
-    subjectsTaught: string
     quickLinks: string
     viewAll: string
     demoStudents: string
@@ -566,14 +546,6 @@ export interface DemoTranslation {
   courses: {
     title: string
     description: string
-    chaptersTitle: string
-    chaptersEmpty: string
-    chaptersHint: string
-    year: string
-    specialty: string
-    semester: string
-    subject: string
-    order: string
   }
 }
 
@@ -582,7 +554,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     nav: 'Modules',
     hub: {
       eyebrow: 'Démonstration frontend',
-      title: 'Explorez les modules de FST Campus',
+      title: 'Explorez les modules de FSTSBZ Campus',
       description:
         'Dix-sept modules interactifs construits avec des données locales de démonstration. Aucune connexion Supabase, aucune donnée officielle et aucune action réelle ne sont effectuées.',
       count: '{count} modules de démonstration',
@@ -602,9 +574,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Cette action modifie uniquement les données de démonstration dans votre navigateur.',
       search: 'Rechercher',
       searchPlaceholder: 'Rechercher…',
-      filters: 'Filtres',
       all: 'Tous',
-      resetFilters: 'Réinitialiser les filtres',
       loading: 'Chargement des données de démonstration…',
       errorTitle: 'Impossible de charger les données',
       errorText:
@@ -621,19 +591,24 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       close: 'Fermer',
       confirm: 'Confirmer',
       actions: 'Actions',
-      details: 'Détails',
       preview: 'Aperçu',
       download: 'Télécharger',
       date: 'Date',
       status: 'Statut',
       type: 'Type',
       category: 'Catégorie',
-      description: 'Description',
-      title: 'Titre',
       name: 'Nom',
       required: 'Ce champ est obligatoire.',
+      demoFileHeader: 'FSTSBZ Campus — document de démonstration',
+      demoFileGenerated:
+        'Ce fichier est généré localement pour la démonstration frontend.',
+      demoFileUnofficial:
+        'Il ne contient aucune information officielle de la FST Sidi Bouzid.',
+      invalidTimeRange:
+        'L’heure de fin doit être après l’heure de début.',
+      invalidGradeRange:
+        'Les notes doivent être comprises entre 0 et 20.',
       saved: 'Modification enregistrée localement.',
-      deleted: 'Élément supprimé localement.',
       backToModules: 'Retour aux modules',
       openModule: 'Ouvrir le module',
       none: 'Aucun',
@@ -646,7 +621,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher une annonce…',
       add: 'Nouvelle annonce',
       edit: 'Modifier l’annonce',
-      formTitle: 'Annonce de démonstration',
       fields: {
         titleFr: 'Titre en français',
         titleAr: 'Titre en arabe',
@@ -730,12 +704,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         head: 'Responsable',
         studentCount: 'Effectif',
         roomType: 'Type de salle',
-        year: 'Année universitaire',
-        specialty: 'Spécialité',
         startYear: 'Année de début',
         label: 'Libellé',
-        chapter: 'Chapitre',
-        order: 'Ordre',
       },
       roomTypes: {
         lecture: 'Cours magistral',
@@ -761,7 +731,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher un document…',
       add: 'Nouveau document',
       edit: 'Modifier le document',
-      formTitle: 'Document de démonstration',
       fields: {
         fileName: 'Nom du fichier',
         pages: 'Nombre de pages',
@@ -801,7 +770,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       add: 'Ajouter un créneau',
       edit: 'Modifier le créneau',
-      formTitle: 'Créneau de démonstration',
       fields: {
         day: 'Jour',
         start: 'Début',
@@ -824,7 +792,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher une ressource…',
       add: 'Nouvelle ressource',
       edit: 'Modifier la ressource',
-      formTitle: 'Ressource de démonstration',
       types: {
         course: 'Cours',
         td: 'TD',
@@ -875,7 +842,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       overallHint: 'Moyenne pondérée par les crédits, calculée localement.',
       add: 'Ajouter une note',
       edit: 'Modifier la note',
-      formTitle: 'Note de démonstration',
       emptyTitle: 'Aucune note',
       emptyText: 'Aucune note pour cet étudiant et ce semestre.',
       legendTitle: 'Règles de démonstration — exemple, non officielles',
@@ -914,9 +880,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'Vous ne voyez que vos propres résultats publiés. Les notes non publiées sont masquées.',
         publishedOnlyNote:
           'Seules les notes publiées sont visibles ici. Les brouillons, notes soumises et notes en révision sont masqués.',
-        submittedBy: 'Soumise par',
-        reviewedBy: 'Révisée par',
-        publishedAt: 'Publiée le',
       },
     },
     exams: {
@@ -926,7 +889,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher un examen…',
       add: 'Nouvel examen',
       edit: 'Modifier l’examen',
-      formTitle: 'Examen de démonstration',
       sessions: {
         normal: 'Session normale',
         rattrapage: 'Rattrapage',
@@ -963,7 +925,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher un objet…',
       add: 'Signaler un objet',
       edit: 'Modifier le signalement',
-      formTitle: 'Signalement de démonstration',
       types: {
         lost: 'Perdu',
         found: 'Trouvé',
@@ -997,7 +958,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher une offre…',
       add: 'Nouvelle offre',
       edit: 'Modifier l’offre',
-      formTitle: 'Offre de démonstration',
       types: {
         internship: 'Stage',
         job: 'Emploi',
@@ -1088,7 +1048,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       add: 'Ajouter un lieu',
       edit: 'Modifier le lieu',
-      formTitle: 'Lieu de démonstration',
       emptyTitle: 'Aucun lieu',
       emptyText: 'Aucun lieu ne correspond à la recherche.',
       hint: 'Cliquez sur un repère pour afficher ses détails. Le plan est fictif.',
@@ -1159,7 +1118,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher une tâche…',
       add: 'Nouvelle tâche',
       edit: 'Modifier la tâche',
-      formTitle: 'Tâche de démonstration',
       fields: {
         title: 'Titre',
         subject: 'Matière',
@@ -1203,7 +1161,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Ajoutez une tâche de démonstration ou modifiez les filtres.',
       overdue: 'En retard',
       dueToday: 'Pour aujourd’hui',
-      dueSoon: 'Bientôt',
+      dueInDays: 'Bientôt · {days} j',
       allDone: 'Toutes les tâches sont terminées.',
     },
     community: {
@@ -1213,7 +1171,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'Rechercher une publication…',
       add: 'Nouvelle publication',
       edit: 'Modifier la publication',
-      formTitle: 'Publication de démonstration',
       fields: {
         title: 'Titre',
         body: 'Contenu',
@@ -1315,7 +1272,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       drafts: 'Brouillons',
       published: 'Publiées',
       myAverage: 'Ma moyenne (démo, publiée)',
-      subjectsTaught: 'Matières de démonstration',
       quickLinks: 'Accès rapides',
       viewAll: 'Tout voir',
       demoStudents: 'Étudiants de démonstration',
@@ -1330,22 +1286,13 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       title: 'Cours',
       description:
         'Parcourez les ressources de cours par année, spécialité, semestre et matière, avec les chapitres de démonstration.',
-      chaptersTitle: 'Chapitres du cours',
-      chaptersEmpty: 'Aucun chapitre pour cette matière dans la démo.',
-      chaptersHint:
-        'Les chapitres sont des exemples fictifs pour organiser les ressources par matière.',
-      year: 'Année universitaire',
-      specialty: 'Spécialité',
-      semester: 'Semestre',
-      subject: 'Matière',
-      order: 'Ordre',
     },
   },
   ar: {
     nav: 'الوحدات',
     hub: {
       eyebrow: 'عرض الواجهة الأمامية',
-      title: 'استكشف وحدات FST Campus',
+      title: 'استكشف وحدات FSTSBZ Campus',
       description:
         'سبع عشرة وحدة تفاعلية مبنية ببيانات محلية تجريبية. لا اتصال بـ Supabase ولا بيانات رسمية ولا إجراءات حقيقية.',
       count: '{count} وحدة تجريبية',
@@ -1365,9 +1312,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'هذا الإجراء يعدّل بيانات العرض التجريبية في متصفحك فقط.',
       search: 'بحث',
       searchPlaceholder: 'ابحث…',
-      filters: 'التصفية',
       all: 'الكل',
-      resetFilters: 'إعادة تعيين التصفية',
       loading: 'جارٍ تحميل بيانات العرض…',
       errorTitle: 'تعذر تحميل البيانات',
       errorText:
@@ -1384,19 +1329,22 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       close: 'إغلاق',
       confirm: 'تأكيد',
       actions: 'إجراءات',
-      details: 'التفاصيل',
       preview: 'معاينة',
       download: 'تحميل',
       date: 'التاريخ',
       status: 'الحالة',
       type: 'النوع',
       category: 'الفئة',
-      description: 'الوصف',
-      title: 'العنوان',
       name: 'الاسم',
       required: 'هذا الحقل مطلوب.',
+      demoFileHeader: 'FSTSBZ Campus — وثيقة تجريبية',
+      demoFileGenerated:
+        'تم إنشاء هذا الملف محليًا للعرض التوضيحي للواجهة.',
+      demoFileUnofficial:
+        'لا يحتوي على أي معلومات رسمية من كلية العلوم والتقنيات بسيدي بوزيد.',
+      invalidTimeRange: 'يجب أن يكون وقت النهاية بعد وقت البداية.',
+      invalidGradeRange: 'يجب أن تكون الدرجات بين 0 و 20.',
       saved: 'تم حفظ التعديل محليًا.',
-      deleted: 'تم حذف العنصر محليًا.',
       backToModules: 'العودة إلى الوحدات',
       openModule: 'فتح الوحدة',
       none: 'لا شيء',
@@ -1409,7 +1357,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن إعلان…',
       add: 'إعلان جديد',
       edit: 'تعديل الإعلان',
-      formTitle: 'إعلان تجريبي',
       fields: {
         titleFr: 'العنوان بالفرنسية',
         titleAr: 'العنوان بالعربية',
@@ -1492,12 +1439,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         head: 'المسؤول',
         studentCount: 'عدد الطلبة',
         roomType: 'نوع القاعة',
-        year: 'السنة الجامعية',
-        specialty: 'التخصص',
         startYear: 'سنة البداية',
         label: 'التسمية',
-        chapter: 'الفصل',
-        order: 'الترتيب',
       },
       roomTypes: {
         lecture: 'درس نظري',
@@ -1523,7 +1466,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن وثيقة…',
       add: 'وثيقة جديدة',
       edit: 'تعديل الوثيقة',
-      formTitle: 'وثيقة تجريبية',
       fields: {
         fileName: 'اسم الملف',
         pages: 'عدد الصفحات',
@@ -1563,7 +1505,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       add: 'إضافة حصة',
       edit: 'تعديل الحصة',
-      formTitle: 'حصة تجريبية',
       fields: {
         day: 'اليوم',
         start: 'البداية',
@@ -1586,7 +1527,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن مورد…',
       add: 'مورد جديد',
       edit: 'تعديل المورد',
-      formTitle: 'مورد تجريبي',
       types: {
         course: 'درس',
         td: 'أعمال موجهة',
@@ -1634,7 +1574,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       overallHint: 'معدل مرجح بالأرصدة، يُحسب محليًا.',
       add: 'إضافة درجة',
       edit: 'تعديل الدرجة',
-      formTitle: 'درجة تجريبية',
       emptyTitle: 'لا توجد درجات',
       emptyText: 'لا توجد درجات لهذا الطالب وهذا السداسي.',
       legendTitle: 'قواعد تجريبية — مثال، غير رسمية',
@@ -1673,9 +1612,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'ترى فقط نتائجك المنشورة. الدرجات غير المنشورة مخفية.',
         publishedOnlyNote:
           'تُعرض هنا الدرجات المنشورة فقط. المسودات والدرجات المرسلة وقيد المراجعة مخفية.',
-        submittedBy: 'أرسلها',
-        reviewedBy: 'راجعها',
-        publishedAt: 'نُشرت في',
       },
     },
     exams: {
@@ -1685,7 +1621,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن امتحان…',
       add: 'امتحان جديد',
       edit: 'تعديل الامتحان',
-      formTitle: 'امتحان تجريبي',
       sessions: {
         normal: 'الدورة العادية',
         rattrapage: 'دورة التدارك',
@@ -1721,7 +1656,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن غرض…',
       add: 'الإبلاغ عن غرض',
       edit: 'تعديل الإبلاغ',
-      formTitle: 'إبلاغ تجريبي',
       types: {
         lost: 'مفقود',
         found: 'معثور عليه',
@@ -1755,7 +1689,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن عرض…',
       add: 'عرض جديد',
       edit: 'تعديل العرض',
-      formTitle: 'عرض تجريبي',
       types: {
         internship: 'تدريب',
         job: 'وظيفة',
@@ -1846,7 +1779,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       add: 'إضافة مكان',
       edit: 'تعديل المكان',
-      formTitle: 'مكان تجريبي',
       emptyTitle: 'لا توجد أماكن',
       emptyText: 'لا يوجد مكان يطابق البحث.',
       hint: 'انقر على علامة لعرض تفاصيلها. المخطط افتراضي.',
@@ -1918,7 +1850,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن مهمة…',
       add: 'مهمة جديدة',
       edit: 'تعديل المهمة',
-      formTitle: 'مهمة تجريبية',
       fields: {
         title: 'العنوان',
         subject: 'المادة',
@@ -1961,7 +1892,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyText: 'أضف مهمة تجريبية أو عدّل عوامل التصفية.',
       overdue: 'متأخرة',
       dueToday: 'لليوم',
-      dueSoon: 'قريبًا',
+      dueInDays: 'قريبًا · {days} يوم',
       allDone: 'كل المهام منجزة.',
     },
     community: {
@@ -1971,7 +1902,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       searchPlaceholder: 'ابحث عن منشور…',
       add: 'منشور جديد',
       edit: 'تعديل المنشور',
-      formTitle: 'منشور تجريبي',
       fields: {
         title: 'العنوان',
         body: 'المحتوى',
@@ -2070,7 +2000,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       drafts: 'مسودات',
       published: 'منشورة',
       myAverage: 'معدلي (تجريبي، منشور)',
-      subjectsTaught: 'مواد تجريبية',
       quickLinks: 'روابط سريعة',
       viewAll: 'عرض الكل',
       demoStudents: 'طلبة تجريبيون',
@@ -2085,14 +2014,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       title: 'الدروس',
       description:
         'تصفح موارد الدروس حسب السنة والتخصص والسداسي والمادة، مع فصول تجريبية.',
-      chaptersTitle: 'فصول الدرس',
-      chaptersEmpty: 'لا توجد فصول لهذه المادة في العرض.',
-      chaptersHint: 'الفصول أمثلة افتراضية لتنظيم الموارد حسب المادة.',
-      year: 'السنة الجامعية',
-      specialty: 'التخصص',
-      semester: 'السداسي',
-      subject: 'المادة',
-      order: 'الترتيب',
     },
   },
 }

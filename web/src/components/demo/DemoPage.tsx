@@ -41,7 +41,7 @@ export function DemoPage({
           <div className="flex flex-wrap items-center gap-2.5">
             <Badge tone="teal">{copy.common.demoBadge}</Badge>
             <span className="text-xs font-bold uppercase tracking-[0.16em] text-campus-navy/40 rtl:tracking-normal">
-              FST Campus
+              FSTSBZ Campus
             </span>
           </div>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-campus-navy text-balance rtl:tracking-normal sm:text-4xl">

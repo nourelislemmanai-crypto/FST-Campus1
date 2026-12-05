@@ -33,6 +33,26 @@ const emptyDraft: PostDraft = {
 
 const DEMO_AUTHOR = 'Étudiant démo'
 
+/**
+ * Liked post ids survive a refresh (the like count already did: it is
+ * stored on the post). Without this the toggle forgot its state on
+ * reload and the same post could be liked twice.
+ */
+const LIKED_POSTS_KEY = 'fst-campus-demo-liked-posts-v1'
+
+function loadLikedPostIds(): ReadonlySet<string> {
+  try {
+    const raw = localStorage.getItem(LIKED_POSTS_KEY)
+    if (!raw) return new Set()
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((entry): entry is string => typeof entry === 'string'))
+      : new Set()
+  } catch {
+    return new Set()
+  }
+}
+
 export default function CommunityPage() {
   const { language, copy } = useDemoCopy()
   const posts = useDemoCollection('communityPosts')
@@ -42,7 +62,7 @@ export default function CommunityPage() {
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(new Set())
+  const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(loadLikedPostIds)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<CommunityPost | null>(null)
   const [draft, setDraft] = useState<PostDraft>(emptyDraft)
@@ -132,12 +152,16 @@ export default function CommunityPage() {
 
   const toggleLike = (item: CommunityPost) => {
     const liked = likedIds.has(item.id)
-    setLikedIds((current) => {
-      const next = new Set(current)
-      if (liked) next.delete(item.id)
-      else next.add(item.id)
-      return next
-    })
+    const next = new Set(likedIds)
+    if (liked) next.delete(item.id)
+    else next.add(item.id)
+    setLikedIds(next)
+    try {
+      localStorage.setItem(LIKED_POSTS_KEY, JSON.stringify([...next]))
+    } catch {
+      // Storage unavailable: the like count below still persists in the
+      // demo store, only the toggle memory is lost for this session.
+    }
     void posts.update(item.id, {
       likes: Math.max(0, item.likes + (liked ? -1 : 1)),
     })

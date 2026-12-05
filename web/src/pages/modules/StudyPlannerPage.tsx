@@ -231,7 +231,7 @@ export default function StudyPlannerPage() {
     const days = daysUntil(item.dueDate)
     if (days < 0) return copy.planner.overdue
     if (days === 0) return copy.planner.dueToday
-    return `${copy.planner.dueSoon} · ${days}j`
+    return copy.planner.dueInDays.replace('{days}', String(days))
   }
 
   return (

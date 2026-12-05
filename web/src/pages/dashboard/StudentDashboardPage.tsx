@@ -10,8 +10,6 @@ import { weightedAverage } from '../../features/demo/gradingRules'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
 
-const DAY_NAMES_FR = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
-
 export default function StudentDashboardPage() {
   const { t, language } = useLanguage()
   const { copy } = useDemoCopy()
@@ -114,6 +112,7 @@ export default function StudentDashboardPage() {
               to="/modules/timetable"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.dashboards.noUpcoming}
+              isEmpty={upcoming.length === 0}
             >
               <ul className="space-y-3">
                 {upcoming.map((entry) => (
@@ -125,7 +124,8 @@ export default function StudentDashboardPage() {
                       {subjectName(entry.subjectId)}
                     </span>
                     <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
-                      {DAY_NAMES_FR[entry.day]} {entry.start}–{entry.end}
+                      {copy.timetable.days[entry.day] ?? ''} {entry.start}–
+                      {entry.end}
                     </span>
                   </li>
                 ))}
@@ -137,6 +137,7 @@ export default function StudentDashboardPage() {
               to="/modules/planner"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.dashboards.noTasks}
+              isEmpty={dueTasks.length === 0}
             >
               <ul className="space-y-3">
                 {dueTasks.map((task) => (
@@ -158,6 +159,7 @@ export default function StudentDashboardPage() {
               to="/annonces"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.dashboards.noAnnouncements}
+              isEmpty={recentAnnouncements.length === 0}
             >
               <ul className="space-y-3">
                 {recentAnnouncements.map((item) => (

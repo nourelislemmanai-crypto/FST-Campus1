@@ -1,4 +1,4 @@
-# FST Campus — Tests et vérifications
+# FSTSBZ Campus — Tests et vérifications
 
 Dernière mise à jour : 5 décembre 2026 (lots A/B/C de la démo frontend,
 branche `feat/frontend-demo-12-modules`).

@@ -1,4 +1,4 @@
-# Suivi du développement — FST Campus
+# Suivi du développement — FSTSBZ Campus
 
 Dernière mise à jour : 5 décembre 2026
 

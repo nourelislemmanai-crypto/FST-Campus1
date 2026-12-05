@@ -50,7 +50,7 @@ export interface CampusModuleDefinition {
 }
 
 /**
- * Frontend-only registry for the future FST Campus modules.
+ * Frontend-only registry for the future FSTSBZ Campus modules.
  *
  * A module listed here is a planning entry, not an implemented feature,
  * unless its status is 'frontend-only'. When a module is approved, its
@@ -216,9 +216,3 @@ export const campusModules: CampusModuleDefinition[] = [
     path: '/modules/favoris',
   },
 ]
-
-export function modulesForRole(role: UserRole): CampusModuleDefinition[] {
-  return campusModules
-    .filter((module) => module.roles.includes(role))
-    .sort((left, right) => left.phase - right.phase)
-}

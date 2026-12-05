@@ -208,13 +208,13 @@ export default function ResultsPage() {
       !draft.studentId ||
       !draft.subjectId ||
       Number.isNaN(cc) ||
-      Number.isNaN(exam) ||
-      cc < 0 ||
-      cc > 20 ||
-      exam < 0 ||
-      exam > 20
+      Number.isNaN(exam)
     ) {
       setFormError(copy.common.required)
+      return
+    }
+    if (cc < 0 || cc > 20 || exam < 0 || exam > 20) {
+      setFormError(copy.common.invalidGradeRange)
       return
     }
 

@@ -1,4 +1,4 @@
-# FST Campus — application web
+# FSTSBZ Campus — application web
 
 Application web React + Vite + TypeScript + Tailwind CSS + React Router.
 

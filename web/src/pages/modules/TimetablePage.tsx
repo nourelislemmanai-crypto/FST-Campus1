@@ -148,7 +148,7 @@ export default function TimetablePage() {
       return
     }
     if (draft.end <= draft.start) {
-      setFormError(copy.common.required)
+      setFormError(copy.common.invalidTimeRange)
       return
     }
 

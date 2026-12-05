@@ -140,14 +140,25 @@ export default function DocumentsPage() {
   }
 
   const download = (item: DocumentItem) => {
-    downloadDemoFile(item.fileName, pick(item.title, language), [
-      `Catégorie : ${copy.documents.categories[item.category]}`,
-      `Public : ${copy.announcements.audiences[item.audience]}`,
-      `Pages : ${item.pages}`,
-      `Mise à jour : ${formatDate(item.updatedAt, language)}`,
-      '',
-      pick(item.description, language),
-    ])
+    downloadDemoFile(
+      item.fileName,
+      pick(item.title, language),
+      [
+        `${copy.common.category} : ${copy.documents.categories[item.category]}`,
+        `${copy.announcements.fields.audience} : ${copy.announcements.audiences[item.audience]}`,
+        `${copy.documents.fields.pages} : ${item.pages}`,
+        `${copy.common.date} : ${formatDate(item.updatedAt, language)}`,
+        '',
+        pick(item.description, language),
+      ],
+      {
+        header: copy.common.demoFileHeader,
+        footer: [
+          copy.common.demoFileGenerated,
+          copy.common.demoFileUnofficial,
+        ],
+      },
+    )
   }
 
   return (

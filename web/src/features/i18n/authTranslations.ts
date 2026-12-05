@@ -39,11 +39,9 @@ export interface AuthTranslation {
   register: string
   registering: string
   logout: string
-  loggingOut: string
   forgotPassword: string
   sendResetLink: string
   sendingResetLink: string
-  resetPassword: string
   updatePassword: string
   updatingPassword: string
   backToLogin: string
@@ -85,22 +83,10 @@ export interface AuthTranslation {
   emailVerificationNotice: string
   permissionsTitle: string
   permissionsEmpty: string
-  plannedModulesTitle: string
-  plannedModulesDescription: string
-  plannedBadge: string
-  frontendOnlyBadge: string
-  announcementsCardTitle: string
-  announcementsCardText: string
-  announcementsCardLink: string
-  inactiveModulesNote: string
   dashboard: {
     studentTitle: string
-    studentDescription: string
     teacherTitle: string
-    teacherDescription: string
     adminTitle: string
-    adminDescription: string
-    noticeTitle: string
     noticeText: string
   }
   forbiddenTitle: string
@@ -141,9 +127,9 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     homeText:
       'Créez votre compte étudiant ou enseignant. L’accès administrateur reste attribué uniquement par l’administration, avec des permissions contrôlées directement dans la base de données.',
     loginTitle: 'Connexion',
-    loginSubtitle: 'Accédez à votre espace personnel FST Campus.',
+    loginSubtitle: 'Accédez à votre espace personnel FSTSBZ Campus.',
     registerTitle: 'Créer un compte',
-    registerSubtitle: 'Rejoignez FST Campus comme étudiant ou enseignant.',
+    registerSubtitle: 'Rejoignez FSTSBZ Campus comme étudiant ou enseignant.',
     forgotTitle: 'Mot de passe oublié',
     forgotSubtitle:
       'Recevez un lien sécurisé pour réinitialiser votre mot de passe.',
@@ -178,11 +164,9 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     register: 'Créer un compte',
     registering: 'Création…',
     logout: 'Se déconnecter',
-    loggingOut: 'Déconnexion…',
     forgotPassword: 'Mot de passe oublié ?',
     sendResetLink: 'Envoyer le lien',
     sendingResetLink: 'Envoi…',
-    resetPassword: 'Réinitialiser',
     updatePassword: 'Mettre à jour le mot de passe',
     updatingPassword: 'Mise à jour…',
     backToLogin: 'Retour à la connexion',
@@ -234,28 +218,10 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     permissionsTitle: 'Permissions administratives',
     permissionsEmpty:
       'Aucune permission spécifique n’est encore attribuée à ce compte.',
-    plannedModulesTitle: 'Modules prévus pour cet espace',
-    plannedModulesDescription:
-      'Ces modules sont planifiés mais ne sont pas encore actifs. Aucune donnée métier n’est affichée à ce stade.',
-    plannedBadge: 'Planifié',
-    frontendOnlyBadge: 'Démo frontend',
-    announcementsCardTitle: 'Annonces',
-    announcementsCardText:
-      'Consultez les annonces de démonstration publiées pour votre espace.',
-    announcementsCardLink: 'Voir les annonces',
-    inactiveModulesNote:
-      'Les modules ci-dessous nécessitent la base de données et les migrations Supabase. Ils restent volontairement inactifs.',
     dashboard: {
       studentTitle: 'Espace étudiant',
-      studentDescription:
-        'Votre compte étudiant est prêt. Les ressources, notes et services seront ajoutés à l’étape suivante.',
       teacherTitle: 'Espace enseignant',
-      teacherDescription:
-        'Votre compte enseignant est prêt. Les cours, groupes et supports seront ajoutés à l’étape suivante.',
       adminTitle: 'Espace administration',
-      adminDescription:
-        'Votre compte administrateur est prêt. La gestion des utilisateurs et de la structure académique sera ajoutée à l’étape suivante.',
-      noticeTitle: 'Socle Stage 5',
       noticeText:
         'Cette version couvre uniquement l’authentification, les rôles et la sécurité des données. Aucun module académique n’est encore actif.',
     },
@@ -311,9 +277,9 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     homeText:
       'أنشئ حسابك كطالب أو أستاذ. يبقى دور المسؤول محصورًا في تعيين الإدارة، بصلاحيات تُفرض مباشرة داخل قاعدة البيانات.',
     loginTitle: 'تسجيل الدخول',
-    loginSubtitle: 'ادخل إلى مساحتك الشخصية في FST Campus.',
+    loginSubtitle: 'ادخل إلى مساحتك الشخصية في FSTSBZ Campus.',
     registerTitle: 'إنشاء حساب',
-    registerSubtitle: 'انضم إلى FST Campus كطالب أو أستاذ.',
+    registerSubtitle: 'انضم إلى FSTSBZ Campus كطالب أو أستاذ.',
     forgotTitle: 'نسيت كلمة المرور',
     forgotSubtitle: 'استلم رابطًا آمنًا لإعادة تعيين كلمة المرور.',
     resetTitle: 'كلمة مرور جديدة',
@@ -346,11 +312,9 @@ export const authTranslations: Record<Language, AuthTranslation> = {
     register: 'إنشاء حساب',
     registering: 'جارٍ الإنشاء…',
     logout: 'تسجيل الخروج',
-    loggingOut: 'جارٍ الخروج…',
     forgotPassword: 'نسيت كلمة المرور؟',
     sendResetLink: 'إرسال الرابط',
     sendingResetLink: 'جارٍ الإرسال…',
-    resetPassword: 'إعادة التعيين',
     updatePassword: 'تحديث كلمة المرور',
     updatingPassword: 'جارٍ التحديث…',
     backToLogin: 'العودة إلى تسجيل الدخول',
@@ -399,28 +363,10 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       'أكد بريدك الإلكتروني عبر الرابط الذي استلمته لتفعيل جميع وظائف الحساب.',
     permissionsTitle: 'الصلاحيات الإدارية',
     permissionsEmpty: 'لم تُمنح أي صلاحية محددة لهذا الحساب بعد.',
-    plannedModulesTitle: 'وحدات مخططة لهذه المساحة',
-    plannedModulesDescription:
-      'هذه الوحدات مخططة لكنها غير نشطة بعد. لا تُعرض أي بيانات أكاديمية في هذه المرحلة.',
-    plannedBadge: 'مخطط',
-    frontendOnlyBadge: 'عرض واجهة',
-    announcementsCardTitle: 'الإعلانات',
-    announcementsCardText:
-      'اطّلع على إعلانات العرض التجريبي المنشورة لمساحتك.',
-    announcementsCardLink: 'عرض الإعلانات',
-    inactiveModulesNote:
-      'تتطلب الوحدات أدناه قاعدة البيانات وترحيلات Supabase. وهي معطلة عمدًا في الوقت الحالي.',
     dashboard: {
       studentTitle: 'مساحة الطالب',
-      studentDescription:
-        'حسابك الطلابي جاهز. ستُضاف الموارد والنتائج والخدمات في المرحلة التالية.',
       teacherTitle: 'مساحة الأستاذ',
-      teacherDescription:
-        'حسابك التعليمي جاهز. ستُضاف الدروس والمجموعات والوسائل في المرحلة التالية.',
       adminTitle: 'مساحة الإدارة',
-      adminDescription:
-        'حسابك الإداري جاهز. ستُضاف إدارة المستخدمين والهيكل الأكاديمي في المرحلة التالية.',
-      noticeTitle: 'أساس المرحلة 5',
       noticeText:
         'تغطي هذه النسخة المصادقة والأدوار وأمان البيانات فقط. لا توجد أي وحدة أكاديمية نشطة بعد.',
     },

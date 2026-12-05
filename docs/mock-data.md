@@ -1,4 +1,4 @@
-# FST Campus — Données de démonstration
+# FSTSBZ Campus — Données de démonstration
 
 Dernière mise à jour : 5 décembre 2026. Toutes les données décrites ici sont
 **fictives** : elles servent uniquement à tester l’interface. Aucune ne

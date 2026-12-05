@@ -1,4 +1,4 @@
-# FST Campus
+# FSTSBZ Campus
 
 Plateforme numérique de la communauté universitaire de la **FST Sidi Bouzid** :
 site web, application Android native et backend Supabase partagé.

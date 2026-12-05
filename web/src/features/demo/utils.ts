@@ -33,21 +33,31 @@ export function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/**
+ * Localised header/footer lines for a downloaded demo file. The caller
+ * passes them from the demo copy (`copy.common.demoFile*`) so the file
+ * follows the current language instead of hard-coding French.
+ */
+export interface DemoFileNotice {
+  header: string
+  footer: string[]
+}
+
 export function downloadDemoFile(
   fileName: string,
   title: string,
   lines: string[],
+  notice: DemoFileNotice,
 ): void {
   const content = [
-    'FST Campus — document de démonstration',
-    '=====================================',
+    notice.header,
+    '='.repeat(notice.header.length),
     '',
     title,
     '',
     ...lines,
     '',
-    'Ce fichier est généré localement pour la démonstration frontend.',
-    'Il ne contient aucune information officielle de la FST Sidi Bouzid.',
+    ...notice.footer,
   ].join('\n')
 
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })

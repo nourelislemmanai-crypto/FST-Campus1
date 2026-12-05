@@ -83,6 +83,7 @@ export default function TeacherDashboardPage() {
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.results.workflow.reviewQueueEmpty}
+              isEmpty={pending.length === 0}
             >
               <ul className="space-y-3">
                 {pending.slice(0, 4).map((item) => (
@@ -105,6 +106,8 @@ export default function TeacherDashboardPage() {
               title={copy.dashboards.mySubjects}
               to="/modules/structure"
               linkLabel={copy.dashboards.viewAll}
+              empty={copy.common.emptyText}
+              isEmpty={subjects.items.length === 0}
             >
               <ul className="space-y-3">
                 {subjects.items.slice(0, 5).map((item) => (
@@ -128,6 +131,7 @@ export default function TeacherDashboardPage() {
               to="/espace/enseignant/annonces"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.dashboards.noAnnouncements}
+              isEmpty={recentAnnouncements.length === 0}
             >
               <ul className="space-y-3">
                 {recentAnnouncements.map((item) => (

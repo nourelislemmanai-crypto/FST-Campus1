@@ -90,6 +90,7 @@ export default function AdminDashboardPage() {
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.results.workflow.reviewQueueEmpty}
+              isEmpty={pending.length === 0}
             >
               <ul className="space-y-3">
                 {pending.slice(0, 4).map((item) => (
@@ -113,6 +114,7 @@ export default function AdminDashboardPage() {
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.dashboards.noAudit}
+              isEmpty={recentAudit.length === 0}
             >
               <ul className="space-y-3">
                 {recentAudit.map((entry) => {
@@ -142,6 +144,7 @@ export default function AdminDashboardPage() {
               to="/espace/administration/annonces"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.dashboards.noAnnouncements}
+              isEmpty={recentAnnouncements.length === 0}
             >
               <ul className="space-y-3">
                 {recentAnnouncements.map((item) => (

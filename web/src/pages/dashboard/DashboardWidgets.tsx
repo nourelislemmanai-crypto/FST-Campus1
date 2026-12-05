@@ -17,7 +17,7 @@ export function DashboardHeader({
       <div className="flex flex-wrap items-center gap-2.5">
         <Badge tone="teal">{copy.common.demoBadge}</Badge>
         <span className="text-xs font-bold uppercase tracking-[0.16em] text-campus-navy/40 rtl:tracking-normal">
-          FST Campus
+          FSTSBZ Campus
         </span>
       </div>
       <h1 className="mt-3 text-3xl font-bold tracking-tight text-campus-navy rtl:tracking-normal sm:text-4xl">
@@ -68,12 +68,19 @@ export function WidgetCard({
   linkLabel,
   children,
   empty,
+  isEmpty,
 }: {
   title: string
   to?: string
   linkLabel?: string
   children?: ReactNode
   empty?: string
+  /**
+   * Whether the widget has nothing to show. Pass it explicitly: the
+   * children list is always a (possibly empty) element, so its mere
+   * presence cannot tell an empty list from a filled one.
+   */
+  isEmpty?: boolean
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -89,8 +96,10 @@ export function WidgetCard({
         ) : null}
       </div>
       <div className="mt-4 flex-1">
-        {children ?? (
+        {isEmpty && empty ? (
           <p className="text-sm text-campus-navy/55">{empty}</p>
+        ) : (
+          children
         )}
       </div>
     </Card>

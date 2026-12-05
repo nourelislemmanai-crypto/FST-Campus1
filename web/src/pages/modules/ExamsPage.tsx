@@ -25,6 +25,8 @@ interface ExamDraft {
   titleFr: string
   titleAr: string
   subjectId: string
+  chapterId: string
+  semester: string
   levelId: string
   year: string
   session: ExamSession
@@ -39,6 +41,8 @@ const emptyDraft: ExamDraft = {
   titleFr: '',
   titleAr: '',
   subjectId: '',
+  chapterId: '',
+  semester: '',
   levelId: '',
   year: String(new Date().getFullYear()),
   session: 'normal',
@@ -53,12 +57,15 @@ export default function ExamsPage() {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('exams')
   const subjects = useDemoCollection('subjects')
+  const chapters = useDemoCollection('chapters')
   const levels = useDemoCollection('levels')
   const specialties = useDemoCollection('specialties')
   const favourites = useFavourites()
 
   const [search, setSearch] = useState('')
   const [subjectId, setSubjectId] = useState('all')
+  const [chapterId, setChapterId] = useState('all')
+  const [semesterFilter, setSemesterFilter] = useState('all')
   const [levelId, setLevelId] = useState('all')
   const [session, setSession] = useState('all')
   const [examType, setExamType] = useState('all')
@@ -86,6 +93,19 @@ export default function ExamsPage() {
     const item = specialties.items.find((entry) => entry.id === id)
     return item ? pick(item.name, language) : null
   }
+  const chapterTitle = (id?: string) => {
+    if (!id) return null
+    const item = chapters.items.find((entry) => entry.id === id)
+    return item ? pick(item.title, language) : null
+  }
+  /** Explicit semester when set, otherwise the subject's semester. */
+  const examSemester = (item: ExamPaper) =>
+    item.semester ??
+    subjects.items.find((entry) => entry.id === item.subjectId)?.semester ??
+    null
+  const chapterOptions = chapters.items.filter(
+    (item) => subjectId === 'all' || item.subjectId === subjectId,
+  )
   const availableYears = [...new Set(collection.items.map((item) => item.year))].sort(
     (a, b) => b - a,
   )
@@ -94,6 +114,9 @@ export default function ExamsPage() {
   const filtered = collection.items
     .filter((item) => {
       if (subjectId !== 'all' && item.subjectId !== subjectId) return false
+      if (chapterId !== 'all' && item.chapterId !== chapterId) return false
+      if (semesterFilter !== 'all' && examSemester(item) !== Number(semesterFilter))
+        return false
       if (levelId !== 'all' && item.levelId !== levelId) return false
       if (session !== 'all' && item.session !== session) return false
       if (examType !== 'all' && item.type !== examType) return false
@@ -121,6 +144,8 @@ export default function ExamsPage() {
     setDraft({
       ...emptyDraft,
       subjectId: subjects.items[0]?.id ?? '',
+      chapterId: '',
+      semester: '',
       levelId: levels.items[0]?.id ?? '',
       specialtyId: specialties.items[0]?.id ?? '',
     })
@@ -134,6 +159,8 @@ export default function ExamsPage() {
       titleFr: item.title.fr,
       titleAr: item.title.ar,
       subjectId: item.subjectId,
+      chapterId: item.chapterId ?? '',
+      semester: item.semester ? String(item.semester) : '',
       levelId: item.levelId,
       year: String(item.year),
       session: item.session,
@@ -161,6 +188,8 @@ export default function ExamsPage() {
     const payload = {
       title: { fr: draft.titleFr.trim(), ar: draft.titleAr.trim() },
       subjectId: draft.subjectId,
+      chapterId: draft.chapterId || undefined,
+      semester: draft.semester ? Number(draft.semester) : undefined,
       levelId: draft.levelId,
       year: Number(draft.year) || new Date().getFullYear(),
       session: draft.session,
@@ -192,6 +221,12 @@ export default function ExamsPage() {
         `${copy.exams.fields.session} : ${copy.exams.sessions[item.session]}`,
         `${copy.exams.fields.type} : ${copy.exams.types[item.type]}`,
         `${copy.exams.fields.pages} : ${item.pages}`,
+        ...(chapterTitle(item.chapterId)
+          ? [`${copy.exams.fields.chapter} : ${chapterTitle(item.chapterId)}`]
+          : []),
+        ...(examSemester(item)
+          ? [`${copy.exams.fields.semester} : S${examSemester(item)}`]
+          : []),
         ...(item.hasCorrection ? [copy.exams.correctionNote] : []),
         '',
         copy.exams.downloadNote,
@@ -209,18 +244,21 @@ export default function ExamsPage() {
   const loading =
     collection.loading ||
     subjects.loading ||
+    chapters.loading ||
     levels.loading ||
     specialties.loading ||
     favourites.loading
   const error =
     collection.error ||
     subjects.error ||
+    chapters.error ||
     levels.error ||
     specialties.error ||
     favourites.error
   const reload = () => {
     collection.reload()
     subjects.reload()
+    chapters.reload()
     levels.reload()
     specialties.reload()
     favourites.reload()
@@ -247,6 +285,30 @@ export default function ExamsPage() {
             ...subjects.items.map((item) => ({
               value: item.id,
               label: pick(item.name, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.exams.fields.chapter}
+          value={chapterId}
+          onChange={setChapterId}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.chapter} — ${copy.common.all}` },
+            ...chapterOptions.map((item) => ({
+              value: item.id,
+              label: pick(item.title, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.exams.fields.semester}
+          value={semesterFilter}
+          onChange={setSemesterFilter}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.semester} — ${copy.common.all}` },
+            ...[1, 2, 3, 4, 5, 6].map((value) => ({
+              value: String(value),
+              label: `S${value}`,
             })),
           ]}
         />
@@ -364,6 +426,16 @@ export default function ExamsPage() {
                   <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
                     {copy.exams.types[item.type]} · {item.pages} p.
                   </span>
+                  {chapterTitle(item.chapterId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
+                      {chapterTitle(item.chapterId)}
+                    </span>
+                  ) : null}
+                  {examSemester(item) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
+                      {copy.exams.fields.semester} S{examSemester(item)}
+                    </span>
+                  ) : null}
                   {specialtyName(item.specialtyId) ? (
                     <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
                       {specialtyName(item.specialtyId)}
@@ -493,6 +565,47 @@ export default function ExamsPage() {
                 value: item.id,
                 label: `${item.code} — ${pick(item.name, language)}`,
               }))}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.exams.fields.chapter}
+              value={draft.chapterId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  chapterId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...chapters.items
+                  .filter(
+                    (item) =>
+                      !draft.subjectId || item.subjectId === draft.subjectId,
+                  )
+                  .map((item) => ({
+                    value: item.id,
+                    label: pick(item.title, language),
+                  })),
+              ]}
+            />
+            <SelectField
+              label={copy.exams.fields.semester}
+              value={draft.semester}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  semester: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...[1, 2, 3, 4, 5, 6].map((value) => ({
+                  value: String(value),
+                  label: `S${value}`,
+                })),
+              ]}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

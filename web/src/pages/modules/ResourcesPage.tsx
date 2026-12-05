@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -20,6 +21,7 @@ import {
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { subjectCompletion } from '../../features/demo/progressUtils'
 import type {
   Chapter,
   ResourceItem,
@@ -34,6 +36,7 @@ interface ResourceDraft {
   descriptionAr: string
   type: ResourceType
   subjectId: string
+  chapterId: string
   levelId: string
   fileType: ResourceItem['fileType']
   size: string
@@ -50,6 +53,7 @@ const emptyDraft: ResourceDraft = {
   descriptionAr: '',
   type: 'course',
   subjectId: '',
+  chapterId: '',
   levelId: '',
   fileType: 'PDF',
   size: '1 Mo',
@@ -77,12 +81,16 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
   const years = useDemoCollection('academicYears')
   const specialties = useDemoCollection('specialties')
   const chapters = useDemoCollection('chapters')
+  const tasks = useDemoCollection('studyTasks')
+  const decks = useDemoCollection('flashcardDecks')
+  const cards = useDemoCollection('flashcards')
   const favourites = useFavourites()
 
   const [search, setSearch] = useState('')
   const [type, setType] = useState('all')
   const [levelId, setLevelId] = useState('all')
   const [subjectId, setSubjectId] = useState('all')
+  const [chapterId, setChapterId] = useState('all')
   const [yearId, setYearId] = useState('all')
   const [specialtyId, setSpecialtyId] = useState('all')
   const [semester, setSemester] = useState('all')
@@ -115,6 +123,14 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
   }
   const subjectSemester = (id: string) =>
     subjects.items.find((entry) => entry.id === id)?.semester ?? null
+  const chapterTitle = (id?: string) => {
+    if (!id) return null
+    const item = chapters.items.find((entry) => entry.id === id)
+    return item ? pick(item.title, language) : null
+  }
+  const chapterOptions = chapters.items.filter(
+    (item) => subjectId === 'all' || item.subjectId === subjectId,
+  )
 
   const query = search.trim().toLowerCase()
   const filtered = collection.items
@@ -122,6 +138,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       if (type !== 'all' && item.type !== type) return false
       if (levelId !== 'all' && item.levelId !== levelId) return false
       if (subjectId !== 'all' && item.subjectId !== subjectId) return false
+      if (chapterId !== 'all' && item.chapterId !== chapterId) return false
       if (yearId !== 'all' && item.yearId !== yearId) return false
       if (specialtyId !== 'all' && item.specialtyId !== specialtyId) return false
       if (semester !== 'all' && subjectSemester(item.subjectId) !== Number(semester))
@@ -152,6 +169,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     setDraft({
       ...emptyDraft,
       subjectId: subjects.items[0]?.id ?? '',
+      chapterId: '',
       levelId: levels.items[0]?.id ?? '',
       yearId: years.items[0]?.id ?? '',
       specialtyId: specialties.items[0]?.id ?? '',
@@ -169,6 +187,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       descriptionAr: item.description.ar,
       type: item.type,
       subjectId: item.subjectId,
+      chapterId: item.chapterId ?? '',
       levelId: item.levelId,
       fileType: item.fileType,
       size: item.size,
@@ -203,6 +222,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       },
       type: draft.type,
       subjectId: draft.subjectId,
+      chapterId: draft.chapterId || undefined,
       levelId: draft.levelId,
       yearId: draft.yearId || undefined,
       specialtyId: draft.specialtyId || undefined,
@@ -249,6 +269,9 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     years.loading ||
     specialties.loading ||
     chapters.loading ||
+    tasks.loading ||
+    decks.loading ||
+    cards.loading ||
     favourites.loading
   const error =
     collection.error ||
@@ -257,6 +280,9 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     years.error ||
     specialties.error ||
     chapters.error ||
+    tasks.error ||
+    decks.error ||
+    cards.error ||
     favourites.error
   const reload = () => {
     collection.reload()
@@ -265,6 +291,9 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     years.reload()
     specialties.reload()
     chapters.reload()
+    tasks.reload()
+    decks.reload()
+    cards.reload()
     favourites.reload()
   }
 
@@ -276,6 +305,88 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       }
       actions={<Button onClick={openCreate}>{copy.resources.add}</Button>}
     >
+      {coursesView ? (
+        <section aria-labelledby="subjects-heading" className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="subjects-heading"
+              className="text-lg font-bold text-campus-navy"
+            >
+              {copy.courses.workspaceTitle}
+            </h2>
+            <Link
+              to="/matieres"
+              className="text-sm font-bold text-campus-blue hover:text-campus-navy"
+            >
+              {copy.courses.overviewTitle} →
+            </Link>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {subjects.items.map((subject) => {
+              const count = collection.items.filter(
+                (item) => item.subjectId === subject.id,
+              ).length
+              const completion = subjectCompletion(
+                subject.id,
+                tasks.items,
+                decks.items,
+                cards.items,
+              )
+              return (
+                <Link
+                  key={subject.id}
+                  to={`/cours/${subject.id}`}
+                  className="group rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-blue"
+                >
+                  <Card className="flex h-full flex-col p-4 transition-all group-hover:-translate-y-0.5 group-hover:border-campus-blue/30">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-bold text-campus-navy">
+                        {pick(subject.name, language)}
+                      </span>
+                      <Badge tone="blue">{subject.code}</Badge>
+                    </div>
+                    <p className="mt-2 text-xs font-semibold text-campus-navy/55">
+                      {copy.resources.fields.semester} S{subject.semester} ·{' '}
+                      {subject.credits} {copy.results.credits} ·{' '}
+                      {copy.courses.resourcesCount.replace(
+                        '{count}',
+                        String(count),
+                      )}
+                    </p>
+                    {completion ? (
+                      <div className="mt-3">
+                        <p className="text-xs font-semibold text-campus-navy/55">
+                          {copy.courses.completionLabel
+                            .replace('{done}', String(completion.done))
+                            .replace('{total}', String(completion.total))
+                            .replace('{percent}', String(completion.percent))}
+                        </p>
+                        <div
+                          className="mt-1.5 h-2 overflow-hidden rounded-full bg-campus-navy/10"
+                          role="progressbar"
+                          aria-valuenow={completion.percent}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <div
+                            className="h-full rounded-full bg-campus-teal transition-all"
+                            style={{ width: `${completion.percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-xs text-campus-navy/45">
+                        {copy.courses.noCompletionData}
+                      </p>
+                    )}
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <DemoToolbar
         search={search}
         onSearchChange={setSearch}
@@ -315,6 +426,18 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
             ...subjects.items.map((item) => ({
               value: item.id,
               label: pick(item.name, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.resources.fields.chapter}
+          value={chapterId}
+          onChange={setChapterId}
+          options={[
+            { value: 'all', label: `${copy.resources.fields.chapter} — ${copy.common.all}` },
+            ...chapterOptions.map((item) => ({
+              value: item.id,
+              label: pick(item.title, language),
             })),
           ]}
         />
@@ -397,6 +520,11 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                   <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
                     {subjectName(item.subjectId)}
                   </span>
+                  {chapterTitle(item.chapterId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {chapterTitle(item.chapterId)}
+                    </span>
+                  ) : null}
                   <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
                     {levelName(item.levelId)}
                   </span>
@@ -659,7 +787,29 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
               }))}
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <SelectField
+              label={copy.resources.fields.chapter}
+              value={draft.chapterId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  chapterId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...chapters.items
+                  .filter(
+                    (item) =>
+                      !draft.subjectId || item.subjectId === draft.subjectId,
+                  )
+                  .map((item) => ({
+                    value: item.id,
+                    label: pick(item.title, language),
+                  })),
+              ]}
+            />
             <SelectField
               label={copy.resources.fields.year}
               value={draft.yearId}

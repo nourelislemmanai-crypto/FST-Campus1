@@ -88,6 +88,14 @@ export interface DocumentItem {
   fileName: string
   pages: number
   updatedAt: string
+  /** Demo subject the document belongs to (optional). */
+  subjectId?: string
+  /** Demo chapter the document belongs to (optional). */
+  chapterId?: string
+  /** Demo semester (1-6) the document belongs to (optional). */
+  semester?: number
+  /** Demo academic year the document belongs to (optional). */
+  yearId?: string
 }
 
 export type TimetableType = 'course' | 'td' | 'tp' | 'exam'
@@ -119,6 +127,8 @@ export interface ResourceItem {
   description: LocalizedText
   type: ResourceType
   subjectId: string
+  /** Demo chapter the resource belongs to (optional). */
+  chapterId?: string
   levelId: string
   /** Demo academic year the resource belongs to (optional). */
   yearId?: string
@@ -177,6 +187,10 @@ export interface ExamPaper {
   id: string
   title: LocalizedText
   subjectId: string
+  /** Demo chapter the paper covers (optional). */
+  chapterId?: string
+  /** Demo semester (1-6) of the paper (optional; defaults to the subject's). */
+  semester?: number
   levelId: string
   year: number
   session: ExamSession
@@ -350,6 +364,61 @@ export interface Favourite {
   createdAt: string
 }
 
+/** Personal study note (demo only, stored locally). */
+export interface StudyNote {
+  id: string
+  title: string
+  content: string
+  /** Demo subject the note is linked to (optional). */
+  subjectId?: string
+  /** Demo chapter the note is linked to (optional). */
+  chapterId?: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** A flashcard deck, grouped by demo subject/chapter. */
+export interface FlashcardDeck {
+  id: string
+  title: string
+  /** Demo subject the deck belongs to (optional). */
+  subjectId?: string
+  /** Demo chapter the deck belongs to (optional). */
+  chapterId?: string
+  createdAt: string
+}
+
+export interface Flashcard {
+  id: string
+  deckId: string
+  question: string
+  answer: string
+  /** Marked "known" in study mode (demo progress only). */
+  known: boolean
+  createdAt: string
+}
+
+export type CalendarEventKind = 'exam' | 'deadline' | 'event' | 'session'
+
+export type CalendarEventSource = 'exam' | 'task' | 'event' | 'manual'
+
+/**
+ * Demo calendar event. Dates are fictional examples: an 'exam' entry is
+ * explicitly labelled as a demo example, never a real exam date.
+ */
+export interface CalendarEvent {
+  id: string
+  title: LocalizedText
+  description: LocalizedText
+  date: string
+  kind: CalendarEventKind
+  /** Where the event comes from; 'manual' = demo event created for the calendar. */
+  source: CalendarEventSource
+  /** Id of the source record when source is not 'manual'. */
+  sourceId?: string
+  location?: string
+}
+
 export interface DemoDatabase {
   announcements: Announcement[]
   departments: Department[]
@@ -380,6 +449,10 @@ export interface DemoDatabase {
   messages: Message[]
   notifications: NotificationItem[]
   favourites: Favourite[]
+  studyNotes: StudyNote[]
+  flashcardDecks: FlashcardDeck[]
+  flashcards: Flashcard[]
+  calendarEvents: CalendarEvent[]
 }
 
 export type DemoCollection = keyof DemoDatabase

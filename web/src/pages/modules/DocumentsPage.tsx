@@ -31,6 +31,10 @@ interface DocumentDraft {
   fileName: string
   pages: string
   updatedAt: string
+  subjectId: string
+  chapterId: string
+  semester: string
+  yearId: string
 }
 
 const emptyDraft = (): DocumentDraft => ({
@@ -43,15 +47,26 @@ const emptyDraft = (): DocumentDraft => ({
   fileName: 'document-demo.pdf',
   pages: '2',
   updatedAt: new Date().toISOString().slice(0, 10),
+  subjectId: '',
+  chapterId: '',
+  semester: '',
+  yearId: '',
 })
 
 export default function DocumentsPage() {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('documents')
+  const subjects = useDemoCollection('subjects')
+  const chapters = useDemoCollection('chapters')
+  const years = useDemoCollection('academicYears')
   const favourites = useFavourites()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<string>('all')
   const [audience, setAudience] = useState<string>('all')
+  const [subjectId, setSubjectId] = useState<string>('all')
+  const [chapterId, setChapterId] = useState<string>('all')
+  const [semester, setSemester] = useState<string>('all')
+  const [yearId, setYearId] = useState<string>('all')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<DocumentItem | null>(null)
   const [draft, setDraft] = useState<DocumentDraft>(emptyDraft)
@@ -62,12 +77,35 @@ export default function DocumentsPage() {
 
   usePageTitle(copy.documents.title)
 
+  const subjectName = (id?: string) => {
+    if (!id) return null
+    const item = subjects.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : null
+  }
+  const chapterTitle = (id?: string) => {
+    if (!id) return null
+    const item = chapters.items.find((entry) => entry.id === id)
+    return item ? pick(item.title, language) : null
+  }
+  const yearLabel = (id?: string) => {
+    if (!id) return null
+    return years.items.find((entry) => entry.id === id)?.label ?? null
+  }
+  const chapterOptions = chapters.items.filter(
+    (item) => subjectId === 'all' || item.subjectId === subjectId,
+  )
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return collection.items
       .filter((item) => {
         if (category !== 'all' && item.category !== category) return false
         if (audience !== 'all' && item.audience !== audience) return false
+        if (subjectId !== 'all' && item.subjectId !== subjectId) return false
+        if (chapterId !== 'all' && item.chapterId !== chapterId) return false
+        if (semester !== 'all' && item.semester !== Number(semester))
+          return false
+        if (yearId !== 'all' && item.yearId !== yearId) return false
         if (!query) return true
         return [
           item.title.fr,
@@ -75,13 +113,28 @@ export default function DocumentsPage() {
           item.description.fr,
           item.description.ar,
           item.fileName,
+          item.subjectId
+            ? (subjects.items.find((entry) => entry.id === item.subjectId)
+                ?.name[language] ?? '')
+            : '',
         ]
           .join(' ')
           .toLowerCase()
           .includes(query)
       })
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-  }, [collection.items, search, category, audience])
+  }, [
+    collection.items,
+    search,
+    category,
+    audience,
+    subjectId,
+    chapterId,
+    semester,
+    yearId,
+    subjects.items,
+    language,
+  ])
 
   const openCreate = () => {
     setEditing(null)
@@ -102,6 +155,10 @@ export default function DocumentsPage() {
       fileName: item.fileName,
       pages: String(item.pages),
       updatedAt: item.updatedAt,
+      subjectId: item.subjectId ?? '',
+      chapterId: item.chapterId ?? '',
+      semester: item.semester ? String(item.semester) : '',
+      yearId: item.yearId ?? '',
     })
     setFormError('')
     setEditorOpen(true)
@@ -130,6 +187,10 @@ export default function DocumentsPage() {
       fileName: draft.fileName.trim(),
       pages: Number(draft.pages) || 1,
       updatedAt: draft.updatedAt,
+      subjectId: draft.subjectId || undefined,
+      chapterId: draft.chapterId || undefined,
+      semester: draft.semester ? Number(draft.semester) : undefined,
+      yearId: draft.yearId || undefined,
     }
 
     if (editing) await collection.update(editing.id, payload)
@@ -148,6 +209,18 @@ export default function DocumentsPage() {
         `${copy.announcements.fields.audience} : ${copy.announcements.audiences[item.audience]}`,
         `${copy.documents.fields.pages} : ${item.pages}`,
         `${copy.common.date} : ${formatDate(item.updatedAt, language)}`,
+        ...(subjectName(item.subjectId)
+          ? [`${copy.documents.fields.subject} : ${subjectName(item.subjectId)}`]
+          : []),
+        ...(chapterTitle(item.chapterId)
+          ? [`${copy.documents.fields.chapter} : ${chapterTitle(item.chapterId)}`]
+          : []),
+        ...(item.semester
+          ? [`${copy.documents.fields.semester} : S${item.semester}`]
+          : []),
+        ...(yearLabel(item.yearId)
+          ? [`${copy.documents.fields.year} : ${yearLabel(item.yearId)}`]
+          : []),
         '',
         pick(item.description, language),
       ],
@@ -197,6 +270,54 @@ export default function DocumentsPage() {
             })),
           ]}
         />
+        <DemoFilterSelect
+          label={copy.documents.fields.subject}
+          value={subjectId}
+          onChange={setSubjectId}
+          options={[
+            { value: 'all', label: `${copy.documents.fields.subject} — ${copy.common.all}` },
+            ...subjects.items.map((item) => ({
+              value: item.id,
+              label: pick(item.name, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.documents.fields.chapter}
+          value={chapterId}
+          onChange={setChapterId}
+          options={[
+            { value: 'all', label: `${copy.documents.fields.chapter} — ${copy.common.all}` },
+            ...chapterOptions.map((item) => ({
+              value: item.id,
+              label: pick(item.title, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.documents.fields.semester}
+          value={semester}
+          onChange={setSemester}
+          options={[
+            { value: 'all', label: `${copy.documents.fields.semester} — ${copy.common.all}` },
+            ...[1, 2, 3, 4, 5, 6].map((value) => ({
+              value: String(value),
+              label: `S${value}`,
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.documents.fields.year}
+          value={yearId}
+          onChange={setYearId}
+          options={[
+            { value: 'all', label: `${copy.documents.fields.year} — ${copy.common.all}` },
+            ...years.items.map((item) => ({
+              value: item.id,
+              label: item.label,
+            })),
+          ]}
+        />
       </DemoToolbar>
 
       {saved ? (
@@ -209,12 +330,23 @@ export default function DocumentsPage() {
       ) : null}
 
       <div className="mt-6">
-        {collection.loading || favourites.loading ? (
+        {collection.loading ||
+        subjects.loading ||
+        chapters.loading ||
+        years.loading ||
+        favourites.loading ? (
           <DemoLoading />
-        ) : collection.error || favourites.error ? (
+        ) : collection.error ||
+          subjects.error ||
+          chapters.error ||
+          years.error ||
+          favourites.error ? (
           <DemoError
             onRetry={() => {
               collection.reload()
+              subjects.reload()
+              chapters.reload()
+              years.reload()
               favourites.reload()
             }}
           />
@@ -241,6 +373,28 @@ export default function DocumentsPage() {
                 <p className="mt-2 flex-1 text-sm leading-6 text-campus-navy/60">
                   {pick(item.description, language)}
                 </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-campus-navy/50">
+                  {subjectName(item.subjectId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {subjectName(item.subjectId)}
+                    </span>
+                  ) : null}
+                  {chapterTitle(item.chapterId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {chapterTitle(item.chapterId)}
+                    </span>
+                  ) : null}
+                  {item.semester ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {copy.documents.fields.semester} S{item.semester}
+                    </span>
+                  ) : null}
+                  {yearLabel(item.yearId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
+                      {yearLabel(item.yearId)}
+                    </span>
+                  ) : null}
+                </div>
                 <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <dt className="text-campus-navy/40">{copy.common.date}</dt>
@@ -464,6 +618,84 @@ export default function DocumentsPage() {
               options={Object.entries(copy.announcements.audiences).map(
                 ([value, label]) => ({ value, label }),
               )}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.documents.fields.subject}
+              value={draft.subjectId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  subjectId: event.target.value,
+                  chapterId: '',
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...subjects.items.map((item) => ({
+                  value: item.id,
+                  label: pick(item.name, language),
+                })),
+              ]}
+            />
+            <SelectField
+              label={copy.documents.fields.chapter}
+              value={draft.chapterId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  chapterId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...chapters.items
+                  .filter(
+                    (item) =>
+                      !draft.subjectId || item.subjectId === draft.subjectId,
+                  )
+                  .map((item) => ({
+                    value: item.id,
+                    label: pick(item.title, language),
+                  })),
+              ]}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.documents.fields.semester}
+              value={draft.semester}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  semester: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...[1, 2, 3, 4, 5, 6].map((value) => ({
+                  value: String(value),
+                  label: `S${value}`,
+                })),
+              ]}
+            />
+            <SelectField
+              label={copy.documents.fields.year}
+              value={draft.yearId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  yearId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...years.items.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                })),
+              ]}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">

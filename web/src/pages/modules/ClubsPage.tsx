@@ -10,8 +10,10 @@ import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { cn } from '../../utils/cn'
+import { HeartIcon } from '../../components/ui/icons'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { CampusEvent, Club, ClubCategory } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -64,6 +66,7 @@ export default function ClubsPage() {
   const { language, copy } = useDemoCopy()
   const clubs = useDemoCollection('clubs')
   const events = useDemoCollection('events')
+  const favourites = useFavourites()
 
   const [tab, setTab] = useState<ClubsTab>('clubs')
   const [search, setSearch] = useState('')
@@ -237,11 +240,12 @@ export default function ClubsPage() {
     setSaved(true)
   }
 
-  const loading = clubs.loading || events.loading
-  const error = clubs.error || events.error
+  const loading = clubs.loading || events.loading || favourites.loading
+  const error = clubs.error || events.error || favourites.error
   const reload = () => {
     clubs.reload()
     events.reload()
+    favourites.reload()
   }
 
   return (
@@ -375,6 +379,25 @@ export default function ClubsPage() {
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-pressed={favourites.isFavourite('club', item.id)}
+                    aria-label={
+                      favourites.isFavourite('club', item.id)
+                        ? copy.favourites.removeFavourite
+                        : copy.favourites.addFavourite
+                    }
+                    onClick={() => void favourites.toggle('club', item.id)}
+                  >
+                    <HeartIcon
+                      className={
+                        favourites.isFavourite('club', item.id)
+                          ? 'size-4 fill-red-500 text-red-500'
+                          : 'size-4'
+                      }
+                    />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="ms-auto"
                     onClick={() => openEditClub(item)}
                   >
@@ -438,6 +461,25 @@ export default function ClubsPage() {
                     {item.registered
                       ? copy.clubs.fields.registered
                       : copy.clubs.fields.register}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={favourites.isFavourite('event', item.id)}
+                    aria-label={
+                      favourites.isFavourite('event', item.id)
+                        ? copy.favourites.removeFavourite
+                        : copy.favourites.addFavourite
+                    }
+                    onClick={() => void favourites.toggle('event', item.id)}
+                  >
+                    <HeartIcon
+                      className={
+                        favourites.isFavourite('event', item.id)
+                          ? 'size-4 fill-red-500 text-red-500'
+                          : 'size-4'
+                      }
+                    />
                   </Button>
                   <Button
                     variant="ghost"

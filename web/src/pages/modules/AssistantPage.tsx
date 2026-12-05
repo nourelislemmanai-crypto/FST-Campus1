@@ -30,22 +30,40 @@ const modulePaths: Record<string, string> = {
   internships: '/modules/internships',
   clubs: '/modules/clubs',
   map: '/modules/map',
+  planner: '/modules/planner',
+  community: '/modules/community',
+  messages: '/modules/messages',
+  notifications: '/modules/notifications',
+  favourites: '/modules/favoris',
   general: '/modules',
 }
 
+/**
+ * Keyword router for the local canned-answer assistant. Tunisian Arabic
+ * (Darija) keywords are included so questions like "كيفاش نشوف النتائج؟"
+ * or "وين نلقى الامتحانات؟" route to the right module. Topic order
+ * matters: specific topics are checked before the generic ones, so a
+ * Darija question word alone never overrides a topic keyword.
+ * No external AI calls, no keys: answers are canned demo copy only.
+ */
 const keywords: Record<string, string[]> = {
-  announcements: ['annonce', 'إعلان', 'اعلان', 'communication', 'بلاغ'],
-  structure: ['structure', 'département', 'departement', 'filière', 'filiere', 'هيكل', 'قسم', 'مستوى', 'مجموعة'],
+  announcements: ['annonce', 'إعلان', 'اعلان', 'إعلانات', 'اعلانات', 'communication', 'بلاغ', 'بلاغات'],
+  structure: ['structure', 'département', 'departement', 'filière', 'filiere', 'هيكل', 'قسم', 'مستوى', 'مجموعة', 'تخصص', 'تخصصات'],
   documents: ['document', 'وثيقة', 'وثائق', 'formulaire', 'استمارة', 'attestation', 'شهادة'],
-  timetable: ['emploi du temps', 'horaire', 'planning', 'جدول', 'توقيت', 'حصة', 'حصص'],
-  resources: ['ressource', 'ressources', 'cours', 'td', 'tp', 'مورد', 'موارد', 'درس', 'دروس'],
-  results: ['résultat', 'resultat', 'note', 'notes', 'moyenne', 'نتيجة', 'نتائج', 'درجة', 'درجات', 'معدل'],
-  exams: ['examen', 'examens', 'امتحان', 'امتحانات', 'sujet', 'موضوع'],
+  timetable: ['emploi du temps', 'horaire', 'planning', 'جدول', 'توقيت', 'حصة', 'حصص', 'وقتاش', 'جدول الدروس'],
+  resources: ['ressource', 'ressources', 'cours', 'td', 'tp', 'مورد', 'موارد', 'درس', 'دروس', 'فيديو'],
+  results: ['résultat', 'resultat', 'note', 'notes', 'moyenne', 'نتيجة', 'نتائج', 'نتايج', 'درجة', 'درجات', 'معدل', 'معدلي', 'كيفاش نشوف'],
+  exams: ['examen', 'examens', 'امتحان', 'امتحانات', 'sujet', 'موضوع', 'مواضيع', 'كيفاش نلقى'],
   lostFound: ['objet', 'objets trouvés', 'perdu', 'trouvé', 'مفقود', 'مفقودات', 'ضائع'],
   internships: ['stage', 'stages', 'emploi', 'offre', 'تدريب', 'تدريبات', 'وظيفة', 'فرصة'],
   clubs: ['club', 'clubs', 'événement', 'evenement', 'نادي', 'نوادي', 'فعالية', 'فعاليات'],
-  map: ['carte', 'plan', 'campus', 'خريطة', 'مخطط', 'حرم', 'مبنى', 'قاعة'],
-  general: ['module', 'modules', 'وحدات', 'وحدة', 'aide', 'مساعدة'],
+  map: ['carte', 'plan', 'campus', 'خريطة', 'مخطط', 'حرم', 'مبنى', 'قاعة', 'وين', 'فين'],
+  planner: ['planificateur', 'planner', 'tâche', 'tache', 'tâches', 'pomodoro', 'révision', 'revision', 'مخطط', 'مهمة', 'مهام', 'مراجعة'],
+  community: ['communauté', 'communaute', 'forum', 'publication', 'مجتمع', 'منتدى', 'منشور', 'منشورات'],
+  messages: ['message', 'messages', 'conversation', 'رسالة', 'رسائل', 'محادثة', 'محادثات'],
+  notifications: ['notification', 'notifications', 'alerte', 'إشعار', 'إشعارات', 'تنبيه', 'تنبيهات'],
+  favourites: ['favori', 'favoris', 'مفضل', 'مفضلة', 'المفضلة'],
+  general: ['module', 'modules', 'وحدات', 'وحدة', 'aide', 'مساعدة', 'كيفاش', 'شنوة', 'شكون', 'علاش', 'قداش', 'عاوني'],
 }
 
 function normalize(value: string) {

@@ -25,7 +25,9 @@ export type DemoModuleId =
   | 'lostFound'
   | 'internships'
   | 'clubs'
-  | 'map'
+  // Single shared id with the main registry (config/modules.ts):
+  // the campus map is 'campusMap' everywhere, path /modules/map.
+  | 'campusMap'
   | 'assistant'
 
 type ModuleCopyKey = Exclude<keyof DemoTranslation, 'nav' | 'hub' | 'common'>
@@ -99,7 +101,7 @@ export const demoModules: DemoModuleDefinition[] = [
     copyKey: 'clubs',
   },
   {
-    id: 'map',
+    id: 'campusMap',
     path: '/modules/map',
     icon: MapPinIcon,
     copyKey: 'map',

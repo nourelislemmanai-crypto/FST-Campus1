@@ -252,17 +252,20 @@ export default function RoleDashboardPage({ role }: RoleDashboardPageProps) {
               {plannedModules.map((module) => {
                 const ModuleIcon = module.icon
                 const copy = moduleCopy[module.id]
+                const cardClassName =
+                  'block rounded-2xl border border-dashed border-campus-navy/15 bg-campus-white/70 p-4'
 
-                return (
-                  <div
-                    key={module.id}
-                    className="rounded-2xl border border-dashed border-campus-navy/15 bg-campus-white/70 p-4"
-                  >
+                const content = (
+                  <>
                     <div className="flex items-start justify-between gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-campus-surface text-campus-blue">
                         <ModuleIcon className="size-4" />
                       </span>
-                      <Badge tone="neutral">{t.auth.plannedBadge}</Badge>
+                      {module.status === 'frontend-only' ? (
+                        <Badge tone="teal">{t.auth.frontendOnlyBadge}</Badge>
+                      ) : (
+                        <Badge tone="neutral">{t.auth.plannedBadge}</Badge>
+                      )}
                     </div>
                     <p className="mt-3 text-sm font-bold text-campus-navy">
                       {copy.title}
@@ -273,6 +276,20 @@ export default function RoleDashboardPage({ role }: RoleDashboardPageProps) {
                     <p className="mt-3 text-[11px] font-semibold text-campus-navy/40">
                       {phaseCopy[module.phase]}
                     </p>
+                  </>
+                )
+
+                return module.path ? (
+                  <Link
+                    key={module.id}
+                    to={module.path}
+                    className={`${cardClassName} transition-colors hover:border-campus-blue/40 hover:bg-campus-white`}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <div key={module.id} className={cardClassName}>
+                    {content}
                   </div>
                 )
               })}

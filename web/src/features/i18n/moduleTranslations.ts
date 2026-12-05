@@ -7,10 +7,12 @@ export type CampusModuleId =
   | 'results'
   | 'announcements'
   | 'documents'
+  | 'structure'
   | 'lostFound'
   | 'internships'
   | 'clubs'
   | 'campusMap'
+  | 'assistant'
 
 export interface ModuleCopy {
   title: string
@@ -54,6 +56,11 @@ export const moduleTranslations: Record<
       description:
         'Attestations, formulaires et documents utiles téléchargeables.',
     },
+    structure: {
+      title: 'Structure académique',
+      description:
+        'Départements, niveaux, groupes, matières et salles du campus.',
+    },
     lostFound: {
       title: 'Objets perdus',
       description:
@@ -73,6 +80,11 @@ export const moduleTranslations: Record<
       title: 'Carte du campus',
       description:
         'Bâtiments, salles et points utiles sur un plan configurable.',
+    },
+    assistant: {
+      title: 'Assistant virtuel',
+      description:
+        'Assistant pour répondre aux questions fréquentes sur le campus.',
     },
   },
   ar: {
@@ -106,6 +118,11 @@ export const moduleTranslations: Record<
       description:
         'شهادات واستمارات ووثائق مفيدة قابلة للتحميل.',
     },
+    structure: {
+      title: 'الهيكل الأكاديمي',
+      description:
+        'أقسام ومستويات ومجموعات ومواد وقاعات الحرم الجامعي.',
+    },
     lostFound: {
       title: 'المفقودات',
       description:
@@ -125,6 +142,11 @@ export const moduleTranslations: Record<
       title: 'خريطة الحرم الجامعي',
       description:
         'المباني والقاعات والنقاط المفيدة على خريطة قابلة للإعداد.',
+    },
+    assistant: {
+      title: 'المساعد الافتراضي',
+      description:
+        'مساعد للإجابة عن الأسئلة الشائعة حول الحرم الجامعي.',
     },
   },
 }

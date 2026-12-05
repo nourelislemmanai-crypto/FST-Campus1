@@ -8,8 +8,10 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import { cn } from '../../utils/cn'
 import {
   createId,
+  formatDate,
   formatNumber,
   pick,
 } from '../../features/demo/utils'
@@ -19,8 +21,13 @@ import {
 } from '../../features/demo/gradingRules'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
-import type { ResultRecord } from '../../features/demo/types'
+import type {
+  GradeWorkflowStatus,
+  ResultRecord,
+} from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+
+type DemoRole = 'student' | 'teacher' | 'admin'
 
 interface ResultDraft {
   studentId: string
@@ -31,12 +38,29 @@ interface ResultDraft {
   credits: string
 }
 
+const workflowTone: Record<
+  GradeWorkflowStatus,
+  'blue' | 'teal' | 'accent' | 'navy' | 'neutral'
+> = {
+  draft: 'neutral',
+  submitted: 'blue',
+  under_review: 'accent',
+  published: 'teal',
+  rejected: 'navy',
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
 export default function ResultsPage() {
   const { language, copy } = useDemoCopy()
   const results = useDemoCollection('results')
   const students = useDemoCollection('students')
   const subjects = useDemoCollection('subjects')
+  const audit = useDemoCollection('gradeAudit')
 
+  const [demoRole, setDemoRole] = useState<DemoRole>('student')
   const [studentId, setStudentId] = useState('')
   const [semester, setSemester] = useState('1')
   const [editorOpen, setEditorOpen] = useState(false)
@@ -56,19 +80,45 @@ export default function ResultsPage() {
   usePageTitle(copy.results.title)
 
   const activeStudentId = studentId || students.items[0]?.id || ''
+  const workflow = copy.results.workflow
 
   const subjectName = (id: string) => {
     const item = subjects.items.find((entry) => entry.id === id)
     return item ? pick(item.name, language) : copy.common.notSpecified
   }
+  const studentName = (id: string) => {
+    const item = students.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : copy.common.notSpecified
+  }
   const subjectCredits = (id: string) =>
     subjects.items.find((entry) => entry.id === id)?.credits ?? 0
 
-  const records = results.items
+  /** Pre-Batch-C local records have no status; they were visible before. */
+  const workflowStatus = (item: ResultRecord): GradeWorkflowStatus =>
+    item.status ?? 'published'
+
+  const allForStudent = results.items
     .filter(
       (item) =>
         item.studentId === activeStudentId &&
         item.semester === Number(semester),
+    )
+    .sort((left, right) =>
+      subjectName(left.subjectId).localeCompare(subjectName(right.subjectId)),
+    )
+
+  // Student view: only their own published results. Drafts, submitted
+  // and under-review records are hidden, never shown to students.
+  const records =
+    demoRole === 'student'
+      ? allForStudent.filter((item) => workflowStatus(item) === 'published')
+      : allForStudent
+
+  const reviewQueue = results.items
+    .filter(
+      (item) =>
+        workflowStatus(item) === 'submitted' ||
+        workflowStatus(item) === 'under_review',
     )
     .sort((left, right) =>
       subjectName(left.subjectId).localeCompare(subjectName(right.subjectId)),
@@ -89,6 +139,39 @@ export default function ResultsPage() {
     totalCredits === 0
       ? 0
       : Math.round((weighted / totalCredits) * 100) / 100
+
+  const logAudit = async (
+    recordId: string,
+    action: string,
+    actor: string,
+  ) => {
+    await audit.create({
+      id: createId('audit'),
+      recordId,
+      action,
+      actor,
+      at: todayIso(),
+    })
+  }
+
+  const transition = async (
+    item: ResultRecord,
+    status: GradeWorkflowStatus,
+    actor: string,
+    action: string,
+  ) => {
+    const patch: Partial<ResultRecord> =
+      status === 'published'
+        ? { status, reviewedBy: actor, publishedAt: todayIso() }
+        : status === 'rejected'
+          ? { status, reviewedBy: actor }
+          : status === 'submitted'
+            ? { status, submittedBy: actor }
+            : { status }
+    await results.update(item.id, patch)
+    await logAudit(item.id, action, actor)
+    setSaved(true)
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -135,17 +218,29 @@ export default function ResultsPage() {
       return
     }
 
-    const payload = {
-      studentId: draft.studentId,
-      semester: Number(draft.semester),
-      subjectId: draft.subjectId,
-      cc,
-      exam,
-      credits: Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
+    if (editing) {
+      await results.update(editing.id, {
+        studentId: draft.studentId,
+        semester: Number(draft.semester),
+        subjectId: draft.subjectId,
+        cc,
+        exam,
+        credits: Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
+      })
+    } else {
+      // New grades start as drafts: invisible to students until published.
+      await results.create({
+        id: createId('result'),
+        studentId: draft.studentId,
+        semester: Number(draft.semester),
+        subjectId: draft.subjectId,
+        cc,
+        exam,
+        credits: Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
+        status: 'draft',
+        submittedBy: 'Enseignant démo',
+      })
     }
-
-    if (editing) await results.update(editing.id, payload)
-    else await results.create({ id: createId('result'), ...payload })
 
     setEditorOpen(false)
     setSaved(true)
@@ -161,21 +256,71 @@ export default function ResultsPage() {
   }
 
   const loading =
-    results.loading || students.loading || subjects.loading
-  const error = results.error || students.error || subjects.error
+    results.loading || students.loading || subjects.loading || audit.loading
+  const error =
+    results.error || students.error || subjects.error || audit.error
   const reload = () => {
     results.reload()
     students.reload()
     subjects.reload()
+    audit.reload()
   }
+
+  const roleHint =
+    demoRole === 'teacher'
+      ? workflow.teacherHint
+      : demoRole === 'admin'
+        ? workflow.adminHint
+        : workflow.studentHint
 
   return (
     <DemoPage
       title={copy.results.title}
       description={copy.results.description}
-      actions={<Button onClick={openCreate}>{copy.results.add}</Button>}
+      actions={
+        demoRole === 'teacher' ? (
+          <Button onClick={openCreate}>{copy.results.add}</Button>
+        ) : undefined
+      }
     >
       <Card className="p-4 sm:p-5">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-campus-navy/40 rtl:tracking-normal">
+          {workflow.demoRole}
+        </p>
+        <div
+          role="group"
+          aria-label={workflow.demoRole}
+          className="mt-3 flex flex-wrap gap-2"
+        >
+          {(['student', 'teacher', 'admin'] as DemoRole[]).map((role) => (
+            <button
+              key={role}
+              type="button"
+              aria-pressed={demoRole === role}
+              onClick={() => setDemoRole(role)}
+              className={cn(
+                'rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue',
+                demoRole === role
+                  ? 'bg-campus-navy text-white'
+                  : 'border border-campus-navy/10 bg-campus-white text-campus-navy/70 hover:bg-campus-navy/5',
+              )}
+            >
+              {workflow.roles[role]}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-xs leading-5 text-campus-navy/50">
+          {workflow.demoRoleNote}
+        </p>
+        <p className="mt-1 text-xs leading-5 text-campus-navy/50">{roleHint}</p>
+        {demoRole === 'student' ? (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold leading-5 text-amber-900">
+            {workflow.publishedOnlyNote}
+          </p>
+        ) : null}
+      </Card>
+
+      <Card className="mt-5 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_180px_1fr] lg:items-end">
           <SelectField
             label={copy.results.student}
@@ -223,6 +368,68 @@ export default function ResultsPage() {
         </p>
       </div>
 
+      {demoRole === 'admin' ? (
+        <Card className="mt-5 p-4 sm:p-5">
+          <h2 className="text-base font-bold text-campus-navy">
+            {workflow.reviewQueue} ({reviewQueue.length})
+          </h2>
+          {reviewQueue.length === 0 ? (
+            <p className="mt-2 text-sm text-campus-navy/55">
+              {workflow.reviewQueueEmpty}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {reviewQueue.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                >
+                  <span className="font-semibold text-campus-navy">
+                    {studentName(item.studentId)} — {subjectName(item.subjectId)}
+                    {' · '}
+                    {formatNumber(weightedAverage(item.cc, item.exam), language)}
+                    {' / 20'}
+                  </span>
+                  <span className="flex flex-wrap gap-1">
+                    {workflowStatus(item) === 'submitted' ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          void transition(item, 'under_review', 'Admin démo', 'under_review')
+                        }
+                      >
+                        {workflow.startReview}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          void transition(item, 'published', 'Admin démo', 'published')
+                        }
+                      >
+                        {workflow.approvePublish}
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-red-600 hover:bg-red-50"
+                      onClick={() =>
+                        void transition(item, 'rejected', 'Admin démo', 'rejected')
+                      }
+                    >
+                      {workflow.reject}
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ) : null}
+
       {saved ? (
         <p
           role="status"
@@ -244,7 +451,7 @@ export default function ResultsPage() {
           />
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-campus-navy/10 bg-campus-white">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="border-b border-campus-navy/10 bg-campus-surface/70 text-start text-xs font-bold uppercase tracking-[0.08em] text-campus-navy/50 rtl:tracking-normal">
                   <th className="px-4 py-3 text-start">{copy.results.subject}</th>
@@ -253,6 +460,7 @@ export default function ResultsPage() {
                   <th className="px-4 py-3 text-center">{copy.results.average}</th>
                   <th className="px-4 py-3 text-center">{copy.results.credits}</th>
                   <th className="px-4 py-3 text-center">{copy.results.status}</th>
+                  <th className="px-4 py-3 text-center">{workflow.workflowStatus}</th>
                   <th className="px-4 py-3 text-end">{copy.common.actions}</th>
                 </tr>
               </thead>
@@ -260,6 +468,7 @@ export default function ResultsPage() {
                 {records.map((item) => {
                   const average = weightedAverage(item.cc, item.exam)
                   const status = statusOf(average)
+                  const wf = workflowStatus(item)
                   return (
                     <tr
                       key={item.id}
@@ -283,23 +492,48 @@ export default function ResultsPage() {
                       <td className="px-4 py-3 text-center">
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </td>
+                      <td className="px-4 py-3 text-center">
+                        <Badge tone={workflowTone[wf]}>
+                          {workflow.statuses[wf]}
+                        </Badge>
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEdit(item)}
-                          >
-                            {copy.common.edit}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-red-600 hover:bg-red-50"
-                            onClick={() => setDeleting(item)}
-                          >
-                            {copy.common.delete}
-                          </Button>
+                          {demoRole === 'teacher' && wf === 'draft' ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                void transition(
+                                  item,
+                                  'submitted',
+                                  'Enseignant démo',
+                                  'submitted',
+                                )
+                              }
+                            >
+                              {workflow.submitForReview}
+                            </Button>
+                          ) : null}
+                          {demoRole === 'teacher' ? (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openEdit(item)}
+                              >
+                                {copy.common.edit}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-red-600 hover:bg-red-50"
+                                onClick={() => setDeleting(item)}
+                              >
+                                {copy.common.delete}
+                              </Button>
+                            </>
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -310,6 +544,47 @@ export default function ResultsPage() {
           </div>
         )}
       </div>
+
+      {demoRole === 'admin' ? (
+        <Card className="mt-6 p-4 sm:p-5">
+          <h2 className="text-base font-bold text-campus-navy">
+            {workflow.auditLog}
+          </h2>
+          {audit.items.length === 0 ? (
+            <p className="mt-2 text-sm text-campus-navy/55">
+              {workflow.auditEmpty}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {[...audit.items]
+                .sort((a, b) => b.at.localeCompare(a.at))
+                .slice(0, 10)
+                .map((entry) => {
+                  const record = results.items.find(
+                    (item) => item.id === entry.recordId,
+                  )
+                  return (
+                    <li
+                      key={entry.id}
+                      className="rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                    >
+                      <span className="font-semibold text-campus-navy">
+                        {entry.action}
+                        {record
+                          ? ` — ${studentName(record.studentId)} · ${subjectName(record.subjectId)}`
+                          : ''}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-campus-navy/50">
+                        {entry.actor} · {formatDate(entry.at, language)}
+                        {entry.note ? ` · ${entry.note}` : ''}
+                      </span>
+                    </li>
+                  )
+                })}
+            </ul>
+          )}
+        </Card>
+      ) : null}
 
       <Modal
         open={editorOpen}

@@ -30,6 +30,9 @@ interface ExamDraft {
   session: ExamSession
   type: ExamType
   pages: string
+  hasCorrection: boolean
+  correctionLabel: string
+  specialtyId: string
 }
 
 const emptyDraft: ExamDraft = {
@@ -41,6 +44,9 @@ const emptyDraft: ExamDraft = {
   session: 'normal',
   type: 'exam',
   pages: '3',
+  hasCorrection: false,
+  correctionLabel: '',
+  specialtyId: '',
 }
 
 export default function ExamsPage() {
@@ -48,12 +54,16 @@ export default function ExamsPage() {
   const collection = useDemoCollection('exams')
   const subjects = useDemoCollection('subjects')
   const levels = useDemoCollection('levels')
+  const specialties = useDemoCollection('specialties')
   const favourites = useFavourites()
 
   const [search, setSearch] = useState('')
   const [subjectId, setSubjectId] = useState('all')
   const [levelId, setLevelId] = useState('all')
   const [session, setSession] = useState('all')
+  const [examType, setExamType] = useState('all')
+  const [yearFilter, setYearFilter] = useState('all')
+  const [specialtyId, setSpecialtyId] = useState('all')
   const [editing, setEditing] = useState<ExamPaper | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [draft, setDraft] = useState<ExamDraft>(emptyDraft)
@@ -71,6 +81,14 @@ export default function ExamsPage() {
     const item = levels.items.find((entry) => entry.id === id)
     return item ? `${item.code} — ${pick(item.name, language)}` : copy.common.notSpecified
   }
+  const specialtyName = (id?: string) => {
+    if (!id) return null
+    const item = specialties.items.find((entry) => entry.id === id)
+    return item ? pick(item.name, language) : null
+  }
+  const availableYears = [...new Set(collection.items.map((item) => item.year))].sort(
+    (a, b) => b - a,
+  )
 
   const query = search.trim().toLowerCase()
   const filtered = collection.items
@@ -78,6 +96,9 @@ export default function ExamsPage() {
       if (subjectId !== 'all' && item.subjectId !== subjectId) return false
       if (levelId !== 'all' && item.levelId !== levelId) return false
       if (session !== 'all' && item.session !== session) return false
+      if (examType !== 'all' && item.type !== examType) return false
+      if (yearFilter !== 'all' && item.year !== Number(yearFilter)) return false
+      if (specialtyId !== 'all' && item.specialtyId !== specialtyId) return false
       if (!query) return true
       return [
         item.title.fr,
@@ -101,6 +122,7 @@ export default function ExamsPage() {
       ...emptyDraft,
       subjectId: subjects.items[0]?.id ?? '',
       levelId: levels.items[0]?.id ?? '',
+      specialtyId: specialties.items[0]?.id ?? '',
     })
     setFormError('')
     setEditorOpen(true)
@@ -117,6 +139,9 @@ export default function ExamsPage() {
       session: item.session,
       type: item.type,
       pages: String(item.pages),
+      hasCorrection: item.hasCorrection ?? false,
+      correctionLabel: item.correctionLabel ?? '',
+      specialtyId: item.specialtyId ?? '',
     })
     setFormError('')
     setEditorOpen(true)
@@ -142,6 +167,11 @@ export default function ExamsPage() {
       type: draft.type,
       pages: Number(draft.pages) || 1,
       fileType: 'PDF' as const,
+      hasCorrection: draft.hasCorrection,
+      correctionLabel: draft.hasCorrection
+        ? draft.correctionLabel.trim() || copy.exams.correctionBadge
+        : undefined,
+      specialtyId: draft.specialtyId || undefined,
     }
 
     if (editing) await collection.update(editing.id, payload)
@@ -162,6 +192,7 @@ export default function ExamsPage() {
         `Session : ${copy.exams.sessions[item.session]}`,
         `Type : ${copy.exams.types[item.type]}`,
         `Pages : ${item.pages}`,
+        ...(item.hasCorrection ? [copy.exams.correctionNote] : []),
         '',
         copy.exams.downloadNote,
       ],
@@ -172,13 +203,19 @@ export default function ExamsPage() {
     collection.loading ||
     subjects.loading ||
     levels.loading ||
+    specialties.loading ||
     favourites.loading
   const error =
-    collection.error || subjects.error || levels.error || favourites.error
+    collection.error ||
+    subjects.error ||
+    levels.error ||
+    specialties.error ||
+    favourites.error
   const reload = () => {
     collection.reload()
     subjects.reload()
     levels.reload()
+    specialties.reload()
     favourites.reload()
   }
 
@@ -230,6 +267,42 @@ export default function ExamsPage() {
             })),
           ]}
         />
+        <DemoFilterSelect
+          label={copy.exams.fields.type}
+          value={examType}
+          onChange={setExamType}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.type} — ${copy.common.all}` },
+            ...Object.entries(copy.exams.types).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.exams.fields.year}
+          value={yearFilter}
+          onChange={setYearFilter}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.year} — ${copy.common.all}` },
+            ...availableYears.map((value) => ({
+              value: String(value),
+              label: String(value),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.exams.fields.specialty}
+          value={specialtyId}
+          onChange={setSpecialtyId}
+          options={[
+            { value: 'all', label: `${copy.exams.fields.specialty} — ${copy.common.all}` },
+            ...specialties.items.map((item) => ({
+              value: item.id,
+              label: pick(item.name, language),
+            })),
+          ]}
+        />
       </DemoToolbar>
 
       {saved ? (
@@ -263,6 +336,14 @@ export default function ExamsPage() {
                     {item.year}
                   </span>
                 </div>
+                {item.hasCorrection ? (
+                  <div className="mt-3">
+                    <Badge tone="teal">{copy.exams.correctionBadge}</Badge>
+                    <p className="mt-1.5 text-xs leading-5 text-campus-navy/50">
+                      {item.correctionLabel ?? copy.exams.correctionNote}
+                    </p>
+                  </div>
+                ) : null}
                 <h2 className="mt-3 text-base font-bold leading-snug text-campus-navy">
                   {pick(item.title, language)}
                 </h2>
@@ -276,6 +357,11 @@ export default function ExamsPage() {
                   <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
                     {copy.exams.types[item.type]} · {item.pages} p.
                   </span>
+                  {specialtyName(item.specialtyId) ? (
+                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">
+                      {specialtyName(item.specialtyId)}
+                    </span>
+                  ) : null}
                 </div>
                 <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
                   <Button variant="ghost" size="sm" onClick={() => download(item)}>
@@ -423,6 +509,51 @@ export default function ExamsPage() {
               }
             />
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.exams.fields.specialty}
+              value={draft.specialtyId}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  specialtyId: event.target.value,
+                }))
+              }
+              options={[
+                { value: '', label: copy.common.none },
+                ...specialties.items.map((item) => ({
+                  value: item.id,
+                  label: pick(item.name, language),
+                })),
+              ]}
+            />
+            <label className="flex items-center gap-2.5 rounded-xl border border-campus-navy/10 bg-campus-white px-3.5 py-2.5 text-sm font-semibold text-campus-navy">
+              <input
+                type="checkbox"
+                checked={draft.hasCorrection}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    hasCorrection: event.target.checked,
+                  }))
+                }
+                className="size-4 accent-campus-teal"
+              />
+              {copy.exams.correctionBadge}
+            </label>
+          </div>
+          {draft.hasCorrection ? (
+            <FormField
+              label={copy.exams.fields.correctionLabel}
+              value={draft.correctionLabel}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  correctionLabel: event.target.value,
+                }))
+              }
+            />
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
               label={copy.exams.fields.session}

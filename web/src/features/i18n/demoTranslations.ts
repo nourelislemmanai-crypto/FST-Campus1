@@ -269,6 +269,7 @@ export interface DemoTranslation {
         'draft' | 'submitted' | 'under_review' | 'published' | 'rejected',
         string
       >
+      workflowStatus: string
       submitForReview: string
       startReview: string
       approvePublish: string
@@ -896,6 +897,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           published: 'Publiée',
           rejected: 'Rejetée',
         },
+        workflowStatus: 'Circuit de validation',
         submitForReview: 'Soumettre pour révision',
         startReview: 'Mettre en révision',
         approvePublish: 'Approuver et publier',
@@ -1654,6 +1656,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           published: 'منشورة',
           rejected: 'مرفوضة',
         },
+        workflowStatus: 'مسار المصادقة',
         submitForReview: 'إرسال للمراجعة',
         startReview: 'بدء المراجعة',
         approvePublish: 'الموافقة والنشر',

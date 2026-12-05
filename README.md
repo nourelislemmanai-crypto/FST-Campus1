@@ -1,0 +1,167 @@
+# FST Campus
+
+Plateforme numérique de la communauté universitaire de la **FST Sidi Bouzid** :
+site web, application Android native et backend Supabase partagé.
+
+> **État actuel : Étape 5 — Intégration Supabase préparée.**
+> Le schéma PostgreSQL, les politiques RLS et les écrans d’authentification
+> FR/AR sont implémentés. **Les migrations ne sont pas encore appliquées** et
+> une clé publishable doit être fournie dans `web/.env.local`. Aucun module
+> métier académique n’est encore développé et aucune donnée officielle n’est
+> inventée ou publiée.
+
+## Stack technique
+
+| Partie | Technologies |
+|---|---|
+| Web | React, Vite, TypeScript, Tailwind CSS, React Router |
+| Android | Java natif + XML (Android Studio), sans WebView ni Capacitor |
+| Backend | Supabase : PostgreSQL, Auth, Storage, Realtime, RLS |
+| Versionnage | Git + GitHub |
+
+## Structure du dépôt
+
+```text
+fst-campus/
+├── web/                  # Application React + Vite + TypeScript
+│   └── src/
+│       ├── components/   # Composants réutilisables (UI + layout)
+│       ├── layouts/      # Layouts Public / Student / Teacher / Admin
+│       ├── pages/        # Pages par rôle
+│       ├── features/     # Modules métier + i18n
+│       ├── hooks/
+│       ├── services/
+│       ├── integrations/
+│       ├── types/
+│       └── utils/
+├── android/              # Application Android native (Java + XML)
+├── supabase/             # Migrations, seed, fonctions, configuration
+├── docs/                 # Documentation technique
+├── README.md
+└── DEVELOPMENT_PROGRESS.md
+```
+
+## Prérequis
+
+- Node.js 20+ (testé avec Node.js 26)
+- npm 10+ (testé avec npm 11)
+- Git
+- Android Studio + SDK Android (pour l’application mobile, plus tard)
+
+## Lancer le site web
+
+1. Copier `web/.env.example` vers `web/.env.local` et renseigner :
+
+```env
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+2. Installer et démarrer :
+
+```bash
+cd "/Users/macbook/Documents/Default Project/fst-campus/web"
+npm install
+npm run dev
+```
+
+Ouvrir ensuite : **http://localhost:5173**
+
+Si la clé publishable est absente ou ressemble à une clé secrète, l’application
+affiche un écran de configuration et ne tente aucune connexion Supabase.
+
+### Vérifier le build de production
+
+```bash
+cd "/Users/macbook/Documents/Default Project/fst-campus/web"
+npm run lint
+npm run build
+npm run preview
+```
+
+## Palette temporaire
+
+| Couleur | Valeur |
+|---|---|
+| Navy | `#173B67` |
+| Blue | `#2879C8` |
+| Teal | `#20A68A` |
+| Fond clair | `#F2F5F9` |
+| Blanc | `#FFFFFF` |
+| Accent orange | `#F59E0B` |
+
+Les polices prévues sont **Inter** (français) et **Cairo** (arabe, RTL).
+
+## Design system et langues
+
+- Design system dans `web/src/components/ui/` (boutons, cartes, badges,
+  titres de section, conteneurs, icônes).
+- Layout public dans `web/src/layouts/PublicLayout.tsx`.
+- Traductions dans `web/src/features/i18n/translations.ts`.
+- Bascule FR / AR mémorisée dans `localStorage`.
+- Le sens du document (`ltr` / `rtl`), la police et les métadonnées sont mis à
+  jour automatiquement.
+- Tests responsive effectués à 1440 px et 390 px, en français et en arabe.
+
+## Configuration Supabase
+
+Le projet Supabase est relié côté client via `@supabase/supabase-js` :
+
+- `web/src/integrations/supabase/env.ts` : lecture et validation des variables.
+- `web/src/integrations/supabase/client.ts` : client navigateur.
+- `web/src/types/database.ts` : types du schéma.
+
+Variables attendues dans `web/.env.local` (fichier ignoré par Git) :
+
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
+
+- Seule une clé **publishable** (`sb_publishable_...`) ou **anon** peut être
+  utilisée dans le navigateur.
+- Une clé **secrète** (`sb_secret_...`) ou un JWT `service_role` est refusé par
+  le client et ne doit jamais être préfixé par `VITE_`.
+- Si une clé secrète a été exposée, la réinitialiser dans le tableau de bord.
+
+### Migrations
+
+Les migrations sont dans `supabase/migrations/` et doivent être exécutées dans
+l’ordre :
+
+1. `20261204000100_stage5_initial_schema.sql`
+2. `20261204000200_stage5_rls_policies.sql`
+
+Voir `supabase/README.md` pour les commandes, les vérifications RLS et
+l’amorçage manuel du premier administrateur.
+
+## Authentification et rôles
+
+| Route | Accès |
+|---|---|
+| `/auth/login` | Public |
+| `/auth/register` | Public — étudiant ou enseignant uniquement |
+| `/auth/forgot-password` | Public |
+| `/auth/reset-password` | Public (lien email) |
+| `/compte` | Utilisateur connecté |
+| `/espace/etudiant` | Rôle `student` |
+| `/espace/enseignant` | Rôle `teacher` |
+| `/espace/administration` | Rôle `admin` |
+| `/acces-refuse` | Page 403 |
+
+- La session est persistée et rafraîchie automatiquement.
+- Les routes protégées redirigent vers la connexion en conservant la destination.
+- Les gardes de rôle sont doublées par les politiques RLS côté PostgreSQL.
+- Le rôle `admin` ne peut pas être demandé depuis l’inscription publique ; il est
+  attribué manuellement par SQL après validation.
+- Les erreurs Supabase sont converties en clés de traduction FR/AR ; aucun
+  message brut du fournisseur n’est affiché.
+
+## Règles du projet
+
+- Ne pas inventer de données officielles (horaires, salles, notes, examens).
+- Les spécialités, matières, coefficients et règles de calcul restent
+  configurables.
+- La sécurité des notes et des données privées repose sur les politiques RLS
+  de Supabase.
+- L’application Android sera native (Java + XML), connectée au même backend.

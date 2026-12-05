@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/*
+ * FST Campus — design tokens (temporary professional palette)
+ * These values are centralised so they can be replaced by the official
+ * FST Sidi Bouzid identity when it becomes available.
+ */
+@theme {
+  --color-campus-navy: #173b67;
+  --color-campus-blue: #2879c8;
+  --color-campus-teal: #20a68a;
+  --color-campus-surface: #f2f5f9;
+  --color-campus-white: #ffffff;
+  --color-campus-accent: #f59e0b;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-arabic: "Cairo", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 18px 45px -38px rgba(23, 59, 103, 0.55);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  [dir="rtl"] {
+    font-family: var(--font-arabic);
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100svh;
+    margin: 0;
+    background-color: var(--color-campus-surface);
+    color: var(--color-campus-navy);
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-campus-teal) 25%, white);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

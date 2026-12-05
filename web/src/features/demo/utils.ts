@@ -26,10 +26,6 @@ export function formatNumber(value: number, language: Language): string {
   }).format(value)
 }
 
-export function weightedAverage(cc: number, exam: number): number {
-  return Math.round((cc * 0.4 + exam * 0.6) * 100) / 100
-}
-
 export function createId(prefix: string): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return `${prefix}-${crypto.randomUUID()}`

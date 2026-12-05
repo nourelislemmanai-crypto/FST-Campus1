@@ -203,6 +203,7 @@ export interface DemoTranslation {
     formTitle: string
     emptyTitle: string
     emptyText: string
+    legendTitle: string
     legend: string
   }
   exams: {
@@ -616,7 +617,9 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       formTitle: 'Note de démonstration',
       emptyTitle: 'Aucune note',
       emptyText: 'Aucune note pour cet étudiant et ce semestre.',
-      legend: 'Les notes et statuts sont fictifs et ne représentent aucun résultat officiel.',
+      legendTitle: 'Règles de démonstration — exemple, non officielles',
+      legend:
+        'Moyenne = contrôle continu 40 % + examen 60 % ; validé ≥ 10, compensé ≥ 9. Ces règles sont des exemples configurables pour la démonstration : elles ne représentent aucune règle officielle de la FST, et les notes affichées sont fictives.',
     },
     exams: {
       title: 'Examens',
@@ -1106,7 +1109,9 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       formTitle: 'درجة تجريبية',
       emptyTitle: 'لا توجد درجات',
       emptyText: 'لا توجد درجات لهذا الطالب وهذا السداسي.',
-      legend: 'الدرجات والحالات افتراضية ولا تمثل أي نتيجة رسمية.',
+      legendTitle: 'قواعد تجريبية — مثال، غير رسمية',
+      legend:
+        'المعدل = المراقبة المستمرة 40٪ + الامتحان 60٪؛ مستوفى ≥ 10، تعويض ≥ 9. هذه القواعد أمثلة قابلة للإعداد للعرض التجريبي: لا تمثل أي قاعدة رسمية للكلية، والدرجات المعروضة افتراضية.',
     },
     exams: {
       title: 'الامتحانات',

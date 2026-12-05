@@ -12,8 +12,11 @@ import {
   createId,
   formatNumber,
   pick,
-  weightedAverage,
 } from '../../features/demo/utils'
+import {
+  gradeStatus,
+  weightedAverage,
+} from '../../features/demo/gradingRules'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { ResultRecord } from '../../features/demo/types'
@@ -149,8 +152,10 @@ export default function ResultsPage() {
   }
 
   const statusOf = (average: number) => {
-    if (average >= 10) return { label: copy.results.validated, tone: 'teal' as const }
-    if (average >= 9)
+    const status = gradeStatus(average)
+    if (status === 'validated')
+      return { label: copy.results.validated, tone: 'teal' as const }
+    if (status === 'compensated')
       return { label: copy.results.compensated, tone: 'accent' as const }
     return { label: copy.results.failed, tone: 'neutral' as const }
   }
@@ -203,6 +208,20 @@ export default function ResultsPage() {
           {copy.results.overallHint}
         </p>
       </Card>
+
+      {/* Prominent demo-rules banner: the weights and thresholds below
+          are example demo rules, NOT official FST rules. */}
+      <div
+        role="note"
+        className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4"
+      >
+        <p className="text-sm font-bold leading-6 text-amber-900">
+          {copy.results.legendTitle}
+        </p>
+        <p className="mt-1 text-sm leading-6 text-amber-900/80">
+          {copy.results.legend}
+        </p>
+      </div>
 
       {saved ? (
         <p
@@ -291,8 +310,6 @@ export default function ResultsPage() {
           </div>
         )}
       </div>
-
-      <p className="mt-4 text-xs text-campus-navy/45">{copy.results.legend}</p>
 
       <Modal
         open={editorOpen}

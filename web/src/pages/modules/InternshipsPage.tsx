@@ -59,14 +59,6 @@ export default function InternshipsPage() {
   const [draft, setDraft] = useState<InternshipDraft>(emptyDraft)
   const [formError, setFormError] = useState('')
   const [deleting, setDeleting] = useState<Internship | null>(null)
-  const [applying, setApplying] = useState<Internship | null>(null)
-  const [application, setApplication] = useState({
-    name: '',
-    email: '',
-    message: '',
-  })
-  const [applicationError, setApplicationError] = useState('')
-  const [applicationSent, setApplicationSent] = useState(false)
   const [saved, setSaved] = useState(false)
 
   usePageTitle(copy.internships.title)
@@ -153,26 +145,6 @@ export default function InternshipsPage() {
 
     setEditorOpen(false)
     setSaved(true)
-  }
-
-  const openApply = (item: Internship) => {
-    setApplying(item)
-    setApplication({ name: '', email: '', message: '' })
-    setApplicationError('')
-    setApplicationSent(false)
-  }
-
-  const submitApplication = () => {
-    if (
-      !application.name.trim() ||
-      !application.email.trim() ||
-      !application.email.includes('@')
-    ) {
-      setApplicationError(copy.common.required)
-      return
-    }
-    setApplicationError('')
-    setApplicationSent(true)
   }
 
   return (
@@ -298,9 +270,6 @@ export default function InternshipsPage() {
                   </div>
                 </dl>
                 <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-campus-navy/10 pt-3">
-                  <Button size="sm" onClick={() => openApply(item)}>
-                    {copy.internships.fields.apply}
-                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -467,93 +436,6 @@ export default function InternshipsPage() {
             </p>
           ) : null}
         </form>
-      </Modal>
-
-      <Modal
-        open={Boolean(applying)}
-        title={copy.internships.fields.applicationTitle}
-        description={
-          applying ? pick(applying.title, language) : copy.internships.fields.applicationNote
-        }
-        onClose={() => setApplying(null)}
-        closeLabel={copy.common.close}
-        footer={
-          applicationSent ? (
-            <Button onClick={() => setApplying(null)}>
-              {copy.common.close}
-            </Button>
-          ) : (
-            <>
-              <Button variant="outline" onClick={() => setApplying(null)}>
-                {copy.common.cancel}
-              </Button>
-              <Button type="submit" form="application-form">
-                {copy.internships.fields.submitApplication}
-              </Button>
-            </>
-          )
-        }
-      >
-        {applicationSent ? (
-          <p
-            role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-800"
-          >
-            {copy.internships.fields.applicationSent}
-          </p>
-        ) : (
-          <form
-            id="application-form"
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              submitApplication()
-            }}
-          >
-            <FormField
-              label={copy.internships.fields.applicantName}
-              value={application.name}
-              onChange={(event) =>
-                setApplication((current) => ({
-                  ...current,
-                  name: event.target.value,
-                }))
-              }
-              required
-            />
-            <FormField
-              label={copy.internships.fields.applicantEmail}
-              type="email"
-              value={application.email}
-              onChange={(event) =>
-                setApplication((current) => ({
-                  ...current,
-                  email: event.target.value,
-                }))
-              }
-              required
-            />
-            <TextareaField
-              label={copy.internships.fields.message}
-              value={application.message}
-              rows={4}
-              onChange={(event) =>
-                setApplication((current) => ({
-                  ...current,
-                  message: event.target.value,
-                }))
-              }
-            />
-            <p className="rounded-xl border border-campus-blue/20 bg-campus-blue/5 px-3.5 py-3 text-xs leading-6 text-campus-navy/70">
-              {copy.internships.fields.applicationNote}
-            </p>
-            {applicationError ? (
-              <p role="alert" className="text-sm font-medium text-red-600">
-                {applicationError}
-              </p>
-            ) : null}
-          </form>
-        )}
       </Modal>
 
       <ConfirmDialog

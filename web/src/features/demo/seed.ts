@@ -773,7 +773,6 @@ export const seedDatabase: DemoDatabase = {
       size: '—',
       updatedAt: '2026-12-01',
       downloads: 0,
-      url: 'https://example.invalid/demo/video-introduction-web',
     },
     {
       id: 'res-10',
@@ -795,7 +794,6 @@ export const seedDatabase: DemoDatabase = {
       size: '—',
       updatedAt: '2026-11-30',
       downloads: 0,
-      url: 'https://example.invalid/demo/lien-externe-react',
     },
   ],
   students: [

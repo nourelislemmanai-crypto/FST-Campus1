@@ -78,16 +78,15 @@ export default function StudyPlannerPage() {
     resetTimer,
     toggleTimer,
   } = usePomodoro((minutes) => {
-    // Honesty (Phase 0, D5): a completed session is recorded ONLY against
-    // the task the user explicitly selected in the dropdown above. With
-    // no task selected there is no silent fallback to an arbitrary task
-    // (previously tasks.items[0]) — no session is recorded at all.
-    // StudySession.taskId is a required field, so an unattributed
-    // session cannot be stored; the timer itself still works.
-    if (!timerTaskId) return
+    // Honesty (Phase 0, D5): a completed session is recorded against the
+    // task the user explicitly selected in the dropdown above — or, with
+    // no task selected, as an unattributed session (taskId null), shown
+    // as "sans tâche" in the session list. It is never silently dropped
+    // and never misattributed to an arbitrary task (previously
+    // tasks.items[0]). StudySession.taskId is nullable for this.
     void createSession({
       id: createId('sess'),
-      taskId: timerTaskId,
+      taskId: timerTaskId || null,
       minutes,
       date: new Date().toISOString().slice(0, 10),
       kind: 'pomodoro',
@@ -350,7 +349,9 @@ export default function StudyPlannerPage() {
                       className="flex items-center justify-between gap-2 rounded-xl border border-campus-navy/10 bg-campus-surface/60 px-3 py-2 text-sm"
                     >
                       <span className="min-w-0 truncate text-campus-navy">
-                        {task?.title ?? copy.common.notSpecified}
+                        {session.taskId
+                          ? (task?.title ?? copy.common.notSpecified)
+                          : copy.planner.noTask}
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
                         {copy.planner.kinds[session.kind]} · {session.minutes}{' '}

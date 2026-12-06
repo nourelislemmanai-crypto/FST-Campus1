@@ -159,9 +159,10 @@ export function UpcomingEventsWidget() {
 /**
  * Compact Pomodoro widget: the same shared timer hook as the Study
  * Planner page (features/demo/usePomodoro.ts). A completed session is
- * recorded only against the task explicitly selected in the dropdown
- * below — with no task selected, no session is recorded (no silent
- * fallback to an arbitrary task; see StudyPlannerPage, D5).
+ * recorded against the task explicitly selected in the dropdown below —
+ * or, with no task selected, as an unattributed session (taskId null),
+ * shown as "sans tâche" in the planner's session list; never dropped,
+ * never misattributed (see StudyPlannerPage, D5).
  */
 export function PomodoroWidget() {
   const { copy } = useDemoCopy()
@@ -179,10 +180,12 @@ export function PomodoroWidget() {
     resetTimer,
     toggleTimer,
   } = usePomodoro((minutes) => {
-    if (!timerTaskId) return
+    // Honesty (Phase 0, D5): recorded against the explicitly selected
+    // task, or unattributed (taskId null) when none is selected — never
+    // dropped, never misattributed. See StudyPlannerPage.
     void sessions.create({
       id: createId('sess'),
-      taskId: timerTaskId,
+      taskId: timerTaskId || null,
       minutes,
       date: todayIso(),
       kind: 'pomodoro',

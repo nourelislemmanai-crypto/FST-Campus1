@@ -298,7 +298,10 @@ export type StudySessionKind = 'pomodoro' | 'revision'
 
 export interface StudySession {
   id: string
-  taskId: string
+  // Nullable (Phase 0, D5): a completed Pomodoro with no task selected is
+  // recorded unattributed (taskId null) instead of being silently dropped
+  // or misattributed to an arbitrary task. Consumers must handle null.
+  taskId: string | null
   minutes: number
   date: string
   kind: StudySessionKind

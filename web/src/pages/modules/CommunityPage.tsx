@@ -14,11 +14,15 @@ import { createId, formatDate } from '../../features/demo/utils'
 import { SEEN_POSTS_KEY } from '../../features/demo/communitySeen'
 import {
   canViewGroup,
+  checkPostRateLimit,
   countRevisionGroupsCreatedBy,
   creatableGroupTypes,
+  findDuplicatePost,
   groupMemberCount,
   groupPostStats,
   isAcademicGroupType,
+  isAuthorBlockedForViewer,
+  isGroupArchived,
   isGroupDiscoverable,
   isGroupMember,
   MAX_REVISION_GROUPS_PER_USER,
@@ -130,6 +134,7 @@ export default function CommunityPage() {
   const moderation = useDemoCollection('moderationActions')
   const groups = useDemoCollection('communityGroups')
   const memberships = useDemoCollection('groupMemberships')
+  const blocks = useDemoCollection('userBlocks')
   const subjects = useDemoCollection('subjects')
   const favourites = useFavourites()
 
@@ -195,6 +200,9 @@ export default function CommunityPage() {
   const [groupFormError, setGroupFormError] = useState('')
   const [groupNotice, setGroupNotice] = useState('')
   const [createdGroupId, setCreatedGroupId] = useState<string | null>(null)
+  // L3.6 anti-spam: duplicate warning pending confirmation in the
+  // editor (« Publier quand même »). Reset on open and on draft edit.
+  const [duplicatePending, setDuplicatePending] = useState(false)
 
   usePageTitle(copy.community.title)
 
@@ -231,27 +239,47 @@ export default function CommunityPage() {
 
   const selected = posts.items.find((item) => item.id === selectedId) ?? null
 
-  /** A hidden/removed post is visible only to the demo admin. */
+  /**
+   * L3.5 visibility: `hidden_pending` content is invisible to
+   * readers (demo admin only, plus the moderation queue);
+   * `removed` content stays as a « Supprimé par la modération »
+   * placeholder for everyone — never a silent disappearance. The
+   * admin still sees the real content with its status badge.
+   * L3.6: content by an author the viewer blocked is invisible to
+   * the viewer (seeded ownerless content, authorId null, is never
+   * hidden by a block — D14).
+   */
+  const isBlockedAuthor = (authorId: string | null | undefined) =>
+    isAuthorBlockedForViewer(blocks.items, sessionProfileId, authorId)
   const canSeePost = (post: CommunityPost) =>
-    post.status === undefined ||
-    post.status === 'visible' ||
-    isDemoAdmin
+    !isBlockedAuthor(post.authorId) &&
+    (post.status === undefined ||
+      post.status === 'visible' ||
+      post.status === 'removed' ||
+      isDemoAdmin)
   const canSeeComment = (comment: CommunityComment) =>
-    comment.status === undefined ||
-    comment.status === 'visible' ||
-    isDemoAdmin
+    !isBlockedAuthor(comment.authorId) &&
+    (comment.status === undefined ||
+      comment.status === 'visible' ||
+      comment.status === 'removed' ||
+      isDemoAdmin)
 
   const acceptedCommentFor = (postId: string) =>
     comments.items.find(
       (comment) =>
         comment.postId === postId &&
         comment.isAccepted &&
-        !comment.deletedAt,
+        !comment.deletedAt &&
+        canSeeComment(comment) &&
+        comment.status !== 'removed',
     ) ?? null
 
   const commentCountFor = (postId: string) =>
     comments.items.filter(
-      (comment) => comment.postId === postId && !comment.deletedAt,
+      (comment) =>
+        comment.postId === postId &&
+        !comment.deletedAt &&
+        canSeeComment(comment),
     ).length
 
   const query = search.trim().toLowerCase()
@@ -260,7 +288,10 @@ export default function CommunityPage() {
     // comment still finds the post.
     const commentTextByPost = new Map<string, string>()
     for (const comment of comments.items) {
-      if (comment.deletedAt) continue
+      // Hidden/removed/blocked comment bodies must not leak through
+      // search matching.
+      if (comment.deletedAt || !canSeeComment(comment)) continue
+      if (comment.status === 'removed' && !isDemoAdmin) continue
       const current = commentTextByPost.get(comment.postId) ?? ''
       commentTextByPost.set(comment.postId, `${current} ${comment.body}`)
     }
@@ -288,15 +319,16 @@ export default function CommunityPage() {
           if (acceptedCommentFor(item.id)) return false
         }
         if (!query) return true
-        const haystack = [
-          item.title,
-          item.body,
-          item.author,
-          commentTextByPost.get(item.id) ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-        return haystack.includes(query)
+        const removedForReader = item.status === 'removed' && !isDemoAdmin
+        const haystack = removedForReader
+          ? [commentTextByPost.get(item.id) ?? '']
+          : [
+              item.title,
+              item.body,
+              item.author,
+              commentTextByPost.get(item.id) ?? '',
+            ]
+        return haystack.join(' ').toLowerCase().includes(query)
       })
     // Pinned posts always sort first (L2.5), then the chosen sort.
     const bySort = (left: CommunityPost, right: CommunityPost) => {
@@ -318,7 +350,7 @@ export default function CommunityPage() {
         bySort(left, right),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts.items, comments.items, groups.items, memberships.items, groupFilter, query, sort, unansweredOnly, isDemoAdmin, sessionProfileId])
+  }, [posts.items, comments.items, groups.items, memberships.items, blocks.items, groupFilter, query, sort, unansweredOnly, isDemoAdmin, sessionProfileId])
 
   const selectedComments = useMemo(
     () =>
@@ -331,7 +363,7 @@ export default function CommunityPage() {
           return left.createdAt.localeCompare(right.createdAt)
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [comments.items, selectedId, isDemoAdmin],
+    [comments.items, blocks.items, selectedId, isDemoAdmin, sessionProfileId],
   )
 
   const topLevelComments = useMemo(
@@ -525,6 +557,7 @@ export default function CommunityPage() {
     setEditing(null)
     setDraft(emptyDraft)
     setFormError('')
+    setDuplicatePending(false)
     setEditorOpen(true)
   }
 
@@ -542,10 +575,11 @@ export default function CommunityPage() {
       kind: item.kind ?? 'discussion',
     })
     setFormError('')
+    setDuplicatePending(false)
     setEditorOpen(true)
   }
 
-  const handleSave = async () => {
+  const handleSave = async (confirmDuplicate = false) => {
     if (!canWrite || displayName === null) return
     if (editing && !canManagePost(editing)) return
     if (!draft.title.trim() || !draft.body.trim() || !draft.group) {
@@ -572,6 +606,38 @@ export default function CommunityPage() {
     const targetGroup = targetGroupId
       ? groupById.get(targetGroupId)
       : undefined
+    // L3.6 anti-spam, creation only (editing one's own post is not
+    // a new publication; comments are NOT rate-limited — Q3 counts
+    // posts). Rate limit first (hard, polite refusal with delay),
+    // then duplicate detection (warning + « Publier quand même »,
+    // never a hard refusal). Duplicate scope: the session's own
+    // posts only — matching another member's post would leak the
+    // existence of content the author may not be able to see.
+    if (!editing && sessionProfileId !== null) {
+      const nowIso = new Date().toISOString()
+      const rate = checkPostRateLimit(posts.items, sessionProfileId, nowIso)
+      if (!rate.allowed) {
+        setFormError(
+          copy.groups.rateLimit.replace(
+            '{minutes}',
+            String(rate.retryAfterMinutes),
+          ),
+        )
+        return
+      }
+      if (!confirmDuplicate) {
+        const duplicate = findDuplicatePost(
+          posts.items.filter((item) => item.authorId === sessionProfileId),
+          draft.title,
+          draft.body,
+          nowIso,
+        )
+        if (duplicate) {
+          setDuplicatePending(true)
+          return
+        }
+      }
+    }
     const payload = {
       title: draft.title.trim(),
       body: draft.body.trim(),
@@ -590,10 +656,14 @@ export default function CommunityPage() {
         author: displayName,
         authorId: sessionProfileId,
         authorRole: role ?? null,
-        createdAt: new Date().toISOString().slice(0, 10),
+        // L3.6: full ISO timestamp (not date-only) so the rate-limit
+        // and duplicate windows can actually be computed; display
+        // sites slice(0, 10) before formatDate.
+        createdAt: new Date().toISOString(),
         likes: 0,
       })
     setEditorOpen(false)
+    setDuplicatePending(false)
     setSaved(true)
   }
 
@@ -724,6 +794,14 @@ export default function CommunityPage() {
   // --- Comments (L2.1, L2.2) ---------------------------------------------
   const handleSendComment = async () => {
     if (!canWrite || !selected || displayName === null) return
+    // Archived group = read-only (publishing/commenting blocked;
+    // reporting stays possible, L3.5). No commenting on a post
+    // removed by moderation either (admin excepted).
+    const selectedGroupRow = selected.groupId
+      ? groupById.get(selected.groupId)
+      : undefined
+    if (selectedGroupRow && isGroupArchived(selectedGroupRow)) return
+    if (selected.status === 'removed' && !isDemoAdmin) return
     if (!commentBody.trim()) {
       setCommentError(copy.common.required)
       return
@@ -749,6 +827,11 @@ export default function CommunityPage() {
   const handleSendReply = async (parent: CommunityComment) => {
     if (!canWrite || !selected || displayName === null) return
     if (parent.deletedAt) return
+    const selectedGroupRow = selected.groupId
+      ? groupById.get(selected.groupId)
+      : undefined
+    if (selectedGroupRow && isGroupArchived(selectedGroupRow)) return
+    if (selected.status === 'removed' && !isDemoAdmin) return
     if (!replyBody.trim()) {
       setReplyError(copy.common.required)
       return
@@ -819,7 +902,8 @@ export default function CommunityPage() {
       (row) =>
         row.targetType === reporting.targetType &&
         row.targetId === reporting.targetId &&
-        row.reporterId === sessionProfileId,
+        row.reporterId === sessionProfileId &&
+        row.status === 'open',
     )
     if (already) {
       setReportNotice(copy.community.reportAlreadyFiled)
@@ -849,6 +933,7 @@ export default function CommunityPage() {
     moderation.loading ||
     groups.loading ||
     memberships.loading ||
+    blocks.loading ||
     subjects.loading
   const error =
     posts.error ||
@@ -859,6 +944,7 @@ export default function CommunityPage() {
     moderation.error ||
     groups.error ||
     memberships.error ||
+    blocks.error ||
     subjects.error
   const reload = () => {
     posts.reload()
@@ -869,6 +955,7 @@ export default function CommunityPage() {
     moderation.reload()
     groups.reload()
     memberships.reload()
+    blocks.reload()
     subjects.reload()
   }
 
@@ -924,6 +1011,9 @@ export default function CommunityPage() {
 
   const renderComment = (comment: CommunityComment, depth: 0 | 1) => {
     const deleted = Boolean(comment.deletedAt)
+    // L3.5: removed by moderation → placeholder for readers (the
+    // admin still sees the content + badge); replies stay in place.
+    const removedForReader = comment.status === 'removed' && !isDemoAdmin
     const hidden = comment.status !== undefined && comment.status !== 'visible'
     const accepted = comment.isAccepted === true && !deleted
     const replies = depth === 0 ? repliesOf(comment.id) : []
@@ -938,9 +1028,11 @@ export default function CommunityPage() {
               : 'rounded-2xl border border-campus-navy/10 bg-campus-white p-4'
         }
       >
-        {deleted ? (
+        {deleted || removedForReader ? (
           <p className="text-sm italic text-campus-navy/45">
-            {copy.community.deletedComment}
+            {removedForReader
+              ? copy.community.removedNote
+              : copy.community.deletedComment}
           </p>
         ) : (
           <>
@@ -983,7 +1075,9 @@ export default function CommunityPage() {
                     {copy.community.markAccepted}
                   </button>
                 ) : null}
-                {canWrite ? (
+                {canWrite &&
+                !(selectedGroup && isGroupArchived(selectedGroup)) &&
+                !(selected?.status === 'removed' && !isDemoAdmin) ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -1067,7 +1161,7 @@ export default function CommunityPage() {
             )}
           </>
         )}
-        {replyToId === comment.id && !deleted ? (
+        {replyToId === comment.id && !deleted && !removedForReader ? (
           <div className="mt-3 rounded-xl border border-campus-blue/20 bg-campus-blue/5 p-3">
             <label
               htmlFor={`reply-${comment.id}`}
@@ -1136,7 +1230,12 @@ export default function CommunityPage() {
 
   const renderGroupCard = (item: CommunityGroup) => {
     const membership = myMembership(item.id)
-    const stats = groupPostStats(posts.items, item.id)
+    // L3.6: posts by blocked authors do not inflate the activity
+    // count shown to the blocker.
+    const stats = groupPostStats(
+      posts.items.filter((post) => !isBlockedAuthor(post.authorId)),
+      item.id,
+    )
     const memberCount = groupMemberCount(memberships.items, item.id)
     // L3.4 — a discoverable-but-restricted group (`request`,
     // non-member) shows name/type/member count only: no post stats,
@@ -1183,7 +1282,7 @@ export default function CommunityPage() {
             : stats.count > 0
               ? `${copy.groups.recentActivity.replace('{count}', String(stats.count))}${
                   stats.latestAt
-                    ? ` · ${copy.groups.lastPost.replace('{date}', formatDate(stats.latestAt, language))}`
+                    ? ` · ${copy.groups.lastPost.replace('{date}', formatDate(stats.latestAt.slice(0, 10), language))}`
                     : ''
                 }`
               : copy.groups.noActivity}
@@ -1335,22 +1434,31 @@ export default function CommunityPage() {
                   </Badge>
                 ) : null}
                 <span className="ms-auto text-xs text-campus-navy/45">
-                  {formatDate(selected.createdAt, language)}
+                  {formatDate(selected.createdAt.slice(0, 10), language)}
                 </span>
               </div>
-              <h2 className="mt-3 text-xl font-bold text-campus-navy">
-                {selected.title}
-              </h2>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
-                <span>{displayAuthor(selected)}</span>
-                {roleBadge(selected, selected.anonymous)}
-              </p>
-              <p className="mt-3 text-sm leading-7 text-campus-navy/70">
-                {selected.body}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-campus-navy/10 pt-3">
-                {reactionButtons(selected)}
-              </div>
+              {selected.status === 'removed' && !isDemoAdmin ? (
+                <p className="mt-3 text-base italic text-campus-navy/50">
+                  {copy.community.removedNote}
+                </p>
+              ) : (
+                <>
+                  <h2 className="mt-3 text-xl font-bold text-campus-navy">
+                    {selected.title}
+                  </h2>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
+                    <span>{displayAuthor(selected)}</span>
+                    {roleBadge(selected, selected.anonymous)}
+                  </p>
+                  <p className="mt-3 text-sm leading-7 text-campus-navy/70">
+                    {selected.body}
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-campus-navy/10 pt-3">
+                    {reactionButtons(selected)}
+                  </div>
+                </>
+              )}
+              {selected.status === 'removed' && !isDemoAdmin ? null : (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button
                   variant={
@@ -1410,6 +1518,7 @@ export default function CommunityPage() {
                   </>
                 ) : null}
               </div>
+              )}
             </Card>
 
             <h3 className="mt-8 text-lg font-bold text-campus-navy">
@@ -1425,7 +1534,14 @@ export default function CommunityPage() {
               </ul>
             )}
 
-            {canWrite ? (
+            {selectedGroup && isGroupArchived(selectedGroup) ? (
+              <p
+                role="note"
+                className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+              >
+                {copy.groups.archivedReadOnly}
+              </p>
+            ) : selected.status === 'removed' && !isDemoAdmin ? null : canWrite ? (
               <div className="mt-4 rounded-2xl border border-campus-navy/10 bg-campus-white p-4">
                 <label
                   htmlFor="comment-body"
@@ -1742,6 +1858,8 @@ export default function CommunityPage() {
                 {filtered.map((item) => {
                   const commentCount = commentCountFor(item.id)
                   const savedPost = favourites.isFavourite('post', item.id)
+                  const removedForReader =
+                    item.status === 'removed' && !isDemoAdmin
                   return (
                     <Card key={item.id} className="flex flex-col p-5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1764,7 +1882,7 @@ export default function CommunityPage() {
                           <Badge tone="teal">{copy.community.resolvedLabel}</Badge>
                         ) : null}
                         <span className="text-xs text-campus-navy/45">
-                          {formatDate(item.createdAt, language)}
+                          {formatDate(item.createdAt.slice(0, 10), language)}
                         </span>
                         {savedPost ? (
                           <Badge tone="teal">{copy.community.saved}</Badge>
@@ -1775,17 +1893,29 @@ export default function CommunityPage() {
                         onClick={() => setSelectedId(item.id)}
                         className="mt-3 text-start text-lg font-bold leading-snug text-campus-navy hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                       >
-                        {item.title}
+                        {removedForReader ? (
+                          <span className="italic text-campus-navy/50">
+                            {copy.community.removedNote}
+                          </span>
+                        ) : (
+                          item.title
+                        )}
                       </button>
-                      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
-                        <span>{displayAuthor(item)}</span>
-                        {roleBadge(item, item.anonymous)}
-                      </p>
-                      <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-campus-navy/60">
-                        {item.body}
-                      </p>
+                      {removedForReader ? (
+                        <p className="flex-1" />
+                      ) : (
+                        <>
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
+                            <span>{displayAuthor(item)}</span>
+                            {roleBadge(item, item.anonymous)}
+                          </p>
+                          <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-campus-navy/60">
+                            {item.body}
+                          </p>
+                        </>
+                      )}
                       <div className="mt-4 border-t border-campus-navy/10 pt-3">
-                        {reactionButtons(item)}
+                        {removedForReader ? null : reactionButtons(item)}
                         <div className="mt-2 flex flex-wrap items-center gap-1">
                           <Button
                             variant="ghost"
@@ -1794,18 +1924,22 @@ export default function CommunityPage() {
                           >
                             {copy.community.comments} ({commentCount})
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="ms-auto"
-                            onClick={() => void favourites.toggle('post', item.id)}
-                            aria-pressed={savedPost}
-                          >
-                            {savedPost
-                              ? copy.community.saved
-                              : copy.community.save}
-                          </Button>
-                          {canReport(item) ? (
+                          {removedForReader ? null : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="ms-auto"
+                              onClick={() =>
+                                void favourites.toggle('post', item.id)
+                              }
+                              aria-pressed={savedPost}
+                            >
+                              {savedPost
+                                ? copy.community.saved
+                                : copy.community.save}
+                            </Button>
+                          )}
+                          {!removedForReader && canReport(item) ? (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -1860,18 +1994,20 @@ export default function CommunityPage() {
             label={copy.community.fields.title}
             value={draft.title}
             maxLength={120}
-            onChange={(event) =>
+            onChange={(event) => {
+              setDuplicatePending(false)
               setDraft((current) => ({ ...current, title: event.target.value }))
-            }
+            }}
             required
           />
           <TextareaField
             label={copy.community.fields.body}
             value={draft.body}
             rows={4}
-            onChange={(event) =>
+            onChange={(event) => {
+              setDuplicatePending(false)
               setDraft((current) => ({ ...current, body: event.target.value }))
-            }
+            }}
             required
           />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -1930,6 +2066,23 @@ export default function CommunityPage() {
               ? 'النشر في مجموعة يجعل المنشور ظاهرًا لأعضائها فقط (المجموعات بطلب أو بدعوة). المجموعات مساحات تجريبية: بيانات محاكاة، ظاهرة في هذا المتصفح فقط.'
               : 'Publier dans un groupe rend la publication visible uniquement par ses membres (groupes sur demande ou sur invitation). Les groupes sont des espaces de démonstration : données simulées, visibles dans ce navigateur uniquement.'}
           </p>
+          {duplicatePending ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3"
+            >
+              <p className="text-sm font-semibold leading-6 text-amber-900">
+                {copy.groups.duplicateWarning}
+              </p>
+              <Button
+                size="sm"
+                className="mt-2"
+                onClick={() => void handleSave(true)}
+              >
+                {copy.groups.publishAnyway}
+              </Button>
+            </div>
+          ) : null}
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">
               {formError}

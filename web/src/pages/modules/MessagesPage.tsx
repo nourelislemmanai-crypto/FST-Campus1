@@ -12,6 +12,7 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import {
+  conversationHasBlockedParticipant,
   conversationIncludesName,
   lookupDemoProfile,
 } from '../../features/demo/groups'
@@ -24,6 +25,7 @@ export default function MessagesPage() {
     useDemoIdentity()
   const conversations = useDemoCollection('conversations')
   const messages = useDemoCollection('messages')
+  const blocks = useDemoCollection('userBlocks')
 
   // D6/D15/D17 — messages are signed with the session identity, never
   // with a hardcoded name, and sending requires a session (§6
@@ -121,7 +123,20 @@ export default function MessagesPage() {
     return items[items.length - 1]
   }
 
+  // L3.6: a conversation with a participant I blocked shows an
+  // explicit notice and the composer is disabled — the blocked
+  // person « can no longer contact me » (demo honesty: the label,
+  // not a fake real-time delivery). Past messages stay readable.
+  const selectedBlocked =
+    selected !== null &&
+    conversationHasBlockedParticipant(
+      blocks.items,
+      sessionProfileId,
+      selected.participants,
+    )
+
   const handleSend = async () => {
+    if (selectedBlocked) return
     if (!canSend || displayName === null || !selected || !draft.trim()) {
       setFormError(copy.common.required)
       return
@@ -149,11 +164,13 @@ export default function MessagesPage() {
     setSaved(true)
   }
 
-  const loading = conversations.loading || messages.loading
-  const error = conversations.error || messages.error
+  const loading =
+    conversations.loading || messages.loading || blocks.loading
+  const error = conversations.error || messages.error || blocks.error
   const reload = () => {
     conversations.reload()
     messages.reload()
+    blocks.reload()
   }
 
   const selectedUnread = selected
@@ -326,7 +343,14 @@ export default function MessagesPage() {
                     </ul>
                   )}
 
-                  {canSend ? (
+                  {selectedBlocked ? (
+                    <p
+                      role="note"
+                      className="mt-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+                    >
+                      {copy.blocking.conversationNotice}
+                    </p>
+                  ) : canSend ? (
                     <form
                       className="mt-2 flex flex-col gap-2 border-t border-campus-navy/10 pt-4 sm:flex-row"
                       onSubmit={(event) => {

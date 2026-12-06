@@ -5,6 +5,7 @@ import type {
   GroupMembership,
   PrivacySettings,
   PrivacyVisibility,
+  UserBlock,
 } from './types'
 import type { CommunityGroupType } from './types'
 import { DEMO_USERS } from '../auth/demoUsers'
@@ -501,14 +502,29 @@ export function canViewProfile(
  * Le visiteur peut-il contacter la cible (L3.4, `whoCanMessage`) ?
  * Mêmes règles que `canViewProfile`, sauf : jamais soi-même,
  * jamais un visiteur non connecté.
+ *
+ * L3.6 — point d'extension unique du blocage pour le contact : si
+ * `blocks` est fourni, un blocage dans un sens ou dans l'autre
+ * interdit le contact (j'ai bloqué la cible → je ne peux plus lui
+ * écrire ; la cible m'a bloqué → elle ne peut plus être contactée
+ * par moi, « il ne peut plus me contacter »). Les appelants qui
+ * doivent distinguer « vous avez bloqué cette personne » (refus
+ * explicite) du refus générique testent `isBlockedBy` d'abord.
  */
 export function canMessageUser(
   settings: PrivacySettings[],
   memberships: GroupMembership[],
   viewerId: string | null | undefined,
   targetId: string,
+  blocks: UserBlock[] = [],
 ): boolean {
   if (!viewerId || viewerId === targetId) {
+    return false
+  }
+  if (
+    isBlockedBy(blocks, viewerId, targetId) ||
+    isBlockedBy(blocks, targetId, viewerId)
+  ) {
     return false
   }
   return visibilityAllows(
@@ -516,6 +532,91 @@ export function canMessageUser(
     memberships,
     viewerId,
     targetId,
+  )
+}
+
+/**
+ * L3.6 — Blocage (démo). Le bloqueur ne voit plus les posts ni les
+ * commentaires de la personne bloquée et ne peut plus la contacter
+ * ni l'inviter. Le contenu seedé sans propriétaire (`authorId`
+ * null, D14) n'est JAMAIS masqué par un blocage : il n'a pas
+ * d'auteur à bloquer. L'unicité (blockerId, blockedId) est
+ * appliquée par le handler qui crée la ligne (le store démo n'a
+ * pas de contrainte base de données).
+ */
+
+/** Ids des personnes bloquées par `blockerId`. */
+export function blockedIdsForUser(
+  blocks: UserBlock[],
+  blockerId: string | null | undefined,
+): ReadonlySet<string> {
+  if (!blockerId) {
+    return new Set()
+  }
+  return new Set(
+    blocks.filter((row) => row.blockerId === blockerId).map((row) => row.blockedId),
+  )
+}
+
+/** Vrai si `blockerId` a bloqué `blockedId`. */
+export function isBlockedBy(
+  blocks: UserBlock[],
+  blockerId: string | null | undefined,
+  blockedId: string | null | undefined,
+): boolean {
+  if (!blockerId || !blockedId) {
+    return false
+  }
+  return blocks.some(
+    (row) => row.blockerId === blockerId && row.blockedId === blockedId,
+  )
+}
+
+/**
+ * Vrai si le contenu d'`authorId` doit être invisible pour le
+ * visiteur parce qu'il a bloqué cet auteur. `authorId` null/absent
+ * (contenu seedé sans propriétaire, D14) → toujours faux : un
+ * blocage ne masque jamais le seedé. Visiteur non connecté → faux.
+ */
+export function isAuthorBlockedForViewer(
+  blocks: UserBlock[],
+  viewerId: string | null | undefined,
+  authorId: string | null | undefined,
+): boolean {
+  if (!viewerId || !authorId) {
+    return false
+  }
+  return isBlockedBy(blocks, viewerId, authorId)
+}
+
+/**
+ * Vrai si la conversation compte un participant (par nom affiché,
+ * convention du seed messagerie) que le visiteur a bloqué. Le nom
+ * est résolu depuis les personas démo (`lookupDemoProfile`) ;
+ * comparaison insensible à la casse, comme
+ * `conversationIncludesName`. Un participant seedé sans persona
+ * (« Étudiant démo ») ne peut pas être bloqué : aucun id stable.
+ */
+export function conversationHasBlockedParticipant(
+  blocks: UserBlock[],
+  viewerId: string | null | undefined,
+  participants: string[],
+): boolean {
+  if (!viewerId) {
+    return false
+  }
+  const blockedNames = new Set<string>()
+  for (const blockedId of blockedIdsForUser(blocks, viewerId)) {
+    const profile = lookupDemoProfile(blockedId)
+    if (profile) {
+      blockedNames.add(normalizeParticipantName(profile.name))
+    }
+  }
+  if (blockedNames.size === 0) {
+    return false
+  }
+  return participants.some((participant) =>
+    blockedNames.has(normalizeParticipantName(participant)),
   )
 }
 

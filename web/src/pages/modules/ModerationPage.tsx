@@ -7,6 +7,7 @@ import { FormField } from '../../components/ui/FormField'
 import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate } from '../../features/demo/utils'
+import { lookupDemoProfile } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
@@ -31,8 +32,8 @@ const ACTION_TONES: Record<ModerationActionKind, 'teal' | 'accent' | 'navy' | 'b
   restored: 'blue',
   pinned: 'navy',
   unpinned: 'neutral',
-  // Lot 3 (L3.5): 'warned' added to ModerationActionKind — tone only,
-  // the warn action itself is implemented by the L3.5 UI agent.
+  // Lot 3 (L3.5): 'warned' — warn the author/user, traced, no
+  // content status change.
   warned: 'accent',
 }
 
@@ -56,6 +57,8 @@ const ACTION_LABELS_AR: Record<ModerationActionKind, string> = {
   warned: 'تم التنبيه',
 }
 
+type DecisionAction = 'kept' | 'hidden' | 'removed' | 'warned'
+
 function ReportRow({
   report,
   targetPost,
@@ -67,26 +70,45 @@ function ReportRow({
   targetComment: CommunityComment | undefined
   onDecide: (
     report: CommunityReport,
-    action: 'kept' | 'hidden' | 'removed',
+    action: DecisionAction,
     reason: string,
   ) => Promise<void>
 }) {
   const { language, copy } = useDemoCopy()
   const [reason, setReason] = useState('')
+  const [reasonError, setReasonError] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
 
-  const target = report.targetType === 'post' ? targetPost : targetComment
+  const isUserTarget = report.targetType === 'user'
+  const target =
+    report.targetType === 'post'
+      ? targetPost
+      : report.targetType === 'comment'
+        ? targetComment
+        : undefined
   // D14: seeded ownerless content is read-only for everyone, including
   // the demo admin — only "keep" (dismiss the report) is possible.
+  // A 'user' target has no content and no ownerless state.
   const ownerless = target !== undefined && target.authorId == null
   const targetLabel =
     report.targetType === 'post'
       ? targetPost?.title ?? copy.community.deletedComment
-      : targetComment?.body ?? copy.community.deletedComment
+      : report.targetType === 'comment'
+        ? targetComment?.body ?? copy.community.deletedComment
+        : (lookupDemoProfile(report.targetId)?.name ??
+          copy.moderation.targetUser)
 
-  const decide = async (action: 'kept' | 'hidden' | 'removed') => {
+  const decide = async (action: DecisionAction) => {
     if (busy || done) return
+    // L3.5: the decision reason is mandatory for hide / remove /
+    // warn (it is what the audit trail and, from L3.7, the local
+    // notification to the parties will carry). "Keep" may omit it.
+    if (action !== 'kept' && !reason.trim()) {
+      setReasonError(copy.moderation.reasonRequired)
+      return
+    }
+    setReasonError('')
     setBusy(true)
     await onDecide(report, action, reason.trim())
     setBusy(false)
@@ -101,7 +123,9 @@ function ReportRow({
         <Badge tone="accent">
           {report.targetType === 'post'
             ? copy.moderation.targetPost
-            : copy.moderation.targetComment}
+            : report.targetType === 'comment'
+              ? copy.moderation.targetComment
+              : copy.moderation.targetUser}
         </Badge>
         <Badge tone="blue">
           {copy.community.reportReasons[report.reason]}
@@ -129,34 +153,62 @@ function ReportRow({
           {copy.moderation.ownerlessNote}
         </p>
       ) : null}
+      {isUserTarget ? (
+        <p
+          role="note"
+          className="mt-3 rounded-xl border border-campus-blue/20 bg-campus-blue/5 px-4 py-2.5 text-xs font-semibold leading-5 text-campus-navy/70"
+        >
+          {copy.moderation.userTargetNote}
+        </p>
+      ) : null}
       <div className="mt-3">
         <FormField
           label={copy.moderation.actionReasonLabel}
           value={reason}
           placeholder={copy.moderation.actionReasonPlaceholder}
-          onChange={(event) => setReason(event.target.value)}
+          onChange={(event) => {
+            setReason(event.target.value)
+            setReasonError('')
+          }}
         />
+        {reasonError ? (
+          <p role="alert" className="mt-2 text-sm font-medium text-red-600">
+            {reasonError}
+          </p>
+        ) : null}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" onClick={() => void decide('kept')} disabled={busy}>
           {copy.moderation.keep}
         </Button>
+        {!isUserTarget ? (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void decide('hidden')}
+              disabled={busy || ownerless}
+            >
+              {copy.moderation.hide}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void decide('removed')}
+              disabled={busy || ownerless}
+              className="text-red-600 hover:bg-red-50"
+            >
+              {copy.moderation.remove}
+            </Button>
+          </>
+        ) : null}
         <Button
           size="sm"
           variant="outline"
-          onClick={() => void decide('hidden')}
+          onClick={() => void decide('warned')}
           disabled={busy || ownerless}
         >
-          {copy.moderation.hide}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void decide('removed')}
-          disabled={busy || ownerless}
-          className="text-red-600 hover:bg-red-50"
-        >
-          {copy.moderation.remove}
+          {isUserTarget ? copy.moderation.warnUser : copy.moderation.warn}
         </Button>
       </div>
     </Card>
@@ -164,12 +216,24 @@ function ReportRow({
 }
 
 /**
- * Lot 2 — moderation lite (community requirement 5). Admin demo only.
- * The queue lists open reports; every decision is written to the
- * `moderationActions` collection and shown below as a visible audit
- * trail. Nothing here is real enforcement: the guards are demo
- * JavaScript, the data lives in this browser's localStorage, and the
- * real moderation arrives with the Supabase bascule.
+ * Lot 2 — moderation lite (community requirement 5), completed by
+ * Lot 3 (L3.5): post / comment / USER reports, actions keep / hide /
+ * remove / warn, mandatory reason for hide/remove/warn, every
+ * decision traced in `moderationActions` and shown below as a
+ * visible audit trail. Admin demo only (route guarded in App.tsx
+ * by RoleRoute admin + the isDemoAdmin check below).
+ *
+ * Rules that never move:
+ * - D14/Q6: seeded ownerless content (authorId null) is read-only
+ *   for everyone, admin included — only "keep" is offered on it.
+ * - A 'user' target can only be kept or warned: hiding/removing an
+ *   account has no meaning in the demo (documented in the UI).
+ * - The reporter is never revealed to the author; the audit trail
+ *   is admin-only. Private message content never appears here:
+ *   the queue shows reported targets only, never conversations.
+ * Nothing here is real enforcement: the guards are demo JavaScript,
+ * the data lives in this browser's localStorage, and the real
+ * moderation arrives with the Supabase bascule.
  */
 export default function ModerationPage() {
   const { language, copy } = useDemoCopy()
@@ -200,19 +264,34 @@ export default function ModerationPage() {
 
   const handleDecide = async (
     report: CommunityReport,
-    action: 'kept' | 'hidden' | 'removed',
+    action: DecisionAction,
     reason: string,
   ) => {
     if (!isDemoAdmin || sessionProfileId === null) return
+    // Defence in depth (the row UI already enforces both): a reason
+    // is mandatory for hide/remove/warn, and a 'user' target can
+    // only be kept or warned.
+    if (action !== 'kept' && !reason.trim()) return
+    if (
+      report.targetType === 'user' &&
+      action !== 'kept' &&
+      action !== 'warned'
+    )
+      return
     const fallbackReason =
       language === 'ar' ? 'قرار إشراف تجريبي' : 'Décision de modération démo'
-    const finalReason = reason || fallbackReason
+    const finalReason = reason.trim() || fallbackReason
     await reports.update(report.id, { status: 'reviewed' })
-    if (action !== 'kept') {
+    // Only hide/remove change a content status. 'kept' and 'warned'
+    // leave the content untouched ('warned' is a traced warning to
+    // the author/user, nothing else). A 'user' target NEVER routes
+    // to posts/comments updates.
+    if (action === 'hidden' || action === 'removed') {
       const status = action === 'hidden' ? 'hidden_pending' : 'removed'
       if (report.targetType === 'post')
         await posts.update(report.targetId, { status })
-      else await comments.update(report.targetId, { status })
+      else if (report.targetType === 'comment')
+        await comments.update(report.targetId, { status })
     }
     await moderation.create({
       id: createId('mod'),
@@ -223,6 +302,13 @@ export default function ModerationPage() {
       reason: finalReason,
       createdAt: new Date().toISOString(),
     })
+    // L3.7 notification hook — SINGLE branch point for the local
+    // notifications to the parties. The L3.7 agent writes them HERE
+    // (and only here): notify the author (post/comment authorId, or
+    // report.targetId for a 'user' target) of the decision + reason,
+    // and the reporter (report.reporterId) that their report was
+    // reviewed — NEVER revealing the reporter to the author. No
+    // notification is written by L3.5 itself.
     setNotice(copy.moderation.actionDone)
   }
 
@@ -339,7 +425,12 @@ export default function ModerationPage() {
                     ? comments.items.find((item) => item.id === entry.targetId)
                     : undefined
                 const targetLabel =
-                  postTarget?.title ?? commentTarget?.body ?? entry.targetId
+                  postTarget?.title ??
+                  commentTarget?.body ??
+                  (entry.targetType === 'user'
+                    ? (lookupDemoProfile(entry.targetId)?.name ??
+                      copy.moderation.targetUser)
+                    : entry.targetId)
                 const labels =
                   language === 'ar' ? ACTION_LABELS_AR : ACTION_LABELS_FR
                 const hiddenOrRemoved =
@@ -361,7 +452,9 @@ export default function ModerationPage() {
                       <Badge tone="neutral">
                         {entry.targetType === 'post'
                           ? copy.moderation.targetPost
-                          : copy.moderation.targetComment}
+                          : entry.targetType === 'comment'
+                            ? copy.moderation.targetComment
+                            : copy.moderation.targetUser}
                       </Badge>
                       <span className="text-xs text-campus-navy/45">
                         {formatDate(entry.createdAt.slice(0, 10), language)}

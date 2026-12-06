@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { SelectField } from '../../components/demo/Fields'
+import { SelectField, TextareaField } from '../../components/demo/Fields'
+import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
+import { Modal } from '../../components/demo/Modal'
 import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate } from '../../features/demo/utils'
@@ -13,6 +15,7 @@ import {
   demoDirectoryPeople,
   findConversationBetween,
   groupMemberCount,
+  isBlockedBy,
   isGroupArchived,
   isGroupManager,
   isGroupMember,
@@ -23,7 +26,10 @@ import {
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
-import type { PrivacyVisibility } from '../../features/demo/types'
+import type {
+  PrivacyVisibility,
+  ReportReason,
+} from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
 const PRIVACY_OPTIONS: PrivacyVisibility[] = ['everyone', 'groups', 'nobody']
@@ -49,6 +55,13 @@ const PRIVACY_OPTIONS: PrivacyVisibility[] = ['everyone', 'groups', 'nobody']
  *   dans `privacySettings` (update, ou create si la ligne manque).
  * - Un manager peut inviter la personne dans un groupe qu'il gère
  *   (adhésion `invited` ; l'acceptation existe déjà côté réception).
+ * - L3.5/L3.6 — Signaler l'utilisateur (motif obligatoire, file de
+ *   modération, jamais soi-même, doublon ouvert refusé) et
+ *   Bloquer/Débloquer (confirmation, unicité, jamais soi-même).
+ *   Une personne bloquée : ses posts sont invisibles ici, le bouton
+ *   Message devient un refus explicite, l'invitation est refusée.
+ *   Ces actions de sécurité restent offertes même sur un profil
+ *   privé (nom + rôle seulement) : la sécurité prime.
  */
 export default function ProfilePage() {
   const { id } = useParams<{ id: string }>()
@@ -59,6 +72,8 @@ export default function ProfilePage() {
   const posts = useDemoCollection('communityPosts')
   const privacy = useDemoCollection('privacySettings')
   const conversations = useDemoCollection('conversations')
+  const blocks = useDemoCollection('userBlocks')
+  const reports = useDemoCollection('communityReports')
 
   const person =
     demoDirectoryPeople().find((item) => item.id === id) ?? null
@@ -84,6 +99,12 @@ export default function ProfilePage() {
   const [privacySaved, setPrivacySaved] = useState(false)
   const [inviteGroupId, setInviteGroupId] = useState('')
   const [inviteNotice, setInviteNotice] = useState('')
+  // L3.5/L3.6 safety actions.
+  const [blockConfirmOpen, setBlockConfirmOpen] = useState(false)
+  const [safetyNotice, setSafetyNotice] = useState('')
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportReason, setReportReason] = useState<ReportReason>('spam')
+  const [reportDetail, setReportDetail] = useState('')
 
   const personGroups = useMemo(() => {
     if (person === null || !canView) return []
@@ -101,8 +122,12 @@ export default function ProfilePage() {
     )
   }, [person, canView, memberships.items, groups.items, sessionProfileId])
 
+  const isBlocked =
+    person !== null &&
+    isBlockedBy(blocks.items, sessionProfileId, person.id)
+
   const recentPosts = useMemo(() => {
-    if (person === null || !canView) return []
+    if (person === null || !canView || isBlocked) return []
     return visiblePostsForUser(
       posts.items,
       groups.items,
@@ -113,11 +138,15 @@ export default function ProfilePage() {
         (post) =>
           post.authorId === person.id &&
           !post.anonymous &&
-          (post.status === undefined || post.status === 'visible'),
+          // Hidden stays invisible; removed renders as a
+          // « Supprimé par la modération » placeholder (L3.5).
+          (post.status === undefined ||
+            post.status === 'visible' ||
+            post.status === 'removed'),
       )
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
       .slice(0, 5)
-  }, [person, canView, posts.items, groups.items, memberships.items, sessionProfileId])
+  }, [person, canView, isBlocked, posts.items, groups.items, memberships.items, sessionProfileId])
 
   /** Groups the visitor manages where the person has no membership row yet. */
   const invitableGroups = useMemo(() => {
@@ -142,18 +171,24 @@ export default function ProfilePage() {
     memberships.loading ||
     posts.loading ||
     privacy.loading ||
+    blocks.loading ||
+    reports.loading ||
     conversations.loading
   const error =
     groups.error ||
     memberships.error ||
     posts.error ||
     privacy.error ||
+    blocks.error ||
+    reports.error ||
     conversations.error
   const reload = () => {
     groups.reload()
     memberships.reload()
     posts.reload()
     privacy.reload()
+    blocks.reload()
+    reports.reload()
     conversations.reload()
   }
 
@@ -215,6 +250,183 @@ export default function ProfilePage() {
     </Card>
   )
 
+  // --- Safety: report user (L3.5) + block/unblock (L3.6) ------------------
+  const handleBlock = async () => {
+    if (isSelf || sessionProfileId === null) return
+    setBlockConfirmOpen(false)
+    // Uniqueness (blockerId, blockedId) enforced here: the demo
+    // store has no database constraint.
+    if (isBlockedBy(blocks.items, sessionProfileId, person.id)) return
+    await blocks.create({
+      id: createId('block'),
+      blockerId: sessionProfileId,
+      blockedId: person.id,
+      createdAt: new Date().toISOString(),
+    })
+    setSafetyNotice(copy.blocking.blockedNotice)
+  }
+
+  const handleUnblock = async () => {
+    if (sessionProfileId === null) return
+    const row = blocks.items.find(
+      (item) =>
+        item.blockerId === sessionProfileId && item.blockedId === person.id,
+    )
+    if (!row) return
+    await blocks.remove(row.id)
+    setSafetyNotice('')
+  }
+
+  const handleReportUser = async () => {
+    if (isSelf || sessionProfileId === null) return
+    const already = reports.items.some(
+      (row) =>
+        row.targetType === 'user' &&
+        row.targetId === person.id &&
+        row.reporterId === sessionProfileId &&
+        row.status === 'open',
+    )
+    setReportOpen(false)
+    if (already) {
+      setSafetyNotice(copy.community.reportAlreadyFiled)
+      return
+    }
+    await reports.create({
+      id: createId('rep'),
+      targetType: 'user',
+      targetId: person.id,
+      reporterId: sessionProfileId,
+      reason: reportReason,
+      detail: reportDetail.trim() || undefined,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    })
+    setReportDetail('')
+    setSafetyNotice(copy.community.reportSent)
+  }
+
+  const safetySection =
+    !isSelf && isLoggedIn ? (
+      <>
+        <Card className="mt-6 p-5">
+          {safetyNotice ? (
+            <p
+              role="status"
+              className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+            >
+              {safetyNotice}
+            </p>
+          ) : null}
+          {isBlocked ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge tone="accent">{copy.blocking.blocked}</Badge>
+              <p className="text-sm leading-6 text-campus-navy/70">
+                {copy.blocking.blockedNotice}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="ms-auto"
+                onClick={() => void handleUnblock()}
+              >
+                {copy.blocking.unblock}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-red-600 hover:bg-red-50"
+                onClick={() => setBlockConfirmOpen(true)}
+              >
+                {copy.blocking.block}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setReportReason('spam')
+                  setReportDetail('')
+                  setSafetyNotice('')
+                  setReportOpen(true)
+                }}
+              >
+                {copy.community.report}
+              </Button>
+            </div>
+          )}
+          {isBlocked ? (
+            <div className="mt-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setReportReason('spam')
+                  setReportDetail('')
+                  setSafetyNotice('')
+                  setReportOpen(true)
+                }}
+              >
+                {copy.community.report}
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+        <ConfirmDialog
+          open={blockConfirmOpen}
+          title={copy.blocking.confirmTitle}
+          description={copy.blocking.confirmText.replace(
+            '{name}',
+            person.name,
+          )}
+          confirmLabel={copy.blocking.block}
+          onCancel={() => setBlockConfirmOpen(false)}
+          onConfirm={() => void handleBlock()}
+        />
+        <Modal
+          open={reportOpen}
+          title={copy.moderation.reportUserTitle}
+          description={copy.community.reportNote}
+          onClose={() => setReportOpen(false)}
+          closeLabel={copy.common.close}
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setReportOpen(false)}>
+                {copy.common.cancel}
+              </Button>
+              <Button onClick={() => void handleReportUser()}>
+                {copy.community.report}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <SelectField
+              label={copy.community.reportReasonLabel}
+              value={reportReason}
+              onChange={(event) =>
+                setReportReason(event.target.value as ReportReason)
+              }
+              options={(
+                Object.entries(copy.community.reportReasons) as [
+                  ReportReason,
+                  string,
+                ][]
+              ).map(([value, label]) => ({ value, label }))}
+            />
+            <TextareaField
+              label={copy.community.reportDetailLabel}
+              value={reportDetail}
+              rows={3}
+              placeholder={copy.community.reportDetailPlaceholder}
+              onChange={(event) => setReportDetail(event.target.value)}
+            />
+          </div>
+        </Modal>
+      </>
+    ) : null
+
   if (!canView) {
     return (
       <DemoPage title={person.name} description={copy.directory.description}>
@@ -225,6 +437,7 @@ export default function ProfilePage() {
             description={copy.directory.privateText}
           />
         </div>
+        {safetySection}
         {backLink}
       </DemoPage>
     )
@@ -244,6 +457,7 @@ export default function ProfilePage() {
     memberships.items,
     sessionProfileId,
     person.id,
+    blocks.items,
   )
 
   const handleSavePrivacy = async () => {
@@ -266,6 +480,11 @@ export default function ProfilePage() {
   }
 
   const handleInvite = async () => {
+    // L3.6: inviting a person I blocked is refused.
+    if (isBlocked) {
+      setInviteNotice(copy.blocking.inviteRefused)
+      return
+    }
     const group =
       invitableGroups.find((item) => item.id === inviteGroupId) ??
       invitableGroups[0]
@@ -314,6 +533,10 @@ export default function ProfilePage() {
               {language === 'ar' ? 'تسجيل الدخول' : 'Se connecter'}
             </Link>
           </p>
+        ) : isBlocked ? (
+          <p role="note" className="text-sm leading-6 text-campus-navy/70">
+            {copy.blocking.messageRefused}
+          </p>
         ) : !mayMessage ? (
           <p role="note" className="text-sm leading-6 text-campus-navy/70">
             {copy.directory.messageRefused}
@@ -332,6 +555,8 @@ export default function ProfilePage() {
         )}
       </Card>
 
+      {safetySection}
+
       {/* Invite into a managed group (manager only) */}
       {!isSelf && isLoggedIn && managesAnyGroup ? (
         <Card className="mt-6 p-5">
@@ -346,7 +571,11 @@ export default function ProfilePage() {
               {inviteNotice}
             </p>
           ) : null}
-          {invitableGroups.length === 0 ? (
+          {isBlocked ? (
+            <p role="note" className="mt-2 text-sm leading-6 text-campus-navy/70">
+              {copy.blocking.inviteRefused}
+            </p>
+          ) : invitableGroups.length === 0 ? (
             <p className="mt-2 text-sm leading-6 text-campus-navy/60">
               {copy.directory.inviteNone}
             </p>
@@ -472,14 +701,22 @@ export default function ProfilePage() {
             {recentPosts.map((post) => (
               <li key={post.id}>
                 <Card className="p-5">
-                  <p className="text-base font-bold leading-snug text-campus-navy">
-                    {post.title}
-                  </p>
+                  {post.status === 'removed' ? (
+                    <p className="text-base italic text-campus-navy/50">
+                      {copy.community.removedNote}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-base font-bold leading-snug text-campus-navy">
+                        {post.title}
+                      </p>
+                      <p className="mt-2 line-clamp-3 text-sm leading-6 text-campus-navy/70">
+                        {post.body}
+                      </p>
+                    </>
+                  )}
                   <p className="mt-1 text-xs text-campus-navy/50">
-                    {formatDate(post.createdAt, language)}
-                  </p>
-                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-campus-navy/70">
-                    {post.body}
+                    {formatDate(post.createdAt.slice(0, 10), language)}
                   </p>
                 </Card>
               </li>

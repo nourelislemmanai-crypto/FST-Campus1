@@ -12,10 +12,13 @@ import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate } from '../../features/demo/utils'
 import {
   canViewGroup,
+  checkPostRateLimit,
+  findDuplicatePost,
   groupActiveMemberships,
   groupMemberCount,
   groupPendingRequests,
   groupPostStats,
+  isAuthorBlockedForViewer,
   isGroupArchived,
   isGroupManager,
   isGroupDiscoverable,
@@ -61,7 +64,14 @@ import { usePageTitle } from '../../hooks/usePageTitle'
  *
  * Archived groups (L3.3) are read-only: no post form, no comment /
  * reply form, no reaction, no edit/delete — the content stays
- * readable.
+ * readable. L3.5 decision: REPORTING stays possible in an archived
+ * group (safety beats read-only); publishing/commenting stays
+ * blocked. L3.5/L3.6: removed content renders as a « Supprimé par
+ * la modération » placeholder, hidden content is admin-only, posts
+ * by authors the viewer blocked are invisible to the viewer
+ * (seeded ownerless content is never hidden by a block, D14), and
+ * post creation is rate-limited (5 posts / 10 min, Q3) with a
+ * duplicate warning — same guards as CommunityPage.handleSave.
  */
 
 interface GroupPostDraft {
@@ -136,6 +146,7 @@ export default function GroupPage() {
   const reports = useDemoCollection('communityReports')
   const moderation = useDemoCollection('moderationActions')
   const subjects = useDemoCollection('subjects')
+  const blocks = useDemoCollection('userBlocks')
   const favourites = useFavourites()
 
   const group = groups.items.find((item) => item.id === id) ?? null
@@ -186,6 +197,8 @@ export default function GroupPage() {
   const [reportDetail, setReportDetail] = useState('')
   const [reportNotice, setReportNotice] = useState('')
   const [memberNotice, setMemberNotice] = useState('')
+  // L3.6 anti-spam: duplicate warning pending confirmation.
+  const [duplicatePending, setDuplicatePending] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [archiving, setArchiving] = useState(false)
 
@@ -207,6 +220,7 @@ export default function GroupPage() {
     reactions.loading ||
     reports.loading ||
     moderation.loading ||
+    blocks.loading ||
     subjects.loading
   const error =
     groups.error ||
@@ -217,6 +231,7 @@ export default function GroupPage() {
     reactions.error ||
     reports.error ||
     moderation.error ||
+    blocks.error ||
     subjects.error
   const reload = () => {
     groups.reload()
@@ -227,6 +242,7 @@ export default function GroupPage() {
     reactions.reload()
     reports.reload()
     moderation.reload()
+    blocks.reload()
     subjects.reload()
   }
 
@@ -237,15 +253,26 @@ export default function GroupPage() {
           (item) => item.id === selectedId && item.groupId === group.id,
         ) ?? null
 
-  /** A hidden/removed post is visible only to the demo admin. */
+  /**
+   * L3.5/L3.6 visibility (same as CommunityPage): hidden_pending is
+   * admin-only, removed stays as a placeholder for everyone, and
+   * content by an author the viewer blocked is invisible to the
+   * viewer (seeded ownerless content is never hidden by a block).
+   */
+  const isBlockedAuthor = (authorId: string | null | undefined) =>
+    isAuthorBlockedForViewer(blocks.items, sessionProfileId, authorId)
   const canSeePost = (post: CommunityPost) =>
-    post.status === undefined ||
-    post.status === 'visible' ||
-    isDemoAdmin
+    !isBlockedAuthor(post.authorId) &&
+    (post.status === undefined ||
+      post.status === 'visible' ||
+      post.status === 'removed' ||
+      isDemoAdmin)
   const canSeeComment = (comment: CommunityComment) =>
-    comment.status === undefined ||
-    comment.status === 'visible' ||
-    isDemoAdmin
+    !isBlockedAuthor(comment.authorId) &&
+    (comment.status === undefined ||
+      comment.status === 'visible' ||
+      comment.status === 'removed' ||
+      isDemoAdmin)
 
   const canManagePost = (post: CommunityPost) =>
     isOwnAuthorId(post.authorId)
@@ -263,7 +290,7 @@ export default function GroupPage() {
       })
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts.items, group, isDemoAdmin])
+  }, [posts.items, blocks.items, group, isDemoAdmin, sessionProfileId])
 
   const otherGroups = useMemo(
     () =>
@@ -302,7 +329,10 @@ export default function GroupPage() {
   const stats =
     group === null
       ? { count: 0, latestAt: null }
-      : groupPostStats(posts.items, group.id)
+      : groupPostStats(
+          posts.items.filter((post) => !isBlockedAuthor(post.authorId)),
+          group.id,
+        )
   const subjectLabel = (subjectId?: string) => {
     const subject = subjects.items.find((item) => item.id === subjectId)
     if (!subject) return ''
@@ -557,6 +587,7 @@ export default function GroupPage() {
     setEditing(null)
     setDraft(emptyDraft)
     setFormError('')
+    setDuplicatePending(false)
     setEditorOpen(true)
   }
 
@@ -570,10 +601,11 @@ export default function GroupPage() {
       kind: item.kind ?? 'discussion',
     })
     setFormError('')
+    setDuplicatePending(false)
     setEditorOpen(true)
   }
 
-  const handleSave = async () => {
+  const handleSave = async (confirmDuplicate = false) => {
     if (!canWriteInGroup || displayName === null || group === null) return
     if (editing && !canManagePost(editing)) return
     if (!draft.title.trim() || !draft.body.trim()) {
@@ -587,6 +619,35 @@ export default function GroupPage() {
     if (!isMember) {
       setFormError(copy.groups.cannotPostInGroup)
       return
+    }
+    // L3.6 anti-spam, creation only (same guards as
+    // CommunityPage.handleSave): rate limit 5 posts / 10 min with
+    // polite refusal + delay, then duplicate warning with
+    // « Publier quand même ». Comments are not rate-limited (Q3).
+    if (!editing && sessionProfileId !== null) {
+      const nowIso = new Date().toISOString()
+      const rate = checkPostRateLimit(posts.items, sessionProfileId, nowIso)
+      if (!rate.allowed) {
+        setFormError(
+          copy.groups.rateLimit.replace(
+            '{minutes}',
+            String(rate.retryAfterMinutes),
+          ),
+        )
+        return
+      }
+      if (!confirmDuplicate) {
+        const duplicate = findDuplicatePost(
+          posts.items.filter((item) => item.authorId === sessionProfileId),
+          draft.title,
+          draft.body,
+          nowIso,
+        )
+        if (duplicate) {
+          setDuplicatePending(true)
+          return
+        }
+      }
     }
     const payload = {
       title: draft.title.trim(),
@@ -604,10 +665,13 @@ export default function GroupPage() {
         author: displayName,
         authorId: sessionProfileId,
         authorRole: role ?? null,
-        createdAt: today,
+        // L3.6: full ISO timestamp so the anti-spam windows can be
+        // computed; display sites slice(0, 10) before formatDate.
+        createdAt: new Date().toISOString(),
         likes: 0,
       })
     setEditorOpen(false)
+    setDuplicatePending(false)
     setSaved(true)
   }
 
@@ -638,16 +702,22 @@ export default function GroupPage() {
       (comment) =>
         comment.postId === postId &&
         comment.isAccepted &&
-        !comment.deletedAt,
+        !comment.deletedAt &&
+        canSeeComment(comment) &&
+        comment.status !== 'removed',
     ) ?? null
 
   const commentCountFor = (postId: string) =>
     comments.items.filter(
-      (comment) => comment.postId === postId && !comment.deletedAt,
+      (comment) =>
+        comment.postId === postId &&
+        !comment.deletedAt &&
+        canSeeComment(comment),
     ).length
 
   const handleSendComment = async () => {
     if (!canWriteInGroup || !selected || displayName === null) return
+    if (selected.status === 'removed' && !isDemoAdmin) return
     if (!commentBody.trim()) {
       setCommentError(copy.common.required)
       return
@@ -672,6 +742,7 @@ export default function GroupPage() {
   const handleSendReply = async (parent: CommunityComment) => {
     if (!canWriteInGroup || !selected || displayName === null) return
     if (parent.deletedAt) return
+    if (selected.status === 'removed' && !isDemoAdmin) return
     if (!replyBody.trim()) {
       setReplyError(copy.common.required)
       return
@@ -727,9 +798,12 @@ export default function GroupPage() {
     await comments.update(comment.id, { isAccepted: true })
   }
 
-  // --- Reporting (moderation lite, Lot 2) ----------------------------------
+  // --- Reporting (moderation lite, Lot 2; L3.5) ---------------------------
+  // Decision: reporting stays possible in an ARCHIVED group — safety
+  // beats read-only. Publishing/commenting stays blocked
+  // (canWriteInGroup), reporting only needs a session (canWrite).
   const canReport = (item: { authorId?: string | null }) =>
-    canWriteInGroup && !isOwnAuthorId(item.authorId)
+    canWrite && !isOwnAuthorId(item.authorId)
 
   const handleReport = async () => {
     if (!reporting || sessionProfileId === null) return
@@ -737,7 +811,8 @@ export default function GroupPage() {
       (row) =>
         row.targetType === reporting.targetType &&
         row.targetId === reporting.targetId &&
-        row.reporterId === sessionProfileId,
+        row.reporterId === sessionProfileId &&
+        row.status === 'open',
     )
     if (already) {
       setReportNotice(copy.community.reportAlreadyFiled)
@@ -768,7 +843,7 @@ export default function GroupPage() {
           return left.createdAt.localeCompare(right.createdAt)
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [comments.items, selectedId, isDemoAdmin],
+    [comments.items, blocks.items, selectedId, isDemoAdmin, sessionProfileId],
   )
 
   const topLevelComments = useMemo(
@@ -818,6 +893,7 @@ export default function GroupPage() {
 
   const renderComment = (comment: CommunityComment, depth: 0 | 1) => {
     const deleted = Boolean(comment.deletedAt)
+    const removedForReader = comment.status === 'removed' && !isDemoAdmin
     const hidden = comment.status !== undefined && comment.status !== 'visible'
     const accepted = comment.isAccepted === true && !deleted
     const replies = depth === 0 ? repliesOf(comment.id) : []
@@ -832,9 +908,11 @@ export default function GroupPage() {
               : 'rounded-2xl border border-campus-navy/10 bg-campus-white p-4'
         }
       >
-        {deleted ? (
+        {deleted || removedForReader ? (
           <p className="text-sm italic text-campus-navy/45">
-            {copy.community.deletedComment}
+            {removedForReader
+              ? copy.community.removedNote
+              : copy.community.deletedComment}
           </p>
         ) : (
           <>
@@ -962,7 +1040,7 @@ export default function GroupPage() {
             )}
           </>
         )}
-        {replyToId === comment.id && !deleted ? (
+        {replyToId === comment.id && !deleted && !removedForReader ? (
           <div className="mt-3 rounded-xl border border-campus-blue/20 bg-campus-blue/5 p-3">
             <label
               htmlFor={`reply-${comment.id}`}
@@ -1375,22 +1453,35 @@ export default function GroupPage() {
                           </Badge>
                         ) : null}
                         <span className="ms-auto text-xs text-campus-navy/45">
-                          {formatDate(selected.createdAt, language)}
+                          {formatDate(
+                            selected.createdAt.slice(0, 10),
+                            language,
+                          )}
                         </span>
                       </div>
-                      <h2 className="mt-3 text-xl font-bold text-campus-navy">
-                        {selected.title}
-                      </h2>
-                      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
-                        <span>{displayAuthor(selected)}</span>
-                        {roleBadge(selected, selected.anonymous)}
-                      </p>
-                      <p className="mt-3 text-sm leading-7 text-campus-navy/70">
-                        {selected.body}
-                      </p>
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-campus-navy/10 pt-3">
-                        {reactionButtons(selected)}
-                      </div>
+                      {selected.status === 'removed' && !isDemoAdmin ? (
+                        <p className="mt-3 text-base italic text-campus-navy/50">
+                          {copy.community.removedNote}
+                        </p>
+                      ) : (
+                        <>
+                          <h2 className="mt-3 text-xl font-bold text-campus-navy">
+                            {selected.title}
+                          </h2>
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
+                            <span>{displayAuthor(selected)}</span>
+                            {roleBadge(selected, selected.anonymous)}
+                          </p>
+                          <p className="mt-3 text-sm leading-7 text-campus-navy/70">
+                            {selected.body}
+                          </p>
+                          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-campus-navy/10 pt-3">
+                            {reactionButtons(selected)}
+                          </div>
+                        </>
+                      )}
+                      {selected.status === 'removed' &&
+                      !isDemoAdmin ? null : (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <Button
                           variant={
@@ -1462,6 +1553,7 @@ export default function GroupPage() {
                           </>
                         ) : null}
                       </div>
+                      )}
                     </Card>
 
                     <h3 className="mt-8 text-lg font-bold text-campus-navy">
@@ -1479,7 +1571,8 @@ export default function GroupPage() {
                       </ul>
                     )}
 
-                    {canWriteInGroup ? (
+                    {canWriteInGroup &&
+                    !(selected.status === 'removed' && !isDemoAdmin) ? (
                       <div className="mt-4 rounded-2xl border border-campus-navy/10 bg-campus-white p-4">
                         <label
                           htmlFor="comment-body"
@@ -1541,6 +1634,8 @@ export default function GroupPage() {
                             'post',
                             item.id,
                           )
+                          const removedForReader =
+                            item.status === 'removed' && !isDemoAdmin
                           return (
                             <Card key={item.id} className="flex flex-col p-5">
                               <div className="flex flex-wrap items-center gap-2">
@@ -1561,7 +1656,10 @@ export default function GroupPage() {
                                   </Badge>
                                 ) : null}
                                 <span className="text-xs text-campus-navy/45">
-                                  {formatDate(item.createdAt, language)}
+                                  {formatDate(
+                                    item.createdAt.slice(0, 10),
+                                    language,
+                                  )}
                                 </span>
                                 {savedPost ? (
                                   <Badge tone="teal">
@@ -1574,17 +1672,31 @@ export default function GroupPage() {
                                 onClick={() => setSelectedId(item.id)}
                                 className="mt-3 text-start text-lg font-bold leading-snug text-campus-navy hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                               >
-                                {item.title}
+                                {removedForReader ? (
+                                  <span className="italic text-campus-navy/50">
+                                    {copy.community.removedNote}
+                                  </span>
+                                ) : (
+                                  item.title
+                                )}
                               </button>
-                              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
-                                <span>{displayAuthor(item)}</span>
-                                {roleBadge(item, item.anonymous)}
-                              </p>
-                              <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-campus-navy/60">
-                                {item.body}
-                              </p>
+                              {removedForReader ? (
+                                <p className="flex-1" />
+                              ) : (
+                                <>
+                                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-campus-blue">
+                                    <span>{displayAuthor(item)}</span>
+                                    {roleBadge(item, item.anonymous)}
+                                  </p>
+                                  <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-campus-navy/60">
+                                    {item.body}
+                                  </p>
+                                </>
+                              )}
                               <div className="mt-4 border-t border-campus-navy/10 pt-3">
-                                {reactionButtons(item)}
+                                {removedForReader
+                                  ? null
+                                  : reactionButtons(item)}
                                 <div className="mt-2 flex flex-wrap items-center gap-1">
                                   <Button
                                     variant="ghost"
@@ -1593,20 +1705,22 @@ export default function GroupPage() {
                                   >
                                     {copy.community.comments} ({commentCount})
                                   </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="ms-auto"
-                                    onClick={() =>
-                                      void favourites.toggle('post', item.id)
-                                    }
-                                    aria-pressed={savedPost}
-                                  >
-                                    {savedPost
-                                      ? copy.community.saved
-                                      : copy.community.save}
-                                  </Button>
-                                  {canReport(item) ? (
+                                  {removedForReader ? null : (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="ms-auto"
+                                      onClick={() =>
+                                        void favourites.toggle('post', item.id)
+                                      }
+                                      aria-pressed={savedPost}
+                                    >
+                                      {savedPost
+                                        ? copy.community.saved
+                                        : copy.community.save}
+                                    </Button>
+                                  )}
+                                  {!removedForReader && canReport(item) ? (
                                     <Button
                                       variant="ghost"
                                       size="sm"
@@ -1834,18 +1948,20 @@ export default function GroupPage() {
             label={copy.community.fields.title}
             value={draft.title}
             maxLength={120}
-            onChange={(event) =>
+            onChange={(event) => {
+              setDuplicatePending(false)
               setDraft((current) => ({ ...current, title: event.target.value }))
-            }
+            }}
             required
           />
           <TextareaField
             label={copy.community.fields.body}
             value={draft.body}
             rows={4}
-            onChange={(event) =>
+            onChange={(event) => {
+              setDuplicatePending(false)
               setDraft((current) => ({ ...current, body: event.target.value }))
-            }
+            }}
             required
           />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -1874,6 +1990,23 @@ export default function GroupPage() {
           <p className="text-xs leading-5 text-campus-navy/50">
             {copy.community.demoNote}
           </p>
+          {duplicatePending ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3"
+            >
+              <p className="text-sm font-semibold leading-6 text-amber-900">
+                {copy.groups.duplicateWarning}
+              </p>
+              <Button
+                size="sm"
+                className="mt-2"
+                onClick={() => void handleSave(true)}
+              >
+                {copy.groups.publishAnyway}
+              </Button>
+            </div>
+          ) : null}
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">
               {formError}

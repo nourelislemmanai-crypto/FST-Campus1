@@ -17,6 +17,81 @@ import type {
   Profile,
 } from '../../types/database'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
+import { lookupDemoProfile } from '../../features/demo/groups'
+import { formatDate } from '../../features/demo/utils'
+
+/**
+ * L3.6 — manageable block list (demo). Blocking lives in the local
+ * demo store (`userBlocks`), so this card only exists in Demo Mode:
+ * with a real Supabase session there is no block list to show yet
+ * and inventing one would be a fake feature. Unblocking here is
+ * effective immediately everywhere the block applies.
+ */
+function BlockedUsersCard() {
+  const { language, copy } = useDemoCopy()
+  const { sessionProfileId } = useDemoIdentity()
+  const blocks = useDemoCollection('userBlocks')
+  const mine = blocks.items
+    .filter((row) => row.blockerId === sessionProfileId)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+  return (
+    <Card className="p-6 sm:p-8">
+      <h2 className="text-lg font-bold text-campus-navy">
+        {copy.blocking.title}
+      </h2>
+      <p className="mt-2 text-sm leading-6 text-campus-navy/55">
+        {copy.blocking.description}
+      </p>
+      {blocks.loading ? null : blocks.error ? (
+        <Alert tone="error" className="mt-4">
+          {copy.common.emptyText}
+        </Alert>
+      ) : mine.length === 0 ? (
+        <p className="mt-4 text-sm leading-6 text-campus-navy/55">
+          {copy.blocking.empty}
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {mine.map((row) => {
+            const profile = lookupDemoProfile(row.blockedId)
+            return (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-campus-navy/10 bg-campus-surface/70 px-3 py-2.5"
+              >
+                <span className="text-sm font-bold text-campus-navy">
+                  {profile?.name ?? copy.moderation.targetUser}
+                </span>
+                {profile ? (
+                  <Badge tone="blue">
+                    {copy.community.roles[profile.role]}
+                  </Badge>
+                ) : null}
+                <span className="text-xs text-campus-navy/50">
+                  {copy.blocking.since.replace(
+                    '{date}',
+                    formatDate(row.createdAt.slice(0, 10), language),
+                  )}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="ms-auto"
+                  onClick={() => void blocks.remove(row.id)}
+                >
+                  {copy.blocking.unblock}
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Card>
+  )
+}
 
 function ProfileForm({ profile }: { profile: Profile }) {
   const { t, language, setLanguage } = useLanguage()
@@ -396,6 +471,8 @@ export default function AccountPage() {
                   {t.auth.sendPasswordLink}
                 </Button>
               </Card>
+
+              {demoSession ? <BlockedUsersCard /> : null}
             </div>
           </div>
         </Container>

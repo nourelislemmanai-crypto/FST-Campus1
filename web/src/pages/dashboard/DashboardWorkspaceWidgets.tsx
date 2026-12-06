@@ -12,7 +12,10 @@ import { PomodoroRing } from '../../components/demo/PomodoroRing'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
-import { visiblePostsForUser } from '../../features/demo/groups'
+import {
+  isAuthorBlockedForViewer,
+  visiblePostsForUser,
+} from '../../features/demo/groups'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import {
   pomodoroDurations,
@@ -898,6 +901,10 @@ export function ClubsWidget() {
  * Lot 3 (L3.1): posts of restricted groups the user is not a member
  * of never leak here either — same `visiblePostsForUser` guard as
  * the community feed and the sidebar badge.
+ * L3.5/L3.6: removed posts are excluded here too (the placeholder
+ * lives in Community/Group/Profile/Favourites; a title widget must
+ * not keep showing a removed title), and posts by authors the
+ * viewer blocked are invisible to the viewer.
  */
 export function RecentDiscussionsWidget() {
   const { language, copy } = useDemoCopy()
@@ -905,6 +912,7 @@ export function RecentDiscussionsWidget() {
   const posts = useDemoCollection('communityPosts')
   const groups = useDemoCollection('communityGroups')
   const memberships = useDemoCollection('groupMemberships')
+  const blocks = useDemoCollection('userBlocks')
   const items = visiblePostsForUser(
     posts.items,
     groups.items,
@@ -912,6 +920,10 @@ export function RecentDiscussionsWidget() {
     sessionProfileId,
   )
     .filter((post) => post.status === undefined || post.status === 'visible')
+    .filter(
+      (post) =>
+        !isAuthorBlockedForViewer(blocks.items, sessionProfileId, post.authorId),
+    )
     .sort((a, b) => {
       if ((b.pinned ?? false) !== (a.pinned ?? false))
         return Number(b.pinned ?? false) - Number(a.pinned ?? false)
@@ -939,7 +951,7 @@ export function RecentDiscussionsWidget() {
                 {item.anonymous
                   ? copy.community.anonymousLabel
                   : item.author}{' '}
-                · {formatDate(item.createdAt, language)}
+                · {formatDate(item.createdAt.slice(0, 10), language)}
               </span>
             </Link>
           </li>

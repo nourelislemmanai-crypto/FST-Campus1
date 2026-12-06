@@ -584,6 +584,7 @@ export interface DemoTranslation {
     revisionLimit: string
     rateLimit: string
     duplicateWarning: string
+    publishAnyway: string
     notFound: string
     myGroups: string
     myGroupsSearch: string
@@ -707,6 +708,7 @@ export interface DemoTranslation {
     auditEmpty: string
     targetPost: string
     targetComment: string
+    targetUser: string
     reporterHidden: string
     ownerlessNote: string
     keep: string
@@ -714,11 +716,30 @@ export interface DemoTranslation {
     remove: string
     restore: string
     warn: string
+    warnUser: string
+    reasonRequired: string
+    userTargetNote: string
+    reportUserTitle: string
     actionReasonLabel: string
     actionReasonPlaceholder: string
     actionDone: string
     openCount: string
     byActor: string
+  }
+  blocking: {
+    title: string
+    description: string
+    empty: string
+    block: string
+    unblock: string
+    blocked: string
+    confirmTitle: string
+    confirmText: string
+    blockedNotice: string
+    messageRefused: string
+    inviteRefused: string
+    conversationNotice: string
+    since: string
   }
   messages: {
     title: string
@@ -1772,6 +1793,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Limite de débit atteinte : 5 publications maximum toutes les 10 minutes. Réessayez dans {minutes} minute(s).',
       duplicateWarning:
         'Une publication identique (même titre et même contenu) a déjà été publiée il y a moins d’une heure.',
+      publishAnyway: 'Publier quand même',
       notFound: 'Groupe introuvable.',
       myGroups: 'Mes groupes',
       myGroupsSearch: 'Rechercher un groupe par son nom…',
@@ -1925,6 +1947,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       auditEmpty: 'Aucune action de modération pour le moment.',
       targetPost: 'Publication',
       targetComment: 'Commentaire',
+      targetUser: 'Utilisateur',
       reporterHidden: 'Signalé par un membre (identité non révélée)',
       ownerlessNote:
         'Contenu de démonstration sans propriétaire — lecture seule, aucune action possible.',
@@ -1933,11 +1956,38 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       remove: 'Supprimer',
       restore: 'Restaurer',
       warn: 'Avertir l’auteur',
+      warnUser: 'Avertir l’utilisateur',
+      reasonRequired:
+        'Indiquez le motif de la décision : il est obligatoire pour masquer, supprimer ou avertir.',
+      userTargetNote:
+        'Signalement d’un utilisateur : en démonstration, seules les actions « Conserver » et « Avertir l’utilisateur » sont possibles (pas de masquage ni de suppression d’un compte).',
+      reportUserTitle: 'Signaler cet utilisateur',
       actionReasonLabel: 'Motif de la décision',
       actionReasonPlaceholder: 'Ex. : contenu hors sujet, confirmé…',
       actionDone: 'Action enregistrée dans le journal.',
       openCount: '{count} signalement(s) en attente',
       byActor: 'par {actor}',
+    },
+    blocking: {
+      title: 'Utilisateurs bloqués (démo)',
+      description:
+        'Blocage de démonstration, stocké localement dans ce navigateur : les publications et commentaires des personnes bloquées deviennent invisibles pour vous, et elles ne peuvent plus vous contacter dans la démo.',
+      empty: 'Vous n’avez bloqué personne pour le moment.',
+      block: 'Bloquer',
+      unblock: 'Débloquer',
+      blocked: 'Bloqué',
+      confirmTitle: 'Bloquer cet utilisateur ?',
+      confirmText:
+        'Vous ne verrez plus les publications ni les commentaires de {name}, et cette personne ne pourra plus vous contacter dans la démonstration. Vous pourrez la débloquer à tout moment depuis votre page Compte.',
+      blockedNotice:
+        'Vous avez bloqué cette personne : ses publications et commentaires sont invisibles pour vous.',
+      messageRefused:
+        'Vous avez bloqué cette personne : vous ne pouvez pas lui écrire. Débloquez-la pour reprendre contact.',
+      inviteRefused:
+        'Vous avez bloqué cette personne : vous ne pouvez pas l’inviter dans un groupe. Débloquez-la d’abord.',
+      conversationNotice:
+        'Vous avez bloqué un participant de cette conversation : il ne peut plus vous contacter dans la démonstration, et l’envoi de messages est désactivé ici.',
+      since: 'Bloqué le {date}',
     },
     messages: {
       title: 'Messages',
@@ -3044,6 +3094,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'تم بلوغ حدّ النشر: 5 منشورات كحدّ أقصى كل 10 دقائق. أعد المحاولة بعد {minutes} دقيقة.',
       duplicateWarning:
         'تم نشر منشور مماثل (نفس العنوان ونفس المحتوى) قبل أقل من ساعة.',
+      publishAnyway: 'النشر على أي حال',
       notFound: 'المجموعة غير موجودة.',
       myGroups: 'مجموعاتي',
       myGroupsSearch: 'ابحث عن مجموعة بالاسم…',
@@ -3193,6 +3244,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       auditEmpty: 'لا توجد إجراءات إشراف بعد.',
       targetPost: 'منشور',
       targetComment: 'تعليق',
+      targetUser: 'مستخدم',
       reporterHidden: 'أبلغ عنه عضو (الهوية غير مكشوفة)',
       ownerlessNote:
         'محتوى تجريبي بلا مالك — للقراءة فقط، لا يمكن اتخاذ إجراء.',
@@ -3201,11 +3253,38 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       remove: 'حذف',
       restore: 'استعادة',
       warn: 'تنبيه صاحب المحتوى',
+      warnUser: 'تنبيه المستخدم',
+      reasonRequired:
+        'اذكر سبب القرار: إنه إلزامي للإخفاء أو الحذف أو التنبيه.',
+      userTargetNote:
+        'بلاغ عن مستخدم: في العرض التجريبي، الإجراءان الممكنان هما «الإبقاء» و«تنبيه المستخدم» فقط (لا إخفاء ولا حذف لحساب).',
+      reportUserTitle: 'الإبلاغ عن هذا المستخدم',
       actionReasonLabel: 'سبب القرار',
       actionReasonPlaceholder: 'مثال: محتوى خارج الموضوع، مؤكد…',
       actionDone: 'تم تسجيل الإجراء في السجل.',
       openCount: '{count} بلاغًا قيد الانتظار',
       byActor: 'بواسطة {actor}',
+    },
+    blocking: {
+      title: 'المستخدمون المحظورون (تجريبي)',
+      description:
+        'حظر تجريبي، مخزّن محليًا في هذا المتصفح: تصبح منشورات وتعليقات الأشخاص المحظورين غير ظاهرة لك، ولا يمكنهم الاتصال بك في العرض التجريبي.',
+      empty: 'لم تحظر أي شخص حتى الآن.',
+      block: 'حظر',
+      unblock: 'إلغاء الحظر',
+      blocked: 'محظور',
+      confirmTitle: 'حظر هذا المستخدم؟',
+      confirmText:
+        'لن ترى بعد الآن منشورات {name} ولا تعليقاته، ولن يتمكن من الاتصال بك في العرض التجريبي. يمكنك إلغاء حظره في أي وقت من صفحة حسابك.',
+      blockedNotice:
+        'لقد حظرت هذا الشخص: منشوراته وتعليقاته غير ظاهرة لك.',
+      messageRefused:
+        'لقد حظرت هذا الشخص: لا يمكنك مراسلته. ألغِ الحظر لاستئناف التواصل.',
+      inviteRefused:
+        'لقد حظرت هذا الشخص: لا يمكنك دعوته إلى مجموعة. ألغِ الحظر أولًا.',
+      conversationNotice:
+        'لقد حظرت أحد المشاركين في هذه المحادثة: لا يمكنه الاتصال بك في العرض التجريبي، وإرسال الرسائل معطّل هنا.',
+      since: 'حُظر في {date}',
     },
     messages: {
       title: 'الرسائل',

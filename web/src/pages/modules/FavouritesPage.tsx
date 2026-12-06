@@ -10,7 +10,10 @@ import { formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
-import { visiblePostsForUser } from '../../features/demo/groups'
+import {
+  isAuthorBlockedForViewer,
+  visiblePostsForUser,
+} from '../../features/demo/groups'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type { Favourite, FavouriteItemType } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -34,6 +37,7 @@ export default function FavouritesPage() {
   const posts = useDemoCollection('communityPosts')
   const groups = useDemoCollection('communityGroups')
   const memberships = useDemoCollection('groupMemberships')
+  const blocks = useDemoCollection('userBlocks')
 
   const [search, setSearch] = useState('')
   const [type, setType] = useState<FavouriteItemType | 'all'>('all')
@@ -111,9 +115,24 @@ export default function FavouritesPage() {
             sessionProfileId,
           ).find((entry) => entry.id === favourite.itemId)
           if (!item) return null
+          // L3.5/L3.6: a hidden post (or a post by an author I
+          // blocked) must not keep showing its title here; a removed
+          // post resolves as the moderation placeholder.
+          if (item.status === 'hidden_pending') return null
+          if (
+            isAuthorBlockedForViewer(
+              blocks.items,
+              sessionProfileId,
+              item.authorId,
+            )
+          )
+            return null
           return {
             favourite,
-            title: item.title,
+            title:
+              item.status === 'removed'
+                ? copy.community.removedNote
+                : item.title,
             detail: copy.community.groups[item.group] ?? item.group,
             path: '/modules/community',
           }
@@ -139,6 +158,7 @@ export default function FavouritesPage() {
     posts.items,
     groups.items,
     memberships.items,
+    blocks.items,
     sessionProfileId,
     language,
     copy,
@@ -165,6 +185,7 @@ export default function FavouritesPage() {
     events.loading ||
     posts.loading ||
     groups.loading ||
+    blocks.loading ||
     memberships.loading
   const error =
     favourites.error ||
@@ -175,6 +196,7 @@ export default function FavouritesPage() {
     events.error ||
     posts.error ||
     groups.error ||
+    blocks.error ||
     memberships.error
   const reload = () => {
     favourites.reload()
@@ -185,6 +207,7 @@ export default function FavouritesPage() {
     events.reload()
     posts.reload()
     groups.reload()
+    blocks.reload()
     memberships.reload()
   }
 

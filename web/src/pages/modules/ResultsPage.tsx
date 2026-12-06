@@ -8,7 +8,7 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
-import { cn } from '../../utils/cn'
+import { useAuth } from '../../features/auth'
 import {
   createId,
   formatDate,
@@ -27,7 +27,17 @@ import type {
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
-type DemoRole = 'student' | 'teacher' | 'admin'
+/**
+ * D10 — Demo Mode: the logged-in demo student persona ("Étudiante
+ * Démo") is mapped to exactly one seed student record, "Étudiante
+ * Démo B" (student-demo-b) — the record whose name matches the persona.
+ * This is a demo-only convention, stated here instead of hidden in a
+ * picker: a student must never choose whose grades to view. A real
+ * student session has no linked demo student record, so it gets an
+ * honest empty state until the Supabase bascule links profiles to
+ * student records.
+ */
+const DEMO_STUDENT_RECORD_ID = 'student-demo-b'
 
 interface ResultDraft {
   studentId: string
@@ -55,13 +65,35 @@ function todayIso(): string {
 
 export default function ResultsPage() {
   const { language, copy } = useDemoCopy()
+  const { role, profile, user, demoSession } = useAuth()
   const results = useDemoCollection('results')
   const students = useDemoCollection('students')
   const subjects = useDemoCollection('subjects')
   const audit = useDemoCollection('gradeAudit')
 
-  const [demoRole, setDemoRole] = useState<DemoRole>('student')
-  const [studentId, setStudentId] = useState('')
+  // The role comes from the session only (demo persona or real
+  // profile.role). There is no in-page role switcher: the old one let
+  // any visitor read any student's grades and the admin review queue.
+  const isStudent = role === 'student'
+  const isTeacher = role === 'teacher'
+  const isAdmin = role === 'admin'
+  const displayName = profile?.full_name ?? user?.email ?? ''
+
+  // The student record a student session may see: the mapped demo
+  // record in Demo Mode, nothing for a real session (no profile ↔
+  // student-record link exists yet — honest empty state, never a
+  // picker of other students).
+  const linkedStudent =
+    isStudent && demoSession
+      ? (students.items.find((item) => item.id === DEMO_STUDENT_RECORD_ID) ??
+        null)
+      : null
+  const studentUnlinked =
+    isStudent && !students.loading && !linkedStudent
+
+  // Teacher/admin keep a working filter over the students they enter
+  // or review grades for (demo-local workflow).
+  const [filterStudentId, setFilterStudentId] = useState('')
   const [semester, setSemester] = useState('1')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ResultRecord | null>(null)
@@ -79,7 +111,9 @@ export default function ResultsPage() {
 
   usePageTitle(copy.results.title)
 
-  const activeStudentId = studentId || students.items[0]?.id || ''
+  const activeStudentId = isStudent
+    ? (linkedStudent?.id ?? '')
+    : filterStudentId || students.items[0]?.id || ''
   const workflow = copy.results.workflow
 
   const subjectName = (id: string) => {
@@ -110,9 +144,11 @@ export default function ResultsPage() {
   // Student view: only their own published results. Drafts, submitted
   // and under-review records are hidden, never shown to students.
   const records =
-    demoRole === 'student'
+    isStudent && !studentUnlinked
       ? allForStudent.filter((item) => workflowStatus(item) === 'published')
-      : allForStudent
+      : isStudent
+        ? []
+        : allForStudent
 
   const reviewQueue = results.items
     .filter(
@@ -238,7 +274,7 @@ export default function ResultsPage() {
         exam,
         credits: Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
         status: 'draft',
-        submittedBy: 'Enseignant démo',
+        submittedBy: displayName,
       })
     }
 
@@ -267,92 +303,116 @@ export default function ResultsPage() {
   }
 
   const roleHint =
-    demoRole === 'teacher'
+    isTeacher
       ? workflow.teacherHint
-      : demoRole === 'admin'
+      : isAdmin
         ? workflow.adminHint
         : workflow.studentHint
+
+  // Shown when the session role could not be determined (real session
+  // without a profile) or when a real student has no linked student
+  // record yet. demoTranslations.ts is outside this fix's scope, so
+  // these two notices are inline FR/AR copy.
+  const roleUnknownNote =
+    language === 'ar'
+      ? 'تعذّر تحديد دورك: لا يمكن عرض النتائج. تحقّق من حسابك ثم أعد المحاولة.'
+      : 'Votre rôle n’a pas pu être déterminé : les résultats ne peuvent pas être affichés. Vérifiez votre compte puis réessayez.'
+  const studentUnlinkedNote =
+    language === 'ar'
+      ? 'لا يوجد ملف طالب مرتبط بهذا الحساب في العرض التجريبي، لذلك لا يمكن عرض أي درجات. تُربط ملفات الطلاب بالحسابات عند ربط التطبيق بقاعدة البيانات.'
+      : 'Aucun dossier étudiant n’est lié à ce compte dans la démo : aucune note ne peut donc être affichée. Les dossiers étudiants seront liés aux comptes lors du branchement à la base de données.'
 
   return (
     <DemoPage
       title={copy.results.title}
       description={copy.results.description}
       actions={
-        demoRole === 'teacher' ? (
+        isTeacher ? (
           <Button onClick={openCreate}>{copy.results.add}</Button>
         ) : undefined
       }
     >
+      {/* Session role, read-only: the role comes from the login
+          session only. The former in-page role switcher was removed
+          (D10) — it let any visitor read any student's grades. */}
       <Card className="p-4 sm:p-5">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-campus-navy/40 rtl:tracking-normal">
-          {workflow.demoRole}
+          {language === 'ar' ? 'دورك' : 'Votre rôle'}
         </p>
-        <div
-          role="group"
-          aria-label={workflow.demoRole}
-          className="mt-3 flex flex-wrap gap-2"
-        >
-          {(['student', 'teacher', 'admin'] as DemoRole[]).map((role) => (
-            <button
-              key={role}
-              type="button"
-              aria-pressed={demoRole === role}
-              onClick={() => setDemoRole(role)}
-              className={cn(
-                'rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue',
-                demoRole === role
-                  ? 'bg-campus-navy text-white'
-                  : 'border border-campus-navy/10 bg-campus-white text-campus-navy/70 hover:bg-campus-navy/5',
-              )}
-            >
-              {workflow.roles[role]}
-            </button>
-          ))}
-        </div>
-        <p className="mt-3 text-xs leading-5 text-campus-navy/50">
-          {workflow.demoRoleNote}
+        <p className="mt-2 text-sm font-bold text-campus-navy">
+          {role ? workflow.roles[role] : '—'}
+          {displayName ? ` — ${displayName}` : ''}
         </p>
         <p className="mt-1 text-xs leading-5 text-campus-navy/50">{roleHint}</p>
-        {demoRole === 'student' ? (
+        {isStudent ? (
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold leading-5 text-amber-900">
             {workflow.publishedOnlyNote}
           </p>
         ) : null}
       </Card>
 
-      <Card className="mt-5 p-4 sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_180px_1fr] lg:items-end">
-          <SelectField
-            label={copy.results.student}
-            value={activeStudentId}
-            onChange={(event) => setStudentId(event.target.value)}
-            options={students.items.map((item) => ({
-              value: item.id,
-              label: pick(item.name, language),
-            }))}
-          />
-          <SelectField
-            label={copy.results.semester}
-            value={semester}
-            onChange={(event) => setSemester(event.target.value)}
-            options={[1, 2, 3, 4, 5, 6].map((value) => ({
-              value: String(value),
-              label: `S${value}`,
-            }))}
-          />
-          <div className="rounded-xl bg-campus-navy px-5 py-3 text-white">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/60 rtl:tracking-normal">
-              {copy.results.overall}
-            </p>
-            <p className="mt-1 text-2xl font-bold">
-              {formatNumber(overall, language)} / 20
-            </p>
-          </div>
-        </div>
-        <p className="mt-3 text-xs text-campus-navy/45">
-          {copy.results.overallHint}
+      {!role ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+        >
+          {roleUnknownNote}
         </p>
-      </Card>
+      ) : studentUnlinked ? (
+        <p
+          role="note"
+          className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+        >
+          {studentUnlinkedNote}
+        </p>
+      ) : (
+        <>
+          <Card className="mt-5 p-4 sm:p-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_180px_1fr] lg:items-end">
+              {isStudent ? (
+                <div>
+                  <p className="text-sm font-semibold text-campus-navy/60">
+                    {copy.results.student}
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-campus-navy">
+                    {linkedStudent
+                      ? pick(linkedStudent.name, language)
+                      : '—'}
+                  </p>
+                </div>
+              ) : (
+                <SelectField
+                  label={copy.results.student}
+                  value={activeStudentId}
+                  onChange={(event) => setFilterStudentId(event.target.value)}
+                  options={students.items.map((item) => ({
+                    value: item.id,
+                    label: pick(item.name, language),
+                  }))}
+                />
+              )}
+              <SelectField
+                label={copy.results.semester}
+                value={semester}
+                onChange={(event) => setSemester(event.target.value)}
+                options={[1, 2, 3, 4, 5, 6].map((value) => ({
+                  value: String(value),
+                  label: `S${value}`,
+                }))}
+              />
+              <div className="rounded-xl bg-campus-navy px-5 py-3 text-white">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/60 rtl:tracking-normal">
+                  {copy.results.overall}
+                </p>
+                <p className="mt-1 text-2xl font-bold">
+                  {formatNumber(overall, language)} / 20
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-campus-navy/45">
+              {copy.results.overallHint}
+            </p>
+          </Card>
 
       {/* Prominent demo-rules banner: the weights and thresholds below
           are example demo rules, NOT official FST rules. */}
@@ -368,7 +428,7 @@ export default function ResultsPage() {
         </p>
       </div>
 
-      {demoRole === 'admin' ? (
+      {isAdmin ? (
         <Card className="mt-5 p-4 sm:p-5">
           <h2 className="text-base font-bold text-campus-navy">
             {workflow.reviewQueue} ({reviewQueue.length})
@@ -396,7 +456,7 @@ export default function ResultsPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          void transition(item, 'under_review', 'Admin démo', 'under_review')
+                          void transition(item, 'under_review', displayName, 'under_review')
                         }
                       >
                         {workflow.startReview}
@@ -406,7 +466,7 @@ export default function ResultsPage() {
                         variant="secondary"
                         size="sm"
                         onClick={() =>
-                          void transition(item, 'published', 'Admin démo', 'published')
+                          void transition(item, 'published', displayName, 'published')
                         }
                       >
                         {workflow.approvePublish}
@@ -417,7 +477,7 @@ export default function ResultsPage() {
                       size="sm"
                       className="text-red-600 hover:bg-red-50"
                       onClick={() =>
-                        void transition(item, 'rejected', 'Admin démo', 'rejected')
+                        void transition(item, 'rejected', displayName, 'rejected')
                       }
                     >
                       {workflow.reject}
@@ -499,7 +559,7 @@ export default function ResultsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
-                          {demoRole === 'teacher' && wf === 'draft' ? (
+                          {isTeacher && wf === 'draft' ? (
                             <Button
                               variant="outline"
                               size="sm"
@@ -507,7 +567,7 @@ export default function ResultsPage() {
                                 void transition(
                                   item,
                                   'submitted',
-                                  'Enseignant démo',
+                                  displayName,
                                   'submitted',
                                 )
                               }
@@ -515,7 +575,7 @@ export default function ResultsPage() {
                               {workflow.submitForReview}
                             </Button>
                           ) : null}
-                          {demoRole === 'teacher' ? (
+                          {isTeacher ? (
                             <>
                               <Button
                                 variant="ghost"
@@ -545,7 +605,7 @@ export default function ResultsPage() {
         )}
       </div>
 
-      {demoRole === 'admin' ? (
+      {isAdmin ? (
         <Card className="mt-6 p-4 sm:p-5">
           <h2 className="text-base font-bold text-campus-navy">
             {workflow.auditLog}
@@ -585,6 +645,8 @@ export default function ResultsPage() {
           )}
         </Card>
       ) : null}
+        </>
+      )}
 
       <Modal
         open={editorOpen}

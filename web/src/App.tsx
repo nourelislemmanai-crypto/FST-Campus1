@@ -96,7 +96,16 @@ function App() {
           <Route path="modules/documents" element={<DocumentsPage />} />
           <Route path="modules/timetable" element={<TimetablePage />} />
           <Route path="modules/resources" element={<ResourcesPage />} />
-          <Route path="modules/results" element={<ResultsPage />} />
+          {/*
+            Results is guarded (D10): grades are personal data. A
+            visitor is sent to /auth/login; the page itself then
+            confines each role to what the session allows — a student
+            sees only their own published results, never a picker of
+            other students. No role switcher exists on the page.
+          */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="modules/results" element={<ResultsPage />} />
+          </Route>
           <Route path="modules/exams" element={<ExamsPage />} />
           <Route path="modules/lost-found" element={<LostFoundPage />} />
           <Route path="modules/internships" element={<InternshipsPage />} />

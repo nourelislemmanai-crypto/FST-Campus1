@@ -683,6 +683,10 @@ export default function ExamsPage() {
         onConfirm={() => {
           if (!deleting) return
           void collection.remove(deleting.id)
+          // LOT1-NEW-02 — deleting a favourited exam also removes its
+          // favourites entry, otherwise it survives as an orphan in the
+          // `favourites` collection (same motif as D14-10 for posts).
+          void favourites.removeByItem('exam', deleting.id)
           setDeleting(null)
         }}
       />

@@ -48,6 +48,26 @@ export interface DemoFileNotice {
   footer: string[]
 }
 
+/**
+ * Normalise a download filename to pure ASCII (LOT1-NEW-01 / QA-D01-01):
+ * Chrome falls back to the generic name `download` when the `download`
+ * attribute of an anchor contains a non-ASCII character — e.g. « é » in
+ * a slug derived from a French title. The Lot 1 QA proved this with a
+ * blob probe: the same code with the same 2 s deferred revoke landed
+ * correctly for an ASCII name and as `download` for the accented name,
+ * so the revoke timing was not (or not only) the cause. Strip accents
+ * (NFD + combining marks) and drop any remaining non-ASCII character;
+ * the result always ends with `-demo.txt`.
+ */
+function toAsciiFileName(fileName: string): string {
+  const base = fileName.replace(/\.[^.]+$/, '')
+  const ascii = base
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7E]/g, '')
+  return `${ascii || 'demo'}-demo.txt`
+}
+
 export function downloadDemoFile(
   fileName: string,
   title: string,
@@ -69,9 +89,15 @@ export function downloadDemoFile(
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = fileName.replace(/\.[^.]+$/, '') + '-demo.txt'
+  link.download = toAsciiFileName(fileName)
   document.body.append(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  // Do NOT revoke synchronously: Chrome may not have resolved the
+  // filename yet and falls back to `download` (QA-D01-01 — 2 of the 4
+  // download surfaces). Keep the object URL alive 2 s. Note the 2 s
+  // revoke alone was NOT sufficient: the Lot 1 QA proved by blob probe
+  // that a non-ASCII character in the filename is the root cause, which
+  // is why the name is normalised to ASCII above (LOT1-NEW-01).
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

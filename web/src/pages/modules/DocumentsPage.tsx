@@ -264,10 +264,14 @@ export default function DocumentsPage() {
           onChange={setAudience}
           options={[
             { value: 'all', label: `${copy.announcements.fields.audience} — ${copy.common.all}` },
-            ...Object.entries(copy.announcements.audiences).map(([value, label]) => ({
-              value,
-              label,
-            })),
+            // `audiences` already contains `all` — filter it out so the
+            // key `all` appears only once (QA-CON-01/02: duplicate React key).
+            ...Object.entries(copy.announcements.audiences)
+              .filter(([value]) => value !== 'all')
+              .map(([value, label]) => ({
+                value,
+                label,
+              })),
           ]}
         />
         <DemoFilterSelect
@@ -747,6 +751,10 @@ export default function DocumentsPage() {
         onConfirm={() => {
           if (!deleting) return
           void collection.remove(deleting.id)
+          // LOT1-NEW-02 — deleting a favourited document also removes its
+          // favourites entry, otherwise it survives as an orphan in the
+          // `favourites` collection (same motif as D14-10 for posts).
+          void favourites.removeByItem('document', deleting.id)
           setDeleting(null)
         }}
       />

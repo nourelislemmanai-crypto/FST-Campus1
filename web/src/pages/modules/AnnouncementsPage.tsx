@@ -162,10 +162,14 @@ export default function AnnouncementsPage() {
 
   const audienceOptions = [
     { value: 'all', label: `${copy.announcements.fields.audience} — ${copy.common.all}` },
-    ...Object.entries(copy.announcements.audiences).map(([value, label]) => ({
-      value,
-      label,
-    })),
+    // `audiences` already contains `all` — filter it out so the key
+    // `all` appears only once (QA-CON-01/02: duplicate React key).
+    ...Object.entries(copy.announcements.audiences)
+      .filter(([value]) => value !== 'all')
+      .map(([value, label]) => ({
+        value,
+        label,
+      })),
   ]
 
   return (

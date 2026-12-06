@@ -790,6 +790,10 @@ export default function ClubsPage() {
         onConfirm={() => {
           if (!deletingClub) return
           void clubs.remove(deletingClub.id)
+          // LOT1-NEW-02 — deleting a favourited club also removes its
+          // favourites entry, otherwise it survives as an orphan in the
+          // `favourites` collection (same motif as D14-10 for posts).
+          void favourites.removeByItem('club', deletingClub.id)
           setDeletingClub(null)
         }}
       />
@@ -802,6 +806,10 @@ export default function ClubsPage() {
         onConfirm={() => {
           if (!deletingEvent) return
           void events.remove(deletingEvent.id)
+          // LOT1-NEW-02 — deleting a favourited club event also removes its
+          // favourites entry, otherwise it survives as an orphan in the
+          // `favourites` collection (same motif as D14-10 for posts).
+          void favourites.removeByItem('event', deletingEvent.id)
           setDeletingEvent(null)
         }}
       />

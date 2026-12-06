@@ -94,7 +94,7 @@ function findTopic(input: string): string {
 }
 
 export default function AssistantPage() {
-  const { isRtl, copy } = useDemoCopy()
+  const { isRtl, language, copy } = useDemoCopy()
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -223,14 +223,29 @@ export default function AssistantPage() {
 
             {thinking ? (
               <div className="flex justify-start">
-                <div className="flex items-center gap-1 rounded-2xl rounded-es-md border border-campus-navy/10 bg-campus-surface px-4 py-3">
-                  {[0, 1, 2].map((dot) => (
-                    <span
-                      key={dot}
-                      className="size-1.5 animate-bounce rounded-full bg-campus-navy/40"
-                      style={{ animationDelay: `${dot * 120}ms` }}
-                    />
-                  ))}
+                <div
+                  role="status"
+                  aria-label={
+                    language === 'ar'
+                      ? 'بحث محلي محاكى — يجري إعداد الرد'
+                      : 'Recherche locale simulée — réponse en cours de préparation'
+                  }
+                  className="flex items-center gap-2 rounded-2xl rounded-es-md border border-campus-navy/10 bg-campus-surface px-4 py-3"
+                >
+                  <span aria-hidden="true" className="flex items-center gap-1">
+                    {[0, 1, 2].map((dot) => (
+                      <span
+                        key={dot}
+                        className="size-1.5 animate-bounce rounded-full bg-campus-navy/40"
+                        style={{ animationDelay: `${dot * 120}ms` }}
+                      />
+                    ))}
+                  </span>
+                  <span className="text-sm text-campus-navy/60">
+                    {language === 'ar'
+                      ? 'بحث محلي محاكى…'
+                      : 'Recherche locale simulée…'}
+                  </span>
                 </div>
               </div>
             ) : null}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -9,15 +10,34 @@ import { cn } from '../../utils/cn'
 import { createId, formatDate } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type { Conversation } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
-const DEMO_AUTHOR = 'Étudiant démo'
-
 export default function MessagesPage() {
   const { language, copy } = useDemoCopy()
+  const { displayName, sessionProfileId, isLoggedIn, isOwnAuthorId } =
+    useDemoIdentity()
   const conversations = useDemoCollection('conversations')
   const messages = useDemoCollection('messages')
+
+  // D6/D15/D17 — messages are signed with the session identity, never
+  // with a hardcoded name, and sending requires a session (§6
+  // decision 7). Visitors read the demo threads read-only. Seeded
+  // messages have authorId null (ownerless): they always render their
+  // stored author name, never "Vous".
+  const canSend = isLoggedIn && displayName !== null
+  // demoTranslations.ts is outside this fix's scope, so these two
+  // honest notes are inline FR/AR copy.
+  const notDeliveredNote =
+    language === 'ar'
+      ? 'محادثات تجريبية — لا يتم إرسال أي رسالة أو تسليمها فعليًا إلى أي شخص.'
+      : 'Conversations de démonstration — aucun message n’est réellement envoyé ou livré à qui que ce soit.'
+  const loginToSendNote =
+    language === 'ar'
+      ? 'القراءة مفتوحة للجميع، لكن إرسال رسالة يتطلب تسجيل الدخول.'
+      : 'La lecture est libre, mais envoyer un message nécessite une session connectée.'
+  const loginLabel = language === 'ar' ? 'تسجيل الدخول' : 'Se connecter'
 
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -74,14 +94,15 @@ export default function MessagesPage() {
   }
 
   const handleSend = async () => {
-    if (!selected || !draft.trim()) {
+    if (!canSend || displayName === null || !selected || !draft.trim()) {
       setFormError(copy.common.required)
       return
     }
     await messages.create({
       id: createId('msg'),
       conversationId: selected.id,
-      author: DEMO_AUTHOR,
+      author: displayName,
+      authorId: sessionProfileId,
       body: draft.trim(),
       createdAt: new Date().toISOString().slice(0, 10),
       read: true,
@@ -122,6 +143,13 @@ export default function MessagesPage() {
         placeholder={copy.messages.searchPlaceholder}
         resultCount={filteredConversations.length}
       />
+
+      <p
+        role="note"
+        className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+      >
+        {notDeliveredNote}
+      </p>
 
       {saved ? (
         <p
@@ -233,7 +261,7 @@ export default function MessagesPage() {
                   ) : (
                     <ul className="flex-1 space-y-3 overflow-y-auto py-4">
                       {thread.map((message) => {
-                        const mine = message.author === DEMO_AUTHOR
+                        const mine = isOwnAuthorId(message.authorId)
                         return (
                           <li
                             key={message.id}
@@ -270,27 +298,42 @@ export default function MessagesPage() {
                     </ul>
                   )}
 
-                  <form
-                    className="mt-2 flex flex-col gap-2 border-t border-campus-navy/10 pt-4 sm:flex-row"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      void handleSend()
-                    }}
-                  >
-                    <label htmlFor="message-draft" className="sr-only">
-                      {copy.messages.placeholder}
-                    </label>
-                    <input
-                      id="message-draft"
-                      type="text"
-                      value={draft}
-                      maxLength={500}
-                      placeholder={copy.messages.placeholder}
-                      onChange={(event) => setDraft(event.target.value)}
-                      className="w-full flex-1 rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/35 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
-                    />
-                    <Button type="submit">{copy.messages.send}</Button>
-                  </form>
+                  {canSend ? (
+                    <form
+                      className="mt-2 flex flex-col gap-2 border-t border-campus-navy/10 pt-4 sm:flex-row"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        void handleSend()
+                      }}
+                    >
+                      <label htmlFor="message-draft" className="sr-only">
+                        {copy.messages.placeholder}
+                      </label>
+                      <input
+                        id="message-draft"
+                        type="text"
+                        value={draft}
+                        maxLength={500}
+                        placeholder={copy.messages.placeholder}
+                        onChange={(event) => setDraft(event.target.value)}
+                        className="w-full flex-1 rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/35 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+                      />
+                      <Button type="submit">{copy.messages.send}</Button>
+                    </form>
+                  ) : (
+                    <p
+                      role="note"
+                      className="mt-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+                    >
+                      {loginToSendNote}{' '}
+                      <Link
+                        to="/auth/login"
+                        className="underline underline-offset-2 hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                      >
+                        {loginLabel}
+                      </Link>
+                    </p>
+                  )}
                   {formError ? (
                     <p role="alert" className="mt-2 text-sm font-medium text-red-600">
                       {formError}

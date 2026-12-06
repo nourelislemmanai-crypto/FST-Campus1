@@ -1,7 +1,20 @@
 import { seedDatabase } from './seed'
 import type { DemoCollection, DemoDatabase } from './types'
 
-const STORAGE_KEY = 'fst-campus-demo-db-v1'
+/**
+ * Demo store key. Bumped v1 → v2 for Phase 0 (REMEDIATION-PHASE0.md
+ * §5.1): seed fixes do not reach browsers already seeded under v1 —
+ * `readDatabase` merges stored collections over the fresh seed, so a
+ * changed seed alone leaves the old seeded rows in place. A new key
+ * forces a clean re-seed on first load after the bump.
+ *
+ * Consequence: every browser's existing local demo data (including
+ * content the user created in the demo) is discarded and re-seeded
+ * from the current seed. That is the intended trade-off for Phase 0:
+ * the privacy fixes (ownerless seeded content, dead .invalid
+ * contacts, conv-3 removal) must reach already-seeded browsers.
+ */
+const STORAGE_KEY = 'fst-campus-demo-db-v2'
 const LATENCY_MS = 220
 
 type ItemOf<K extends DemoCollection> = DemoDatabase[K][number]

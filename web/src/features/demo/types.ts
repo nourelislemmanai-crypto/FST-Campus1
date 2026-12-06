@@ -312,6 +312,13 @@ export interface CommunityPost {
   title: string
   body: string
   author: string
+  /**
+   * Demo owner id (`demo-student` / `demo-teacher` / `demo-admin`, or
+   * a real profile id). Absent/null on seeded posts: they are ownerless
+   * showcase content — editable/deletable by nobody, never "Vous".
+   * New posts store the creating session's profile id (D14/D17).
+   */
+  authorId?: string | null
   group: string
   createdAt: string
   likes: number
@@ -322,6 +329,12 @@ export interface CommunityComment {
   id: string
   postId: string
   author: string
+  /**
+   * Same ownerless convention as CommunityPost.authorId (D14/D17):
+   * null on seeded comments, the creating session's profile id on new
+   * ones.
+   */
+  authorId?: string | null
   body: string
   createdAt: string
 }
@@ -336,6 +349,13 @@ export interface Message {
   id: string
   conversationId: string
   author: string
+  /**
+   * Same ownerless convention as CommunityPost.authorId (D17): null on
+   * seeded messages, the creating session's profile id on new ones.
+   * Only a message whose authorId matches the current session renders
+   * as "Vous".
+   */
+  authorId?: string | null
   body: string
   createdAt: string
   read: boolean

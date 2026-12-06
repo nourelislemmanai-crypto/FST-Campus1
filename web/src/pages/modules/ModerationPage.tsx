@@ -31,6 +31,9 @@ const ACTION_TONES: Record<ModerationActionKind, 'teal' | 'accent' | 'navy' | 'b
   restored: 'blue',
   pinned: 'navy',
   unpinned: 'neutral',
+  // Lot 3 (L3.5): 'warned' added to ModerationActionKind — tone only,
+  // the warn action itself is implemented by the L3.5 UI agent.
+  warned: 'accent',
 }
 
 const ACTION_LABELS_FR: Record<ModerationActionKind, string> = {
@@ -40,6 +43,7 @@ const ACTION_LABELS_FR: Record<ModerationActionKind, string> = {
   restored: 'Restauré',
   pinned: 'Épinglé',
   unpinned: 'Désépinglé',
+  warned: 'Averti',
 }
 
 const ACTION_LABELS_AR: Record<ModerationActionKind, string> = {
@@ -49,6 +53,7 @@ const ACTION_LABELS_AR: Record<ModerationActionKind, string> = {
   restored: 'تمت الاستعادة',
   pinned: 'تم التثبيت',
   unpinned: 'تم إلغاء التثبيت',
+  warned: 'تم التنبيه',
 }
 
 function ReportRow({
@@ -339,6 +344,11 @@ export default function ModerationPage() {
                   language === 'ar' ? ACTION_LABELS_AR : ACTION_LABELS_FR
                 const hiddenOrRemoved =
                   entry.action === 'hidden' || entry.action === 'removed'
+                // Lot 3: only posts/comments can be restored — a 'user'
+                // report target has no content status to restore.
+                const restorable =
+                  hiddenOrRemoved &&
+                  (entry.targetType === 'post' || entry.targetType === 'comment')
                 return (
                   <li
                     key={entry.id}
@@ -356,13 +366,19 @@ export default function ModerationPage() {
                       <span className="text-xs text-campus-navy/45">
                         {formatDate(entry.createdAt.slice(0, 10), language)}
                       </span>
-                      {hiddenOrRemoved ? (
+                      {restorable ? (
                         <Button
                           size="sm"
                           variant="ghost"
                           className="ms-auto"
                           onClick={() =>
-                            void handleRestore(entry.targetType, entry.targetId)
+                            entry.targetType === 'post' ||
+                            entry.targetType === 'comment'
+                              ? void handleRestore(
+                                  entry.targetType,
+                                  entry.targetId,
+                                )
+                              : undefined
                           }
                         >
                           {copy.moderation.restore}

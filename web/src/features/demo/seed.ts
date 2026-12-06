@@ -1791,6 +1791,240 @@ export const seedDatabase: DemoDatabase = {
   postReactions: [],
   communityReports: [],
   moderationActions: [],
+  // Lot 3 — seeded demo groups (L3.1/L3.3). Every academic group is
+  // labelled « (Démo) » in its name: no group is presented as official
+  // while the real academic structure (T1.D2) is undecided. All groups
+  // derive from the existing demo structure (L1, INF201 / sub-web).
+  // Seeded posts keep no groupId (public / no group) and are untouched.
+  communityGroups: [
+    {
+      id: 'cgroup-l1-info',
+      name: 'L1 Informatique (Démo)',
+      type: 'class',
+      visibility: 'public',
+      createdBy: 'demo-admin',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'cgroup-sub-web',
+      name: 'Développement web · INF201 (Démo)',
+      type: 'subject',
+      subjectId: 'sub-web',
+      visibility: 'request',
+      createdBy: 'demo-teacher',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'cgroup-sub-web-official',
+      name: 'Annonces — Développement web · INF201 (Démo)',
+      type: 'teacher_official',
+      subjectId: 'sub-web',
+      visibility: 'public',
+      createdBy: 'demo-teacher',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'cgroup-sub-web-revision',
+      name: 'Révision — Développement web · INF201 — Session normale (Démo)',
+      type: 'exam_revision',
+      subjectId: 'sub-web',
+      session: 'normal',
+      // Fictional demo end date (not a real exam date).
+      endsAt: '2026-12-20',
+      visibility: 'public',
+      createdBy: 'demo-student',
+      createdAt: '2026-12-06',
+    },
+  ],
+  // Lot 3 — seeded memberships, 'active' only. demo-student is a member
+  // of all four groups; demo-teacher manages the subject and official
+  // groups and is a member of the class group; demo-admin manages the
+  // class group.
+  groupMemberships: [
+    {
+      id: 'gm-s1',
+      groupId: 'cgroup-l1-info',
+      userId: 'demo-student',
+      role: 'member',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-s2',
+      groupId: 'cgroup-sub-web',
+      userId: 'demo-student',
+      role: 'member',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-s3',
+      groupId: 'cgroup-sub-web-official',
+      userId: 'demo-student',
+      role: 'member',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-s4',
+      groupId: 'cgroup-sub-web-revision',
+      userId: 'demo-student',
+      role: 'member',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-t1',
+      groupId: 'cgroup-l1-info',
+      userId: 'demo-teacher',
+      role: 'member',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-t2',
+      groupId: 'cgroup-sub-web',
+      userId: 'demo-teacher',
+      role: 'manager',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-t3',
+      groupId: 'cgroup-sub-web-official',
+      userId: 'demo-teacher',
+      role: 'manager',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+    {
+      id: 'gm-a1',
+      groupId: 'cgroup-l1-info',
+      userId: 'demo-admin',
+      role: 'manager',
+      status: 'active',
+      createdAt: '2026-12-06',
+    },
+  ],
+  // Lot 3 (L3.6) — start empty: blocks are created by members, never seeded.
+  userBlocks: [],
+  // Lot 3 (L3.4) — one privacy row per demo persona, open by default.
+  privacySettings: [
+    {
+      id: 'priv-demo-student',
+      userId: 'demo-student',
+      profileVisibility: 'everyone',
+      whoCanMessage: 'everyone',
+      updatedAt: '2026-12-06T00:00:00.000Z',
+    },
+    {
+      id: 'priv-demo-teacher',
+      userId: 'demo-teacher',
+      profileVisibility: 'everyone',
+      whoCanMessage: 'everyone',
+      updatedAt: '2026-12-06T00:00:00.000Z',
+    },
+    {
+      id: 'priv-demo-admin',
+      userId: 'demo-admin',
+      profileVisibility: 'everyone',
+      whoCanMessage: 'everyone',
+      updatedAt: '2026-12-06T00:00:00.000Z',
+    },
+  ],
+  // Lot 3 (L3.7) — every notification type enabled for every persona.
+  notificationPreferences: [
+    {
+      id: 'npref-student-community_reply',
+      userId: 'demo-student',
+      type: 'community_reply',
+      enabled: true,
+    },
+    {
+      id: 'npref-student-community_reaction',
+      userId: 'demo-student',
+      type: 'community_reaction',
+      enabled: true,
+    },
+    {
+      id: 'npref-student-group_post',
+      userId: 'demo-student',
+      type: 'group_post',
+      enabled: true,
+    },
+    {
+      id: 'npref-student-moderation',
+      userId: 'demo-student',
+      type: 'moderation',
+      enabled: true,
+    },
+    {
+      id: 'npref-student-message',
+      userId: 'demo-student',
+      type: 'message',
+      enabled: true,
+    },
+    {
+      id: 'npref-teacher-community_reply',
+      userId: 'demo-teacher',
+      type: 'community_reply',
+      enabled: true,
+    },
+    {
+      id: 'npref-teacher-community_reaction',
+      userId: 'demo-teacher',
+      type: 'community_reaction',
+      enabled: true,
+    },
+    {
+      id: 'npref-teacher-group_post',
+      userId: 'demo-teacher',
+      type: 'group_post',
+      enabled: true,
+    },
+    {
+      id: 'npref-teacher-moderation',
+      userId: 'demo-teacher',
+      type: 'moderation',
+      enabled: true,
+    },
+    {
+      id: 'npref-teacher-message',
+      userId: 'demo-teacher',
+      type: 'message',
+      enabled: true,
+    },
+    {
+      id: 'npref-admin-community_reply',
+      userId: 'demo-admin',
+      type: 'community_reply',
+      enabled: true,
+    },
+    {
+      id: 'npref-admin-community_reaction',
+      userId: 'demo-admin',
+      type: 'community_reaction',
+      enabled: true,
+    },
+    {
+      id: 'npref-admin-group_post',
+      userId: 'demo-admin',
+      type: 'group_post',
+      enabled: true,
+    },
+    {
+      id: 'npref-admin-moderation',
+      userId: 'demo-admin',
+      type: 'moderation',
+      enabled: true,
+    },
+    {
+      id: 'npref-admin-message',
+      userId: 'demo-admin',
+      type: 'message',
+      enabled: true,
+    },
+  ],
   conversations: [
     {
       id: 'conv-1',

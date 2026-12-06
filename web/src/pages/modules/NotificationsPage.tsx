@@ -17,6 +17,12 @@ const typeTone: Record<NotificationType, 'blue' | 'accent' | 'teal'> = {
   system: 'blue',
   announcement: 'accent',
   account: 'teal',
+  // Lot 3 (L3.7): tones for the five new community/messaging types.
+  community_reply: 'blue',
+  community_reaction: 'teal',
+  group_post: 'accent',
+  moderation: 'accent',
+  message: 'blue',
 }
 
 export default function NotificationsPage() {

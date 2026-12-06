@@ -334,6 +334,13 @@ export interface CommunityPost {
    */
   authorRole?: UserRole | null
   group: string
+  /**
+   * Lot 3 (L3.1): id of the CommunityGroup this post belongs to.
+   * `undefined` (or null) = public post, no group. The legacy `group`
+   * field above is untouched: it is the theme label displayed on the
+   * seeded posts, not a real group.
+   */
+  groupId?: string | null
   createdAt: string
   likes: number
   anonymous: boolean
@@ -407,12 +414,13 @@ export interface PostReaction {
   createdAt: string
 }
 
-export type ReportTargetType = 'post' | 'comment'
+export type ReportTargetType = 'post' | 'comment' | 'user'
 export type ReportReason =
   | 'spam'
   | 'inappropriate'
   | 'harassment'
   | 'misinformation'
+  | 'rights'
   | 'other'
 export type ReportStatus = 'open' | 'reviewed'
 
@@ -441,6 +449,8 @@ export type ModerationActionKind =
   | 'restored'
   | 'pinned'
   | 'unpinned'
+  /** Lot 3 (L3.5): warn the author without hiding or removing content. */
+  | 'warned'
 
 export interface ModerationAction {
   id: string
@@ -450,6 +460,125 @@ export interface ModerationAction {
   actorId: string
   reason: string
   createdAt: string
+}
+
+/**
+ * Lot 3 (L3.1) — CommunityGroup: a collective space inside Community.
+ *
+ * Honesty rule: academic groups (class / specialty / level / subject /
+ * teacher_official) are labelled « Démo » until the real academic
+ * structure (T1.D2) is entered — no group is ever presented as official
+ * before that decision. Revision groups are created by students; exam
+ * revision groups are tied to a subject and a session and are archived
+ * after the session. This type mirrors the planned Supabase table
+ * `community_groups` (PLAN.md §8) but lives in the local demo store.
+ */
+export type CommunityGroupType =
+  | 'class'
+  | 'specialty'
+  | 'level'
+  | 'subject'
+  | 'revision'
+  | 'exam_revision'
+  | 'teacher_official'
+
+export type CommunityGroupVisibility = 'public' | 'request' | 'invite'
+
+export interface CommunityGroup {
+  /** Unique id (e.g. `cgroup-…`). */
+  id: string
+  /** Display name. Seeded academic groups carry the suffix « (Démo) ». */
+  name: string
+  /** Kind of group; drives creation rights and the UI labels. */
+  type: CommunityGroupType
+  /**
+   * `public` = anyone may join immediately; `request` = join on manager
+   * approval; `invite` = join by invitation only.
+   */
+  visibility: CommunityGroupVisibility
+  /** Demo subject this group is about (subject / teacher_official / exam_revision). */
+  subjectId?: string
+  /** Demo profile id of the creator (`demo-student` / `demo-teacher` / `demo-admin`). */
+  createdBy: string
+  /** ISO creation date. */
+  createdAt: string
+  /**
+   * ISO archival date, or null/undefined while the group is live.
+   * An archived group is read-only (L3.3).
+   */
+  archivedAt?: string | null
+  /**
+   * Demo end date of an exam revision group (fictional date, e.g.
+   * the end of the session). Only meaningful for `exam_revision`.
+   */
+  endsAt?: string | null
+  /** Exam session an `exam_revision` group prepares for. */
+  session?: ExamSession
+}
+
+/**
+ * Lot 3 (L3.1) — membership of a demo profile in a CommunityGroup.
+ * Mirrors the planned Supabase table `group_memberships` (PLAN.md §8).
+ */
+export interface GroupMembership {
+  id: string
+  groupId: string
+  userId: string
+  /** `manager` approves/refuses join requests and manages the group. */
+  role: 'member' | 'manager'
+  /** `active` = member; `pending` = join requested, awaiting approval; `invited` = invited, awaiting acceptance. */
+  status: 'active' | 'pending' | 'invited'
+  createdAt: string
+}
+
+/**
+ * Lot 3 (L3.6) — a demo profile blocking another. The pair
+ * (`blockerId`, `blockedId`) is unique: a blocker blocks a given user
+ * at most once (enforced by the store/UI layer — the demo store has no
+ * database constraint). Blocked content is hidden from the blocker and
+ * the blocked user can no longer contact them.
+ */
+export interface UserBlock {
+  id: string
+  blockerId: string
+  blockedId: string
+  createdAt: string
+}
+
+/**
+ * Lot 3 (L3.4) — who may see my profile / contact me.
+ * Mirrors the planned Supabase table `privacy_settings` (PLAN.md §2):
+ * `profile_visibility` and `who_can_message`. `groups` = only members
+ * of my groups; `nobody` = closed. No email is ever shown (demo: never).
+ */
+export type PrivacyVisibility = 'everyone' | 'groups' | 'nobody'
+
+export interface PrivacySettings {
+  id: string
+  userId: string
+  profileVisibility: PrivacyVisibility
+  whoCanMessage: PrivacyVisibility
+  updatedAt: string
+}
+
+/**
+ * Lot 3 (L3.7) — per-type notification preference of a demo profile.
+ * Mirrors the planned Supabase table `notification_preferences`
+ * (PLAN.md §2): (`user_id`, `type`, `enabled`). A disabled type stays
+ * silent: no local notification of that type is produced for the user.
+ */
+export type NotificationPreferenceType =
+  | 'community_reply'
+  | 'community_reaction'
+  | 'group_post'
+  | 'moderation'
+  | 'message'
+
+export interface NotificationPreference {
+  id: string
+  userId: string
+  type: NotificationPreferenceType
+  enabled: boolean
 }
 
 export interface Conversation {
@@ -474,13 +603,40 @@ export interface Message {
   read: boolean
 }
 
-export type NotificationType = 'system' | 'announcement' | 'account'
+/**
+ * Lot 3 (L3.7): the three legacy types plus the five community /
+ * messaging types (PLAN.md §11). The demo notification store only ever
+ * holds local in-app notifications — never email, never push.
+ */
+export type NotificationType =
+  | 'system'
+  | 'announcement'
+  | 'account'
+  | 'community_reply'
+  | 'community_reaction'
+  | 'group_post'
+  | 'moderation'
+  | 'message'
 
 export interface NotificationItem {
   id: string
   type: NotificationType
   title: string
+  /**
+   * Never put private content in the body: title + deep link only
+   * (L3.7). A notification must never reveal the body of a private
+   * message, a hidden post or a report — the reader opens the target
+   * through `targetType` / `targetId` and the usual access guards
+   * decide what they may see there.
+   */
   body: string
+  /**
+   * Lot 3 (L3.7): deep-link target. `targetType` says what the link
+   * opens (post, comment, group, profile, report); `targetId` is its
+   * id. Both optional: legacy notifications have no target.
+   */
+  targetType?: 'post' | 'comment' | 'group' | 'profile' | 'report'
+  targetId?: string
   createdAt: string
   read: boolean
 }
@@ -584,6 +740,15 @@ export interface DemoDatabase {
   postReactions: PostReaction[]
   communityReports: CommunityReport[]
   moderationActions: ModerationAction[]
+  /** Lot 3 (L3.1): community groups and their memberships. */
+  communityGroups: CommunityGroup[]
+  groupMemberships: GroupMembership[]
+  /** Lot 3 (L3.6): user blocks (unique blockerId + blockedId). */
+  userBlocks: UserBlock[]
+  /** Lot 3 (L3.4): per-user privacy settings. */
+  privacySettings: PrivacySettings[]
+  /** Lot 3 (L3.7): per-user, per-type notification preferences. */
+  notificationPreferences: NotificationPreference[]
   conversations: Conversation[]
   messages: Message[]
   notifications: NotificationItem[]

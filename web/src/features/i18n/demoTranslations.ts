@@ -538,7 +538,7 @@ export interface DemoTranslation {
     reportTitle: string
     reportReasonLabel: string
     reportReasons: Record<
-      'spam' | 'inappropriate' | 'harassment' | 'misinformation' | 'other',
+      'spam' | 'inappropriate' | 'harassment' | 'misinformation' | 'rights' | 'other',
       string
     >
     reportDetailLabel: string
@@ -555,6 +555,37 @@ export interface DemoTranslation {
     widgetOpen: string
     newSinceVisit: string
   }
+  groups: {
+    title: string
+    description: string
+    types: Record<
+      | 'class'
+      | 'specialty'
+      | 'level'
+      | 'subject'
+      | 'revision'
+      | 'exam_revision'
+      | 'teacher_official',
+      string
+    >
+    visibilities: Record<'public' | 'request' | 'invite', string>
+    create: string
+    join: string
+    leave: string
+    request: string
+    approve: string
+    refuse: string
+    member: string
+    members: string
+    manager: string
+    archived: string
+    archivedReadOnly: string
+    demoBadge: string
+    revisionLimit: string
+    rateLimit: string
+    duplicateWarning: string
+    notFound: string
+  }
   moderation: {
     title: string
     description: string
@@ -570,6 +601,7 @@ export interface DemoTranslation {
     hide: string
     remove: string
     restore: string
+    warn: string
     actionReasonLabel: string
     actionReasonPlaceholder: string
     actionDone: string
@@ -593,7 +625,17 @@ export interface DemoTranslation {
   notifications: {
     title: string
     description: string
-    types: Record<'system' | 'announcement' | 'account', string>
+    types: Record<
+      | 'system'
+      | 'announcement'
+      | 'account'
+      | 'community_reply'
+      | 'community_reaction'
+      | 'group_post'
+      | 'moderation'
+      | 'message',
+      string
+    >
     markRead: string
     markAllRead: string
     unread: string
@@ -1563,6 +1605,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         inappropriate: 'Contenu inapproprié',
         harassment: 'Harcèlement',
         misinformation: 'Fausse information',
+        rights: 'Atteinte aux droits',
         other: 'Autre',
       },
       reportDetailLabel: 'Précision (facultatif)',
@@ -1581,6 +1624,44 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       widgetOpen: 'Ouvrir la communauté',
       newSinceVisit: '{count} nouvelle(s) depuis votre dernière visite',
     },
+    groups: {
+      title: 'Groupes',
+      description:
+        'Groupes de démonstration de la communauté : classe, matière, révision… Les groupes académiques sont étiquetés « Démo » tant que la structure officielle n’est pas confirmée.',
+      types: {
+        class: 'Classe',
+        specialty: 'Spécialité',
+        level: 'Niveau',
+        subject: 'Matière',
+        revision: 'Révision',
+        exam_revision: 'Révision d’examen',
+        teacher_official: 'Groupe officiel enseignant',
+      },
+      visibilities: {
+        public: 'Public',
+        request: 'Sur demande',
+        invite: 'Sur invitation',
+      },
+      create: 'Créer un groupe',
+      join: 'Rejoindre',
+      leave: 'Quitter le groupe',
+      request: 'Demander à rejoindre',
+      approve: 'Approuver',
+      refuse: 'Refuser',
+      member: 'Membre',
+      members: 'Membres',
+      manager: 'Responsable',
+      archived: 'Archivé',
+      archivedReadOnly: 'Ce groupe est archivé : il est en lecture seule.',
+      demoBadge: 'Démo',
+      revisionLimit:
+        'Vous avez atteint la limite de 5 groupes de révision créés.',
+      rateLimit:
+        'Limite de débit atteinte : 5 publications maximum toutes les 10 minutes. Réessayez dans {minutes} minute(s).',
+      duplicateWarning:
+        'Une publication identique (même titre et même contenu) a déjà été publiée il y a moins d’une heure.',
+      notFound: 'Groupe introuvable.',
+    },
     moderation: {
       title: 'Modération',
       description:
@@ -1598,6 +1679,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       hide: 'Masquer',
       remove: 'Supprimer',
       restore: 'Restaurer',
+      warn: 'Avertir l’auteur',
       actionReasonLabel: 'Motif de la décision',
       actionReasonPlaceholder: 'Ex. : contenu hors sujet, confirmé…',
       actionDone: 'Action enregistrée dans le journal.',
@@ -1623,11 +1705,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     notifications: {
       title: 'Notifications',
       description:
-        'Notifications de démonstration : système, annonces et compte.',
+        'Notifications de démonstration : système, annonces, compte, communauté et messages.',
       types: {
         system: 'Système',
         announcement: 'Annonces',
         account: 'Compte',
+        community_reply: 'Réponse dans la communauté',
+        community_reaction: 'Réaction dans la communauté',
+        group_post: 'Publication de groupe',
+        moderation: 'Modération',
+        message: 'Message',
       },
       markRead: 'Marquer comme lu',
       markAllRead: 'Tout marquer comme lu',
@@ -2651,6 +2738,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         inappropriate: 'محتوى غير لائق',
         harassment: 'مضايقة',
         misinformation: 'معلومة خاطئة',
+        rights: 'انتهاك الحقوق',
         other: 'أخرى',
       },
       reportDetailLabel: 'توضيح (اختياري)',
@@ -2667,6 +2755,43 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       widgetEmpty: 'لا توجد نقاشات بعد.',
       widgetOpen: 'فتح المجتمع',
       newSinceVisit: '{count} جديدة منذ زيارتك الأخيرة',
+    },
+    groups: {
+      title: 'المجموعات',
+      description:
+        'مجموعات تجريبية للمجتمع: قسم، مادة، مراجعة… المجموعات الأكاديمية موسومة بـ«تجريبي» ما دامت البنية الرسمية غير مؤكدة.',
+      types: {
+        class: 'قسم',
+        specialty: 'تخصص',
+        level: 'مستوى',
+        subject: 'مادة',
+        revision: 'مراجعة',
+        exam_revision: 'مراجعة الامتحان',
+        teacher_official: 'مجموعة رسمية للأستاذ',
+      },
+      visibilities: {
+        public: 'عام',
+        request: 'بطلب',
+        invite: 'بدعوة',
+      },
+      create: 'إنشاء مجموعة',
+      join: 'انضمام',
+      leave: 'مغادرة المجموعة',
+      request: 'طلب الانضمام',
+      approve: 'قبول',
+      refuse: 'رفض',
+      member: 'عضو',
+      members: 'الأعضاء',
+      manager: 'مسؤول',
+      archived: 'مؤرشفة',
+      archivedReadOnly: 'هذه المجموعة مؤرشفة: للقراءة فقط.',
+      demoBadge: 'تجريبي',
+      revisionLimit: 'وصلت إلى حدّ 5 مجموعات مراجعة منشأة.',
+      rateLimit:
+        'تم بلوغ حدّ النشر: 5 منشورات كحدّ أقصى كل 10 دقائق. أعد المحاولة بعد {minutes} دقيقة.',
+      duplicateWarning:
+        'تم نشر منشور مماثل (نفس العنوان ونفس المحتوى) قبل أقل من ساعة.',
+      notFound: 'المجموعة غير موجودة.',
     },
     moderation: {
       title: 'الإشراف',
@@ -2685,6 +2810,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       hide: 'إخفاء',
       remove: 'حذف',
       restore: 'استعادة',
+      warn: 'تنبيه صاحب المحتوى',
       actionReasonLabel: 'سبب القرار',
       actionReasonPlaceholder: 'مثال: محتوى خارج الموضوع، مؤكد…',
       actionDone: 'تم تسجيل الإجراء في السجل.',
@@ -2707,11 +2833,17 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     },
     notifications: {
       title: 'الإشعارات',
-      description: 'إشعارات تجريبية: النظام والإعلانات والحساب.',
+      description:
+        'إشعارات تجريبية: النظام والإعلانات والحساب والمجتمع والرسائل.',
       types: {
         system: 'النظام',
         announcement: 'الإعلانات',
         account: 'الحساب',
+        community_reply: 'ردّ في المجتمع',
+        community_reaction: 'تفاعل في المجتمع',
+        group_post: 'منشور مجموعة',
+        moderation: 'إشراف',
+        message: 'رسالة',
       },
       markRead: 'وضع علامة مقروءة',
       markAllRead: 'وضع علامة مقروءة للكل',

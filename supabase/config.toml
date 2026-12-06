@@ -1,0 +1,9 @@
+# Supabase — configuration locale minimale (scaffold de préparation).
+#
+# Ce fichier ne contient QUE l'entrée nécessaire à l'Edge Function
+# `assistant`. Il sera complété par `supabase init` / `supabase link` au
+# moment du déploiement (étape autorisée séparément).
+# Aucun déploiement, aucune liaison au projet, aucun secret ici.
+
+[functions.assistant]
+verify_jwt = true

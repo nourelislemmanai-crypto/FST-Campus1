@@ -34,12 +34,13 @@ interface LostFoundDraft {
 }
 
 /**
- * Demo contact shown on seeded items and prefilled in the form: the
- * `.invalid` address is unreachable by design. It is labelled as a
- * demo contact in the card (D7) — there is no real reporter to reach
- * and no mailto: is ever built from it.
+ * D7 — contact shapes: an email renders as a mailto: link, a phone
+ * number as a tel: link, anything else as plain text. Seeded items
+ * carry no contact at all (empty string): the old default was a dead
+ * `.invalid` address that could never receive mail.
  */
-const DEMO_CONTACT = 'demo.objets@example.invalid'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE_RE = /^\+?[0-9][0-9\s().-]*$/
 
 const emptyDraft = (): LostFoundDraft => ({
   titleFr: '',
@@ -51,7 +52,7 @@ const emptyDraft = (): LostFoundDraft => ({
   location: '',
   reportedAt: new Date().toISOString().slice(0, 10),
   status: 'open',
-  contact: DEMO_CONTACT,
+  contact: '',
 })
 
 export default function LostFoundPage() {
@@ -69,6 +70,40 @@ export default function LostFoundPage() {
   const [saved, setSaved] = useState(false)
 
   usePageTitle(copy.lostFound.title)
+
+  // D7 — render the contact as what it actually is. An empty contact
+  // is an honest empty state, never a dead address.
+  const contactNode = (contact: string) => {
+    const value = contact.trim()
+    if (!value) {
+      return (
+        <span className="font-normal text-campus-navy/45">
+          {language === 'ar' ? 'لا توجد جهة اتصال' : 'Aucun contact fourni'}
+        </span>
+      )
+    }
+    if (EMAIL_RE.test(value)) {
+      return (
+        <a
+          href={`mailto:${value}`}
+          className="text-campus-blue hover:underline"
+        >
+          {value}
+        </a>
+      )
+    }
+    if (PHONE_RE.test(value) && value.replace(/\D/g, '').length >= 6) {
+      return (
+        <a
+          href={`tel:${value.replace(/[^+0-9]/g, '')}`}
+          className="text-campus-blue hover:underline"
+        >
+          {value}
+        </a>
+      )
+    }
+    return <>{value}</>
+  }
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -271,13 +306,8 @@ export default function LostFoundPage() {
                     <dt className="text-campus-navy/40">
                       {copy.lostFound.fields.contact} :
                     </dt>
-                    <dd className="truncate font-semibold text-campus-navy/70">
-                      {item.contact}
-                      {item.contact === DEMO_CONTACT ? (
-                        <span className="ms-1.5 rounded-full bg-campus-surface px-2 py-0.5 text-[10px] font-bold text-campus-navy/55">
-                          {copy.common.demoBadge}
-                        </span>
-                      ) : null}
+                    <dd className="min-w-0 break-words font-semibold text-campus-navy/70">
+                      {contactNode(item.contact)}
                     </dd>
                   </div>
                 </dl>
@@ -454,8 +484,17 @@ export default function LostFoundPage() {
             />
             <FormField
               label={copy.lostFound.fields.contact}
-              type="email"
               value={draft.contact}
+              placeholder={
+                language === 'ar'
+                  ? 'مثال: prenom.nom@exemple.tn — مرئي لجميع الزوار'
+                  : 'ex. prenom.nom@exemple.tn — visible par tous les visiteurs'
+              }
+              hint={
+                language === 'ar'
+                  ? 'ستكون جهة الاتصال هذه مرئية لجميع الزوار: أدرج فقط ما تقبل أن يكون علنيًا.'
+                  : 'Ce contact sera visible par tous les visiteurs : n’indiquez que ce que vous acceptez de rendre public.'
+              }
               onChange={(event) =>
                 setDraft((current) => ({ ...current, contact: event.target.value }))
               }

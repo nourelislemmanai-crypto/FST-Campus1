@@ -29,15 +29,16 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 
 /**
  * D10 — Demo Mode: the logged-in demo student persona ("Étudiante
- * Démo") is mapped to exactly one seed student record, "Étudiante
- * Démo B" (student-demo-b) — the record whose name matches the persona.
- * This is a demo-only convention, stated here instead of hidden in a
- * picker: a student must never choose whose grades to view. A real
- * student session has no linked demo student record, so it gets an
- * honest empty state until the Supabase bascule links profiles to
- * student records.
+ * Démo") is mapped to exactly one seed student record,
+ * "student-demo-a" (REMEDIATION-PHASE0.md §6 decision 3). The mapping
+ * is a documented demo convention, stated here instead of hidden in a
+ * picker: a student must never choose whose grades to view. The
+ * record holds 4 published S1 results, so the student view shows
+ * exactly those. A real student session has no linked demo student
+ * record, so it gets an honest empty state until the Supabase bascule
+ * links profiles to student records.
  */
-const DEMO_STUDENT_RECORD_ID = 'student-demo-b'
+const DEMO_STUDENT_RECORD_ID = 'student-demo-a'
 
 interface ResultDraft {
   studentId: string
@@ -180,6 +181,7 @@ export default function ResultsPage() {
     recordId: string,
     action: string,
     actor: string,
+    note?: string,
   ) => {
     await audit.create({
       id: createId('audit'),
@@ -187,6 +189,7 @@ export default function ResultsPage() {
       action,
       actor,
       at: todayIso(),
+      ...(note ? { note } : {}),
     })
   }
 
@@ -224,6 +227,10 @@ export default function ResultsPage() {
   }
 
   const openEdit = (item: ResultRecord) => {
+    // D18 — a published grade is frozen for the teacher: no in-place
+    // edit. The buttons are hidden for published rows; this is
+    // defence in depth.
+    if (workflowStatus(item) === 'published') return
     setEditing(item)
     setDraft({
       studentId: item.studentId,
@@ -255,6 +262,16 @@ export default function ResultsPage() {
     }
 
     if (editing) {
+      const was = workflowStatus(editing)
+      // D18 — defence in depth: never mutate a published grade here.
+      if (was === 'published') {
+        setEditorOpen(false)
+        return
+      }
+      // D18 — editing a grade under review restarts the review: it
+      // goes back to draft and the audit log records the edit. Every
+      // edit and every deletion writes an audit entry (same logAudit
+      // as the transitions).
       await results.update(editing.id, {
         studentId: draft.studentId,
         semester: Number(draft.semester),
@@ -262,7 +279,16 @@ export default function ResultsPage() {
         cc,
         exam,
         credits: Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
+        ...(was === 'under_review' ? { status: 'draft' as const } : {}),
       })
+      await logAudit(
+        editing.id,
+        'edited',
+        displayName,
+        was === 'under_review'
+          ? 'Note en révision modifiée : retour en brouillon.'
+          : undefined,
+      )
     } else {
       // New grades start as drafts: invisible to students until published.
       await results.create({
@@ -575,7 +601,10 @@ export default function ResultsPage() {
                               {workflow.submitForReview}
                             </Button>
                           ) : null}
-                          {isTeacher ? (
+                          {isTeacher &&
+                          (wf === 'draft' ||
+                            wf === 'submitted' ||
+                            wf === 'under_review') ? (
                             <>
                               <Button
                                 variant="ghost"
@@ -772,7 +801,18 @@ export default function ResultsPage() {
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
           if (!deleting) return
-          void results.remove(deleting.id)
+          // D18 — defence in depth: a published grade cannot be
+          // deleted by anyone in the demo. No admin withdrawal flow
+          // is added: the fiche leaves it to a user decision and its
+          // default is "published deletion forbidden".
+          if (workflowStatus(deleting) === 'published') {
+            setDeleting(null)
+            return
+          }
+          void (async () => {
+            await logAudit(deleting.id, 'deleted', displayName)
+            await results.remove(deleting.id)
+          })()
           setDeleting(null)
         }}
       />

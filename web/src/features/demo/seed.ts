@@ -1777,11 +1777,6 @@ export const seedDatabase: DemoDatabase = {
       participants: ['Étudiant démo', 'Enseignant démo'],
       title: 'Question — TD Algorithmique',
     },
-    {
-      id: 'conv-3',
-      participants: ['Étudiant démo', 'Club Démo Tech'],
-      title: 'Atelier React — organisation',
-    },
   ],
   messages: [
     {
@@ -1814,22 +1809,6 @@ export const seedDatabase: DemoDatabase = {
       author: 'Étudiant démo',
       body: 'Merci, je préparerai mes questions sur la recherche dichotomique.',
       createdAt: '2026-12-03',
-      read: true,
-    },
-    {
-      id: 'msg-5',
-      conversationId: 'conv-3',
-      author: 'Club Démo Tech',
-      body: 'L’atelier de démonstration commence à 16 h en salle A-101.',
-      createdAt: '2026-12-02',
-      read: false,
-    },
-    {
-      id: 'msg-6',
-      conversationId: 'conv-3',
-      author: 'Étudiant démo',
-      body: 'Parfait, je confirme ma présence.',
-      createdAt: '2026-12-02',
       read: true,
     },
   ],

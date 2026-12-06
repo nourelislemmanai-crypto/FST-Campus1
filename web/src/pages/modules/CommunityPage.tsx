@@ -59,7 +59,6 @@ export default function CommunityPage() {
     displayName,
     sessionProfileId,
     isLoggedIn,
-    canModerate,
     isOwnAuthorId,
   } = useDemoIdentity()
   const posts = useDemoCollection('communityPosts')
@@ -71,15 +70,16 @@ export default function CommunityPage() {
   // comparison. New content stores the session profile id as
   // `authorId`; seeded content has authorId null (ownerless) so it is
   // never "mine" and never editable — not even by the demo student
-  // whose name it carries. An admin holding `moderate_content` may
-  // moderate ownerless (seeded) content only, never another demo
-  // user's own content (real moderation arrives with Phase 9).
+  // whose name it carries. Per the user decision of 2026-12-06, seeded
+  // ownerless content stays read-only for everyone, including a demo
+  // admin holding `moderate_content` (real moderation arrives with
+  // Phase 9). Only the author can edit or delete their own post or
+  // comment.
   const canWrite = isLoggedIn && displayName !== null
   const canManagePost = (post: CommunityPost) =>
-    isOwnAuthorId(post.authorId) || (canModerate && post.authorId == null)
+    isOwnAuthorId(post.authorId)
   const canManageComment = (comment: CommunityComment) =>
-    isOwnAuthorId(comment.authorId) ||
-    (canModerate && comment.authorId == null)
+    isOwnAuthorId(comment.authorId)
 
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('all')
@@ -656,6 +656,11 @@ export default function CommunityPage() {
             await posts.remove(postId)
           })()
           forgetLiked(postId)
+          // D14-10 — deleting a post also removes its favourites entry,
+          // otherwise the favourite survives as an orphan in the
+          // `favourites` collection (shown as « Élément supprimé de la
+          // démo » on /modules/favoris).
+          void favourites.removeByItem('post', postId)
           if (selectedId === postId) setSelectedId(null)
           setDeleting(null)
         }}

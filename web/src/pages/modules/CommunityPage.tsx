@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -14,7 +15,9 @@ import { createId, formatDate } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
-import type { CommunityPost } from '../../features/demo/types'
+import { useAuth } from '../../features/auth'
+import { DEMO_ADMIN_PERMISSIONS } from '../../features/auth/demoUsers'
+import type { CommunityComment, CommunityPost } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
 interface PostDraft {
@@ -30,8 +33,6 @@ const emptyDraft: PostDraft = {
   group: 'entraide',
   anonymous: false,
 }
-
-const DEMO_AUTHOR = 'Étudiant démo'
 
 /**
  * Liked post ids survive a refresh (the like count already did: it is
@@ -55,9 +56,38 @@ function loadLikedPostIds(): ReadonlySet<string> {
 
 export default function CommunityPage() {
   const { language, copy } = useDemoCopy()
+  const { session, user, profile, role, demoSession } = useAuth()
   const posts = useDemoCollection('communityPosts')
   const comments = useDemoCollection('communityComments')
   const favourites = useFavourites()
+
+  // D6/D14 — authorship and ownership come from the session, never
+  // from a hardcoded name. The display name is the demo persona name
+  // in Demo Mode, the real profile name otherwise.
+  const displayName = profile?.full_name ?? user?.email ?? null
+  const isLoggedIn = Boolean(session || demoSession)
+  const canWrite = isLoggedIn && displayName !== null
+  // Admin moderation (permission `moderate_content`). In Demo Mode
+  // the permission is the documented demo list; for a real session
+  // the frontend holds no admin_permissions row, so the admin role
+  // stands in here — the real enforcement point is RLS in the
+  // Supabase bascule (later phase), not this demo UI.
+  const canModerate =
+    role === 'admin' &&
+    (demoSession
+      ? DEMO_ADMIN_PERMISSIONS.includes('moderate_content')
+      : true)
+  // Seed authors are stored lowercase ("Étudiante démo") while the
+  // demo persona is "Étudiante Démo": compare case-insensitively so
+  // the demo student still owns the seeded post written as them.
+  const isOwnAuthor = (author: string) =>
+    displayName !== null &&
+    author.trim().toLocaleLowerCase() ===
+      displayName.trim().toLocaleLowerCase()
+  const canManagePost = (post: CommunityPost) =>
+    isOwnAuthor(post.author) || canModerate
+  const canManageComment = (comment: CommunityComment) =>
+    isOwnAuthor(comment.author) || canModerate
 
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('all')
@@ -107,7 +137,25 @@ export default function CommunityPage() {
   const displayAuthor = (item: CommunityPost) =>
     item.anonymous ? copy.community.anonymousLabel : item.author
 
+  // D13 — the four values (Entraide / Ressources / Projets / Général)
+  // are topic tags on a post, not groups: no group exists behind any
+  // of them. The stored field is still named `group` (legacy demo
+  // field); only the visible label/copy changes. demoTranslations.ts
+  // is outside this fix's scope, so the new label and description are
+  // inline FR/AR copy.
+  const topicLabel = language === 'ar' ? 'الموضوع' : 'Sujet'
+  const pageDescription =
+    language === 'ar'
+      ? 'منتدى تجريبي: انشر وعلّق وتفاعل. المنشورات مصنّفة حسب الموضوع، لا حسب المجموعة: لا توجد مجموعات بعد.'
+      : 'Forum de démonstration : publiez, commentez et réagissez. Les publications sont classées par sujet, pas par groupe : aucun groupe n’existe encore.'
+  const loginToParticipateNote =
+    language === 'ar'
+      ? 'القراءة مفتوحة للجميع، لكن النشر أو التعليق يتطلب تسجيل الدخول.'
+      : 'La lecture est libre, mais publier ou commenter nécessite une session connectée.'
+  const loginLabel = language === 'ar' ? 'تسجيل الدخول' : 'Se connecter'
+
   const openCreate = () => {
+    if (!canWrite) return
     setEditing(null)
     setDraft(emptyDraft)
     setFormError('')
@@ -115,6 +163,9 @@ export default function CommunityPage() {
   }
 
   const openEdit = (item: CommunityPost) => {
+    // Defence in depth: the buttons are hidden for non-owners, but
+    // the handler refuses as well.
+    if (!canManagePost(item)) return
     setEditing(item)
     setDraft({
       title: item.title,
@@ -127,6 +178,8 @@ export default function CommunityPage() {
   }
 
   const handleSave = async () => {
+    if (!canWrite || displayName === null) return
+    if (editing && !canManagePost(editing)) return
     if (!draft.title.trim() || !draft.body.trim() || !draft.group) {
       setFormError(copy.common.required)
       return
@@ -142,7 +195,7 @@ export default function CommunityPage() {
       await posts.create({
         id: createId('post'),
         ...payload,
-        author: DEMO_AUTHOR,
+        author: displayName,
         createdAt: new Date().toISOString().slice(0, 10),
         likes: 0,
       })
@@ -168,20 +221,33 @@ export default function CommunityPage() {
   }
 
   const handleSendComment = async () => {
-    if (!selected || !commentBody.trim()) {
+    if (!canWrite || !selected || displayName === null) return
+    if (!commentBody.trim()) {
       setCommentError(copy.common.required)
       return
     }
     await comments.create({
       id: createId('cmt'),
       postId: selected.id,
-      author: DEMO_AUTHOR,
+      author: displayName,
       body: commentBody.trim(),
       createdAt: new Date().toISOString().slice(0, 10),
     })
     setCommentBody('')
     setCommentError('')
     setSaved(true)
+  }
+
+  const forgetLiked = (postId: string) => {
+    if (!likedIds.has(postId)) return
+    const next = new Set(likedIds)
+    next.delete(postId)
+    setLikedIds(next)
+    try {
+      localStorage.setItem(LIKED_POSTS_KEY, JSON.stringify([...next]))
+    } catch {
+      // Storage unavailable: only the toggle memory is lost.
+    }
   }
 
   const loading = posts.loading || comments.loading || favourites.loading
@@ -192,12 +258,33 @@ export default function CommunityPage() {
     favourites.reload()
   }
 
+  const deletingComment =
+    comments.items.find((item) => item.id === deletingCommentId) ?? null
+
   return (
     <DemoPage
       title={copy.community.title}
-      description={copy.community.description}
-      actions={<Button onClick={openCreate}>{copy.community.add}</Button>}
+      description={pageDescription}
+      actions={
+        canWrite ? (
+          <Button onClick={openCreate}>{copy.community.add}</Button>
+        ) : undefined
+      }
     >
+      {!isLoggedIn ? (
+        <p
+          role="note"
+          className="mb-5 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+        >
+          {loginToParticipateNote}{' '}
+          <Link
+            to="/auth/login"
+            className="underline underline-offset-2 hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+          >
+            {loginLabel}
+          </Link>
+        </p>
+      ) : null}
       {selected ? (
         <div>
           <Button variant="outline" size="sm" onClick={() => setSelectedId(null)}>
@@ -248,22 +335,26 @@ export default function CommunityPage() {
                   ? copy.community.saved
                   : copy.community.save}
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ms-auto"
-                onClick={() => openEdit(selected)}
-              >
-                {copy.common.edit}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-red-600 hover:bg-red-50"
-                onClick={() => setDeleting(selected)}
-              >
-                {copy.common.delete}
-              </Button>
+              {canManagePost(selected) ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ms-auto"
+                    onClick={() => openEdit(selected)}
+                  >
+                    {copy.common.edit}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-red-600 hover:bg-red-50"
+                    onClick={() => setDeleting(selected)}
+                  >
+                    {copy.common.delete}
+                  </Button>
+                </>
+              ) : null}
             </div>
           </Card>
 
@@ -283,20 +374,22 @@ export default function CommunityPage() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-campus-navy">
-                      {comment.author === DEMO_AUTHOR
+                      {isOwnAuthor(comment.author)
                         ? copy.community.authorYou
                         : comment.author}
                     </span>
                     <span className="text-xs text-campus-navy/45">
                       {formatDate(comment.createdAt, language)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setDeletingCommentId(comment.id)}
-                      className="ms-auto text-xs font-semibold text-red-600 hover:underline"
-                    >
-                      {copy.community.deleteComment}
-                    </button>
+                    {canManageComment(comment) ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeletingCommentId(comment.id)}
+                        className="ms-auto text-xs font-semibold text-red-600 hover:underline"
+                      >
+                        {copy.community.deleteComment}
+                      </button>
+                    ) : null}
                   </div>
                   <p className="mt-2 text-sm leading-6 text-campus-navy/70">
                     {comment.body}
@@ -306,30 +399,45 @@ export default function CommunityPage() {
             </ul>
           )}
 
-          <div className="mt-4 rounded-2xl border border-campus-navy/10 bg-campus-white p-4">
-            <label
-              htmlFor="comment-body"
-              className="block text-sm font-semibold text-campus-navy"
+          {canWrite ? (
+            <div className="mt-4 rounded-2xl border border-campus-navy/10 bg-campus-white p-4">
+              <label
+                htmlFor="comment-body"
+                className="block text-sm font-semibold text-campus-navy"
+              >
+                {copy.community.addComment}
+              </label>
+              <textarea
+                id="comment-body"
+                value={commentBody}
+                rows={3}
+                placeholder={copy.community.commentPlaceholder}
+                onChange={(event) => setCommentBody(event.target.value)}
+                className="mt-2 min-h-24 w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm leading-6 text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/35 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+              />
+              {commentError ? (
+                <p role="alert" className="mt-2 text-sm font-medium text-red-600">
+                  {commentError}
+                </p>
+              ) : null}
+              <Button className="mt-3" onClick={() => void handleSendComment()}>
+                {copy.community.sendComment}
+              </Button>
+            </div>
+          ) : (
+            <p
+              role="note"
+              className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
             >
-              {copy.community.addComment}
-            </label>
-            <textarea
-              id="comment-body"
-              value={commentBody}
-              rows={3}
-              placeholder={copy.community.commentPlaceholder}
-              onChange={(event) => setCommentBody(event.target.value)}
-              className="mt-2 min-h-24 w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm leading-6 text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/35 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
-            />
-            {commentError ? (
-              <p role="alert" className="mt-2 text-sm font-medium text-red-600">
-                {commentError}
-              </p>
-            ) : null}
-            <Button className="mt-3" onClick={() => void handleSendComment()}>
-              {copy.community.sendComment}
-            </Button>
-          </div>
+              {loginToParticipateNote}{' '}
+              <Link
+                to="/auth/login"
+                className="underline underline-offset-2 hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+              >
+                {loginLabel}
+              </Link>
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -340,13 +448,13 @@ export default function CommunityPage() {
             resultCount={filtered.length}
           >
             <DemoFilterSelect
-              label={copy.community.fields.group}
+              label={topicLabel}
               value={group}
               onChange={setGroup}
               options={[
                 {
                   value: 'all',
-                  label: `${copy.community.fields.group} — ${copy.common.all}`,
+                  label: `${topicLabel} — ${copy.common.all}`,
                 },
                 ...Object.entries(copy.community.groups).map(
                   ([value, label]) => ({ value, label }),
@@ -500,7 +608,7 @@ export default function CommunityPage() {
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
-              label={copy.community.fields.group}
+              label={topicLabel}
               value={draft.group}
               onChange={(event) =>
                 setDraft((current) => ({
@@ -534,9 +642,21 @@ export default function CommunityPage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting) return
-          void posts.remove(deleting.id)
-          if (selectedId === deleting.id) setSelectedId(null)
+          if (!deleting || !canManagePost(deleting)) return
+          const postId = deleting.id
+          const orphaned = comments.items.filter(
+            (comment) => comment.postId === postId,
+          )
+          void (async () => {
+            // Deleting a post also deletes its comments: previously
+            // they were orphaned (AUDIT §4.13).
+            await Promise.all(
+              orphaned.map((comment) => comments.remove(comment.id)),
+            )
+            await posts.remove(postId)
+          })()
+          forgetLiked(postId)
+          if (selectedId === postId) setSelectedId(null)
           setDeleting(null)
         }}
       />
@@ -547,8 +667,8 @@ export default function CommunityPage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeletingCommentId(null)}
         onConfirm={() => {
-          if (!deletingCommentId) return
-          void comments.remove(deletingCommentId)
+          if (!deletingComment || !canManageComment(deletingComment)) return
+          void comments.remove(deletingComment.id)
           setDeletingCommentId(null)
         }}
       />

@@ -37,6 +37,11 @@ export function createId(prefix: string): string {
  * Localised header/footer lines for a downloaded demo file. The caller
  * passes them from the demo copy (`copy.common.demoFile*`) so the file
  * follows the current language instead of hard-coding French.
+ *
+ * Honesty rule (Phase 0, D1): this helper ALWAYS generates a plain-text
+ * demo summary (`-demo.txt`). It never returns the original file, so no
+ * caller may label its button as a download of the original document
+ * (PDF or otherwise): buttons must say it is a demo text summary.
  */
 export interface DemoFileNotice {
   header: string

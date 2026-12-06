@@ -212,7 +212,7 @@ export default function ExamsPage() {
 
   const download = (item: ExamPaper) => {
     downloadDemoFile(
-      `examen-${item.id}.pdf`,
+      `examen-${item.id}.txt`,
       pick(item.title, language),
       [
         `${copy.exams.fields.subject} : ${subjectName(item.subjectId)}`,
@@ -227,7 +227,6 @@ export default function ExamsPage() {
         ...(examSemester(item)
           ? [`${copy.exams.fields.semester} : S${examSemester(item)}`]
           : []),
-        ...(item.hasCorrection ? [copy.exams.correctionNote] : []),
         '',
         copy.exams.downloadNote,
       ],
@@ -405,14 +404,6 @@ export default function ExamsPage() {
                     {item.year}
                   </span>
                 </div>
-                {item.hasCorrection ? (
-                  <div className="mt-3">
-                    <Badge tone="teal">{copy.exams.correctionBadge}</Badge>
-                    <p className="mt-1.5 text-xs leading-5 text-campus-navy/50">
-                      {item.correctionLabel ?? copy.exams.correctionNote}
-                    </p>
-                  </div>
-                ) : null}
                 <h2 className="mt-3 text-base font-bold leading-snug text-campus-navy">
                   {pick(item.title, language)}
                 </h2>
@@ -444,7 +435,7 @@ export default function ExamsPage() {
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-campus-navy/10 pt-3">
                   <Button variant="ghost" size="sm" onClick={() => download(item)}>
-                    {copy.common.download}
+                    {copy.common.download} · {copy.common.demoBadge} (.txt)
                   </Button>
                   <Button
                     variant="ghost"
@@ -647,33 +638,7 @@ export default function ExamsPage() {
                 })),
               ]}
             />
-            <label className="flex items-center gap-2.5 rounded-xl border border-campus-navy/10 bg-campus-white px-3.5 py-2.5 text-sm font-semibold text-campus-navy">
-              <input
-                type="checkbox"
-                checked={draft.hasCorrection}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    hasCorrection: event.target.checked,
-                  }))
-                }
-                className="size-4 accent-campus-teal"
-              />
-              {copy.exams.correctionBadge}
-            </label>
           </div>
-          {draft.hasCorrection ? (
-            <FormField
-              label={copy.exams.fields.correctionLabel}
-              value={draft.correctionLabel}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  correctionLabel: event.target.value,
-                }))
-              }
-            />
-          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
               label={copy.exams.fields.session}

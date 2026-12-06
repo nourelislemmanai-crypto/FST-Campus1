@@ -179,7 +179,7 @@ export default function SubjectWorkspacePage() {
 
   const download = (item: ResourceItem) => {
     downloadDemoFile(
-      `${item.title.fr.replace(/\s+/g, '-').toLowerCase()}.pdf`,
+      `${item.title.fr.replace(/\s+/g, '-').toLowerCase()}.txt`,
       pick(item.title, language),
       [
         `${copy.resources.fields.subject} : ${subjectName(item.subjectId)}`,
@@ -231,7 +231,7 @@ export default function SubjectWorkspacePage() {
           </a>
         ) : (
           <Button variant="ghost" size="sm" onClick={() => download(item)}>
-            {copy.common.download}
+            {copy.common.download} · {copy.common.demoBadge} (.txt)
           </Button>
         )}
         <Button

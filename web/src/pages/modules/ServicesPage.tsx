@@ -2,15 +2,30 @@ import { useState } from 'react'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { DemoPage } from '../../components/demo/DemoPage'
+import {
+  OfficialLink,
+  OfficialLinkGroup,
+  OfficialSectionHeading,
+} from '../../components/demo/OfficialLinks'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import {
+  OFFICIAL_ADDRESS,
+  OFFICIAL_DEAN,
+  OFFICIAL_FAX,
+  OFFICIAL_PHONE,
+  OFFICIAL_SECRETARY_GENERAL,
+  OFFICIAL_URLS,
+} from '../../features/demo/officialLinks'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../utils/cn'
 
 /**
- * Student Services — demo information only. No real phone number, email,
- * address, opening hours or procedure is shown: every contact is a
- * visible demo placeholder to be replaced by the official information
- * before any publication.
+ * Student Services — mostly demo information, with two verified
+ * official blocks: the "Contact officiel" card (address, phone, fax,
+ * dean and secretary general verified by direct reads, 6 Dec 2026)
+ * and the official external links. Everything else stays a visible
+ * demo placeholder: no real opening hours, procedure or contact is
+ * shown for the library / guidance sections.
  */
 export default function ServicesPage() {
   const { copy } = useDemoCopy()
@@ -42,10 +57,16 @@ export default function ServicesPage() {
   ]
 
   const demoContacts = [
-    copy.services.sections.admin,
-    copy.services.sections.contacts,
     copy.services.sections.library,
     copy.services.sections.guidance,
+  ]
+
+  const officialContactRows = [
+    { label: copy.services.addressLabel, value: OFFICIAL_ADDRESS },
+    { label: copy.services.phoneLabel, value: OFFICIAL_PHONE },
+    { label: copy.services.faxLabel, value: OFFICIAL_FAX },
+    { label: copy.services.deanLabel, value: OFFICIAL_DEAN },
+    { label: copy.services.secretaryLabel, value: OFFICIAL_SECRETARY_GENERAL },
   ]
 
   return (
@@ -72,6 +93,161 @@ export default function ServicesPage() {
           </Card>
         ))}
       </div>
+
+      <section aria-labelledby="official-contact-heading" className="mt-10">
+        <OfficialSectionHeading
+          id="official-contact-heading"
+          title={copy.services.officialContactTitle}
+          note={copy.services.officialContactIntro}
+        />
+        <Card className="mt-4 p-5">
+          <p className="text-sm leading-7 text-campus-navy/70">
+            {copy.services.decreeText}
+          </p>
+          <dl className="mt-4 space-y-3">
+            {officialContactRows.map((row) => (
+              <div
+                key={row.label}
+                className="grid gap-1 border-t border-campus-navy/10 pt-3 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-3"
+              >
+                <dt className="text-xs font-bold uppercase tracking-wide text-campus-navy/45">
+                  {row.label}
+                </dt>
+                <dd className="min-w-0 break-words text-sm font-semibold text-campus-navy">
+                  {row.value}
+                  {row.label === copy.services.faxLabel ? (
+                    <span className="mt-1 block text-xs font-normal leading-5 text-campus-navy/55">
+                      {copy.services.faxSourceNote}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="mt-4 space-y-2.5 border-t border-campus-navy/10 pt-4">
+            <OfficialLink
+              url={OFFICIAL_URLS.officialSite}
+              label={copy.official.links.officialSite}
+              source={copy.official.sourceOfficialSite}
+            />
+            <OfficialLink
+              url={OFFICIAL_URLS.facultyPage}
+              label={copy.official.links.facultyPage}
+              source={copy.official.sourceFacultyPage}
+            />
+          </ul>
+        </Card>
+      </section>
+
+      <section aria-labelledby="official-links-heading" className="mt-10">
+        <OfficialSectionHeading
+          id="official-links-heading"
+          title={copy.services.officialLinksTitle}
+          note={copy.services.officialLinksIntro}
+        />
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <OfficialLinkGroup
+            title={copy.official.groups.news}
+            links={[
+              {
+                url: OFFICIAL_URLS.news,
+                label: copy.official.links.news,
+                source: copy.official.sourceUnivK,
+              },
+              {
+                url: OFFICIAL_URLS.newsArchive,
+                label: copy.official.links.newsArchive,
+                source: copy.official.sourceUnivK,
+              },
+              {
+                url: OFFICIAL_URLS.events,
+                label: copy.official.links.events,
+                source: copy.official.sourceUnivK,
+              },
+              {
+                url: OFFICIAL_URLS.officialSite,
+                label: copy.official.links.officialSite,
+                source: copy.official.sourceOfficialSite,
+              },
+            ]}
+          />
+          <OfficialLinkGroup
+            title={copy.official.groups.training}
+            links={[
+              {
+                url: OFFICIAL_URLS.licences,
+                label: copy.official.links.licences,
+                source: copy.official.sourceUnivK,
+              },
+              {
+                url: OFFICIAL_URLS.masters,
+                label: copy.official.links.masters,
+                source: copy.official.sourceUnivK,
+              },
+            ]}
+          />
+          <OfficialLinkGroup
+            title={copy.official.groups.clubs}
+            links={[
+              {
+                url: OFFICIAL_URLS.clubs,
+                label: copy.official.links.clubs,
+                source: copy.official.sourceUnivK,
+              },
+            ]}
+          />
+          <OfficialLinkGroup
+            title={copy.official.groups.support}
+            links={[
+              {
+                url: OFFICIAL_URLS.psychHelp,
+                label: copy.official.links.psychHelp,
+                source: copy.official.sourceUnivK,
+              },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="career-heading" className="mt-10">
+        <OfficialSectionHeading
+          id="career-heading"
+          title={copy.official.groups.career}
+          note={copy.services.careerIntro}
+        />
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <OfficialLinkGroup
+            title={copy.official.groups.careerCenters}
+            links={[
+              {
+                url: OFFICIAL_URLS.careers4c,
+                label: copy.official.links.careers4c,
+                source: copy.official.sourceUnivK,
+              },
+              {
+                url: OFFICIAL_URLS.expertise,
+                label: copy.official.links.expertise,
+                source: copy.official.sourceUnivK,
+              },
+            ]}
+          />
+          <OfficialLinkGroup
+            title={copy.official.groups.platforms}
+            links={[
+              {
+                url: OFFICIAL_URLS.elm,
+                label: copy.official.links.elm,
+                source: copy.official.sourceElm,
+              },
+              {
+                url: OFFICIAL_URLS.office,
+                label: copy.official.links.office,
+                source: copy.official.sourceOffice,
+              },
+            ]}
+          />
+        </div>
+      </section>
 
       <section aria-labelledby="contacts-heading" className="mt-10">
         <h2

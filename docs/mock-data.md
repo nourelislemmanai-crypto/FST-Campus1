@@ -144,3 +144,60 @@ services ou à des hooks.
 5. **Données** : le seed démo ne doit jamais être importé dans Supabase. Les
    données officielles seront saisies par l’administration après les
    migrations.
+
+## 6. Informations officielles vérifiées (hors données démo)
+
+Tout le reste de ce document décrit des données **fictives**. Les seuls
+éléments réels affichés par la démo sont ceux de cette section, vérifiés
+par lecture directe le 6 décembre 2026. Ils vivent dans
+`web/src/features/demo/officialLinks.ts` (valeurs et URL) et dans les
+traductions FR/AR (`web/src/features/i18n/demoTranslations.ts`, section
+`official`) pour les libellés uniquement. Règle : une information
+officielle ne s’ajoute ici que si une lecture directe la confirme ; tout
+le reste reste une donnée démo étiquetée comme telle.
+
+| Fait vérifié | Valeur | Source |
+|---|---|---|
+| Présentation de la faculté | « La faculté des Sciences et Techniques à Sidi Bouzid est un établissement relevant de l'Université de Kairouan. Il est créé par le décret n° 1645-2012 du 04 septembre 2012. » | Site officiel https://fstsbz.rnu.tn/ |
+| Adresse | Campus Universitaire cité agricole - Sidi Bouzid - TUNISIE | Site officiel fstsbz.rnu.tn |
+| Téléphone | +216 76 636 260 | Confirmé sur les deux sources (fstsbz.rnu.tn et page univ-k) |
+| Fax | +216 76 634 383 | Site officiel fstsbz.rnu.tn — affiché avec cette étiquette de source, car la page univ-k indique un autre numéro (76636438) |
+| Directeur / Doyen | Krouma Abdelmajid | Page de la faculté sur univ-k.rnu.tn (lecture fraîche) |
+| Secrétaire générale | Riadh lifi | Page de la faculté sur univ-k.rnu.tn (lecture fraîche) |
+
+Liens officiels intégrés (chaque lien ouvre sa vraie URL dans un nouvel
+onglet et affiche sa source) : actualités univ-k
+(`univ-k.rnu.tn/fr/news`), archives des actualités
+(`univ-k.rnu.tn/fr/news/archive`), événements
+(`univ-k.rnu.tn/fr/events`), licences et masters
+(`univ-k.rnu.tn/fr/services/formations/licences`,
+`univ-k.rnu.tn/fr/services/formations/masters`), clubs et associations
+(`univ-k.rnu.tn/fr/services/associations-et-club/presentation`), aide
+psychologique
+(`univ-k.rnu.tn/fr/services/aide-psychologique/presentation`), centre 4C
+(`univ-k.rnu.tn/fr/services/ouverture-sur-lenvironnement/4c`), centre
+d’expertise et d’innovation
+(`univ-k.rnu.tn/fr/services/ouverture-sur-lenvironnement/centre-d-expertise-et-d-innovation`),
+plateforme ELM (`elm.tn`), Microsoft Office 365 (`office.com`), site
+officiel de la faculté (`fstsbz.rnu.tn`) et page de la faculté sur univ-k
+(`univ-k.rnu.tn/fr/university-establishments/2?name=faculte-des-sciences-et-techniques-de-sidi-bouzid`).
+Les liens qui concernent l’Université de Kairouan dans son ensemble (et
+non la FSTSBZ exclusivement) sont étiquetés « Université de Kairouan ».
+
+Limites explicites, affichées dans l’interface :
+
+- Le site officiel fstsbz.rnu.tn charge, mais la copie lue était datée
+  du 29 mars 2025 : ses actualités doivent être traitées comme NON
+  à jour, et les dernières actualités officielles doivent être
+  consultées sur les sites de l’université et de la faculté.
+- L’email `fstsidibouzid@yahoo.fr` est NON VÉRIFIÉ (cité dans un rapport
+  ChatGPT, jamais confirmé par lecture directe) : il n’est affiché
+  nulle part.
+- Aucune ancienne actualité (2018–2025) n’est importée dans la démo :
+  les annonces de l’application restent des exemples fictifs.
+- La présence d’un lien vers la page des clubs ne prouve pas qu’un club
+  est actuellement actif.
+- Les sections du portail (Actualités, Événements, Vie étudiante,
+  Formation, Clubs, Orientation, Services carrière, Soutien) sont
+  rapportées depuis le menu du portail univ-k et n’ont pas été
+  vérifiées une par une.

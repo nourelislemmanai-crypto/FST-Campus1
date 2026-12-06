@@ -54,6 +54,44 @@ export interface DemoTranslation {
     none: string
     notSpecified: string
   }
+  /**
+   * Verified official information (see features/demo/officialLinks.ts).
+   * Labels and source names only — the verified values themselves
+   * (address, phone, fax, names, URLs) live in officialLinks.ts so the
+   * two languages can never diverge on them.
+   */
+  official: {
+    verifiedBadge: string
+    sourceUnivK: string
+    sourceOfficialSite: string
+    sourceFacultyPage: string
+    sourceElm: string
+    sourceOffice: string
+    links: {
+      news: string
+      newsArchive: string
+      events: string
+      licences: string
+      masters: string
+      clubs: string
+      psychHelp: string
+      careers4c: string
+      expertise: string
+      elm: string
+      office: string
+      officialSite: string
+      facultyPage: string
+    }
+    groups: {
+      news: string
+      training: string
+      clubs: string
+      support: string
+      career: string
+      careerCenters: string
+      platforms: string
+    }
+  }
   announcements: {
     title: string
     description: string
@@ -82,6 +120,8 @@ export interface DemoTranslation {
     adminDescription: string
     demoNotice: string
     manageInDemo: string
+    officialSourcesTitle: string
+    officialSourcesNote: string
   }
   structure: {
     title: string
@@ -379,6 +419,8 @@ export interface DemoTranslation {
     editEvent: string
     emptyTitle: string
     emptyText: string
+    officialClubsTitle: string
+    officialClubsNote: string
   }
   map: {
     title: string
@@ -693,6 +735,8 @@ export interface DemoTranslation {
     emptyTitle: string
     emptyText: string
     derivedFrom: string
+    officialEventsTitle: string
+    officialEventsNote: string
   }
   services: {
     title: string
@@ -714,6 +758,18 @@ export interface DemoTranslation {
     faqItems: { question: string; answer: string }[]
     contactPlaceholder: string
     placeholderNote: string
+    officialContactTitle: string
+    officialContactIntro: string
+    decreeText: string
+    addressLabel: string
+    phoneLabel: string
+    faxLabel: string
+    faxSourceNote: string
+    deanLabel: string
+    secretaryLabel: string
+    officialLinksTitle: string
+    officialLinksIntro: string
+    careerIntro: string
   }
 }
 
@@ -737,7 +793,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     common: {
       demoBadge: 'Démo',
       demoBanner:
-        'Données locales de démonstration. Aucune information officielle de la FST Sidi Bouzid n’est affichée.',
+        'Données locales de démonstration (fictives). Seuls les blocs étiquetés « Informations officielles vérifiées » reprennent des informations officielles, avec leur source.',
       demoActionNote:
         'Cette action modifie uniquement les données de démonstration dans votre navigateur.',
       search: 'Rechercher',
@@ -781,6 +837,38 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       openModule: 'Ouvrir le module',
       none: 'Aucun',
       notSpecified: 'Non précisé',
+    },
+    official: {
+      verifiedBadge: 'Informations officielles vérifiées',
+      sourceUnivK: 'Université de Kairouan',
+      sourceOfficialSite: 'Site officiel fstsbz.rnu.tn',
+      sourceFacultyPage: 'Faculté — Université de Kairouan',
+      sourceElm: 'Plateforme ELM',
+      sourceOffice: 'Microsoft Office 365',
+      links: {
+        news: 'Actualités de l’université',
+        newsArchive: 'Archives des actualités',
+        events: 'Événements universitaires',
+        licences: 'Licences',
+        masters: 'Masters',
+        clubs: 'Clubs et associations — présentation',
+        psychHelp: 'Aide psychologique',
+        careers4c: 'Centre 4C — Carrière',
+        expertise: 'Centre d’expertise et d’innovation',
+        elm: 'Plateforme ELM',
+        office: 'Microsoft Office 365',
+        officialSite: 'Site officiel de la faculté',
+        facultyPage: 'Page de la faculté sur univ-k.rnu.tn',
+      },
+      groups: {
+        news: 'Actualités',
+        training: 'Formation',
+        clubs: 'Clubs',
+        support: 'Soutien',
+        career: 'Opportunités / Carrière',
+        careerCenters: 'Centres carrière',
+        platforms: 'Plateformes numériques',
+      },
     },
     announcements: {
       title: 'Annonces',
@@ -826,6 +914,9 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Démonstration locale : les annonces affichées sont fictives et stockées uniquement dans votre navigateur.',
       manageInDemo:
         'Gérer les annonces dans le module de démonstration',
+      officialSourcesTitle: 'Sources officielles',
+      officialSourcesNote:
+        'Les dernières actualités officielles doivent être consultées sur les sites de l’université et de la faculté : la copie du site de la faculté lue pour cette démo est datée du 29 mars 2025 et ses actualités ne sont pas à jour. Les annonces affichées ci-dessous restent des exemples de démonstration.',
     },
     structure: {
       title: 'Structure académique',
@@ -1200,6 +1291,9 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       editEvent: 'Modifier l’événement',
       emptyTitle: 'Aucun élément',
       emptyText: 'Aucun club ou événement ne correspond à la recherche.',
+      officialClubsTitle: 'Clubs et associations — source officielle',
+      officialClubsNote:
+        'La présentation officielle des clubs et associations est publiée par l’Université de Kairouan. La présence d’un lien ne prouve pas qu’un club est actuellement actif. Les clubs affichés ci-dessous restent des exemples de démonstration.',
     },
     map: {
       title: 'Carte du campus',
@@ -1283,7 +1377,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         calendar:
           'Le module Calendrier affiche les événements de démonstration en vue mois, semaine ou jour. Les dates sont fictives. Ouvrez /modules/calendrier.',
         services:
-          'Le module Services étudiants présente des informations générales de démonstration : aucune coordonnée officielle. Ouvrez /modules/services.',
+          'Le module Services étudiants présente des informations générales de démonstration, avec un bloc « Contact officiel » vérifié et des liens officiels. Ouvrez /modules/services.',
         community:
           'La communauté est un forum de démonstration pour publier, commenter et réagir. Ouvrez /modules/community.',
         messages:
@@ -1634,13 +1728,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'Aucun événement',
       emptyText: 'Ajoutez un événement de démonstration ou changez de période.',
       derivedFrom: 'Depuis : {source}',
+      officialEventsTitle: 'Événements universitaires',
+      officialEventsNote:
+        'Les dates officielles sont publiées sur la page des événements de l’Université de Kairouan. Les événements affichés dans ce calendrier restent des exemples de démonstration.',
     },
     services: {
       title: 'Services étudiants',
       description:
-        'Informations générales de démonstration sur les services du campus. Aucune coordonnée ni procédure officielle : tout est un exemple à remplacer.',
+        'Informations générales de démonstration sur les services du campus, complétées par les coordonnées officielles vérifiées de la faculté et des liens officiels.',
       demoWarning:
-        'Contenu de démonstration uniquement. Les coordonnées, horaires et procédures affichés sont des exemples fictifs à remplacer par les informations officielles de la FST Sidi Bouzid.',
+        'Contenu de démonstration en grande partie : les exemples fictifs restent clairement étiquetés « Démo ». Seuls le bloc « Contact officiel » et les liens de cette page reprennent des informations officielles vérifiées, avec leur source.',
       sections: {
         admin: 'Informations administratives',
         calendar: 'Calendrier académique (exemple)',
@@ -1654,7 +1751,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       calendarText:
         'Exemple de structure d’un calendrier académique (semestres, sessions d’examens, vacances) : les dates réelles sont publiées par la faculté. Aucune date affichée ici n’est officielle.',
       contactsText:
-        'Les contacts ci-dessous sont des exemples fictifs. Remplacez-les par les coordonnées officielles avant toute publication.',
+        'Les contacts ci-dessous sont des exemples fictifs, sauf le bloc « Contact officiel » ci-dessus. Remplacez les exemples par les coordonnées officielles avant toute publication.',
       libraryText:
         'Exemple de présentation d’une bibliothèque de campus : espaces de travail, prêt de documents et règles d’usage sont décrits à titre d’exemple uniquement.',
       guidanceText:
@@ -1663,22 +1760,39 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         {
           question: 'Ces informations sont-elles officielles ?',
           answer:
-            'Non. Tout le contenu de cette page est un exemple de démonstration, à remplacer par les informations officielles de la faculté.',
+            'Presque tout est un exemple de démonstration, sauf le bloc « Contact officiel » et les liens officiels de cette page, qui reprennent des informations vérifiées avec leur source.',
         },
         {
           question: 'Où trouver les dates officielles des examens ?',
           answer:
-            'Dans la démo, les dates sont fictives. En conditions réelles, elles seraient publiées par les services officiels de la faculté.',
+            'Dans la démo, les dates sont fictives. Les dates officielles sont publiées sur le site de l’université : voir les liens officiels de cette page (Actualités, Événements).',
         },
         {
           question: 'Comment contacter un service ?',
           answer:
-            'Les contacts affichés ici sont des exemples fictifs. Utilisez les coordonnées officielles publiées par la faculté.',
+            'Utilisez le bloc « Contact officiel » de cette page : adresse, téléphone et fax vérifiés de la faculté. Les autres contacts affichés sont des exemples fictifs.',
         },
       ],
       contactPlaceholder: 'Contact démo — à remplacer par les coordonnées officielles',
       placeholderNote:
         'Exemple (démo) — aucune coordonnée réelle n’est affichée.',
+      officialContactTitle: 'Contact officiel',
+      officialContactIntro:
+        'Coordonnées officielles vérifiées de la Faculté des Sciences et Techniques de Sidi Bouzid.',
+      decreeText:
+        "La faculté des Sciences et Techniques à Sidi Bouzid est un établissement relevant de l'Université de Kairouan. Il est créé par le décret n° 1645-2012 du 04 septembre 2012.",
+      addressLabel: 'Adresse',
+      phoneLabel: 'Téléphone',
+      faxLabel: 'Fax',
+      faxSourceNote:
+        'Numéro publié sur le site officiel fstsbz.rnu.tn. Une autre source de l’Université de Kairouan indique un numéro différent : seul le numéro du site officiel est affiché ici.',
+      deanLabel: 'Directeur / Doyen',
+      secretaryLabel: 'Secrétaire générale',
+      officialLinksTitle: 'Liens utiles officiels',
+      officialLinksIntro:
+        'Liens vers les pages officielles de l’université et de la faculté. Chaque lien indique sa source.',
+      careerIntro:
+        'Centres carrière et plateformes numériques : liens officiels.',
     },
   },
   ar: {
@@ -1700,7 +1814,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     common: {
       demoBadge: 'تجريبي',
       demoBanner:
-        'بيانات محلية تجريبية. لا تُعرض أي معلومات رسمية لكلية العلوم والتقنيات بسيدي بوزيد.',
+        'بيانات محلية تجريبية (افتراضية). فقط الأقسام الموسومة «معلومات رسمية موثّقة» تعرض معلومات رسمية مع مصدرها.',
       demoActionNote:
         'هذا الإجراء يعدّل بيانات العرض التجريبية في متصفحك فقط.',
       search: 'بحث',
@@ -1742,6 +1856,38 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       openModule: 'فتح الوحدة',
       none: 'لا شيء',
       notSpecified: 'غير محدد',
+    },
+    official: {
+      verifiedBadge: 'معلومات رسمية موثّقة',
+      sourceUnivK: 'جامعة القيروان',
+      sourceOfficialSite: 'الموقع الرسمي fstsbz.rnu.tn',
+      sourceFacultyPage: 'الكلية — جامعة القيروان',
+      sourceElm: 'منصة ELM',
+      sourceOffice: 'Microsoft Office 365',
+      links: {
+        news: 'أخبار الجامعة',
+        newsArchive: 'أرشيف الأخبار',
+        events: 'الفعاليات الجامعية',
+        licences: 'الإجازات',
+        masters: 'الماجستير',
+        clubs: 'النوادي والجمعيات — تقديم',
+        psychHelp: 'الدعم النفسي',
+        careers4c: 'مركز 4C — المسار المهني',
+        expertise: 'مركز الخبرة والابتكار',
+        elm: 'منصة ELM',
+        office: 'Microsoft Office 365',
+        officialSite: 'الموقع الرسمي للكلية',
+        facultyPage: 'صفحة الكلية على univ-k.rnu.tn',
+      },
+      groups: {
+        news: 'الأخبار',
+        training: 'التكوين',
+        clubs: 'النوادي',
+        support: 'الدعم',
+        career: 'الفرص / المسار المهني',
+        careerCenters: 'مراكز المسار المهني',
+        platforms: 'المنصات الرقمية',
+      },
     },
     announcements: {
       title: 'الإعلانات',
@@ -1786,6 +1932,9 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       demoNotice:
         'عرض محلي: الإعلانات المعروضة افتراضية ومخزّنة في متصفحك فقط.',
       manageInDemo: 'إدارة الإعلانات في وحدة العرض التجريبي',
+      officialSourcesTitle: 'المصادر الرسمية',
+      officialSourcesNote:
+        'يجب الاطلاع على آخر الأخبار الرسمية على موقعي الجامعة والكلية: النسخة المقروءة من موقع الكلية لهذا العرض مؤرخة في 29 مارس 2025 وأخبارها ليست محدّثة. الإعلانات المعروضة أدناه تبقى أمثلة تجريبية.',
     },
     structure: {
       title: 'الهيكل الأكاديمي',
@@ -2156,6 +2305,9 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       editEvent: 'تعديل الفعالية',
       emptyTitle: 'لا توجد عناصر',
       emptyText: 'لا يوجد نادٍ أو فعالية تطابق البحث.',
+      officialClubsTitle: 'النوادي والجمعيات — مصدر رسمي',
+      officialClubsNote:
+        'يُنشر التقديم الرسمي للنوادي والجمعيات من جامعة القيروان. وجود رابط لا يثبت أن النادي نشط حاليًا. النوادي المعروضة أدناه تبقى أمثلة تجريبية.',
     },
     map: {
       title: 'خريطة الحرم الجامعي',
@@ -2240,7 +2392,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         calendar:
           'تعرض وحدة الرزنامة الفعاليات التجريبية في عرض شهري أو أسبوعي أو يومي. التواريخ افتراضية. افتح /modules/calendrier.',
         services:
-          'تقدم وحدة خدمات الطلبة معلومات عامة تجريبية: لا توجد بيانات اتصال رسمية. افتح /modules/services.',
+          'تقدم وحدة خدمات الطلبة معلومات عامة تجريبية، مع قسم «الاتصال الرسمي» الموثّق وروابط رسمية. افتح /modules/services.',
         community:
           'المجتمع منتدى تجريبي للنشر والتعليق والتفاعل. افتح /modules/community.',
         messages:
@@ -2587,13 +2739,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'لا توجد فعاليات',
       emptyText: 'أضف فعالية تجريبية أو غيّر الفترة.',
       derivedFrom: 'المصدر: {source}',
+      officialEventsTitle: 'الفعاليات الجامعية',
+      officialEventsNote:
+        'تُنشر التواريخ الرسمية على صفحة فعاليات جامعة القيروان. الفعاليات المعروضة في هذه الرزنامة تبقى أمثلة تجريبية.',
     },
     services: {
       title: 'خدمات الطلبة',
       description:
-        'معلومات عامة تجريبية حول خدمات الحرم الجامعي. لا توجد بيانات اتصال أو إجراءات رسمية: كل شيء مثال يجب استبداله.',
+        'معلومات عامة تجريبية حول خدمات الحرم الجامعي، مكمّلة ببيانات الاتصال الرسمية الموثّقة للكلية وروابط رسمية.',
       demoWarning:
-        'محتوى تجريبي فقط. بيانات الاتصال والمواعيد والإجراءات المعروضة أمثلة افتراضية يجب استبدالها بالمعلومات الرسمية للكلية.',
+        'معظم المحتوى تجريبي: الأمثلة الافتراضية موسومة بوضوح «تجريبي». فقط قسم «الاتصال الرسمي» وروابط هذه الصفحة تعرض معلومات رسمية موثّقة مع مصدرها.',
       sections: {
         admin: 'المعلومات الإدارية',
         calendar: 'الرزنامة الأكاديمية (مثال)',
@@ -2607,7 +2762,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       calendarText:
         'مثال على بنية رزنامة أكاديمية (السداسيات ودورات الامتحانات والعطل): التواريخ الحقيقية تنشرها الكلية. لا يوجد أي تاريخ معروض هنا رسميًا.',
       contactsText:
-        'جهات الاتصال أدناه أمثلة افتراضية. استبدلها ببيانات الاتصال الرسمية قبل أي نشر.',
+        'جهات الاتصال أدناه أمثلة افتراضية، باستثناء قسم «الاتصال الرسمي» أعلاه. استبدل الأمثلة ببيانات الاتصال الرسمية قبل أي نشر.',
       libraryText:
         'مثال على عرض مكتبة جامعية: فضاءات العمل وإعارة الوثائق وقواعد الاستعمال موصوفة على سبيل المثال فقط.',
       guidanceText:
@@ -2616,21 +2771,37 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         {
           question: 'هل هذه المعلومات رسمية؟',
           answer:
-            'لا. كل محتوى هذه الصفحة مثال تجريبي يجب استبداله بالمعلومات الرسمية للكلية.',
+            'كل شيء تقريبًا مثال تجريبي، باستثناء قسم «الاتصال الرسمي» والروابط الرسمية في هذه الصفحة التي تعرض معلومات موثّقة مع مصدرها.',
         },
         {
           question: 'أين أجد التواريخ الرسمية للامتحانات؟',
           answer:
-            'في العرض، التواريخ افتراضية. في الواقع، تنشرها الخدمات الرسمية للكلية.',
+            'في العرض، التواريخ افتراضية. التواريخ الرسمية تُنشر على موقع الجامعة: انظر الروابط الرسمية في هذه الصفحة (الأخبار، الفعاليات).',
         },
         {
           question: 'كيف أتصل بخدمة ما؟',
           answer:
-            'جهات الاتصال المعروضة هنا أمثلة افتراضية. استخدم بيانات الاتصال الرسمية التي تنشرها الكلية.',
+            'استخدم قسم «الاتصال الرسمي» في هذه الصفحة: العنوان والهاتف والفاكس الموثّقة للكلية. جهات الاتصال الأخرى المعروضة أمثلة افتراضية.',
         },
       ],
       contactPlaceholder: 'جهة اتصال تجريبية — تُستبدل ببيانات الاتصال الرسمية',
       placeholderNote: 'مثال (تجريبي) — لا تُعرض أي بيانات اتصال حقيقية.',
+      officialContactTitle: 'الاتصال الرسمي',
+      officialContactIntro:
+        'بيانات الاتصال الرسمية الموثّقة لكلية العلوم والتقنيات بسيدي بوزيد.',
+      decreeText:
+        'كلية العلوم والتقنيات بسيدي بوزيد مؤسسة تابعة لجامعة القيروان. أُحدثت بمقتضى المرسوم عدد 1645-2012 بتاريخ 04 سبتمبر 2012.',
+      addressLabel: 'العنوان',
+      phoneLabel: 'الهاتف',
+      faxLabel: 'الفاكس',
+      faxSourceNote:
+        'الرقم منشور على الموقع الرسمي fstsbz.rnu.tn. مصدر آخر من جامعة القيروان يذكر رقمًا مختلفًا: الرقم المعروض هنا هو رقم الموقع الرسمي فقط.',
+      deanLabel: 'المدير / العميد',
+      secretaryLabel: 'الكاتبة العامة',
+      officialLinksTitle: 'روابط رسمية مفيدة',
+      officialLinksIntro:
+        'روابط إلى الصفحات الرسمية للجامعة والكلية. كل رابط يبيّن مصدره.',
+      careerIntro: 'مراكز المسار المهني والمنصات الرقمية: روابط رسمية.',
     },
   },
 }

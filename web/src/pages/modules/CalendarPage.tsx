@@ -11,6 +11,11 @@ import { DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { OFFICIAL_URLS } from '../../features/demo/officialLinks'
+import {
+  OfficialLink,
+  OfficialSectionHeading,
+} from '../../components/demo/OfficialLinks'
 import {
   mergeCalendarItems,
   upcomingItems,
@@ -471,6 +476,28 @@ export default function CalendarPage() {
             {upcoming.map((item) => renderItem(item, true))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="official-events-heading" className="mt-10">
+        <OfficialSectionHeading
+          id="official-events-heading"
+          title={copy.calendar.officialEventsTitle}
+          note={copy.calendar.officialEventsNote}
+        />
+        <Card className="mt-4 p-5">
+          <ul className="space-y-2.5">
+            <OfficialLink
+              url={OFFICIAL_URLS.events}
+              label={copy.official.links.events}
+              source={copy.official.sourceUnivK}
+            />
+            <OfficialLink
+              url={OFFICIAL_URLS.news}
+              label={copy.official.links.news}
+              source={copy.official.sourceUnivK}
+            />
+          </ul>
+        </Card>
       </section>
 
       <Modal

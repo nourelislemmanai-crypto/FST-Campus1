@@ -19,6 +19,8 @@ interface AnnouncementsShellProps {
   onRetry: () => void
   showAudienceFilter: boolean
   actions?: ReactNode
+  /** Verified official sources section (public page only). */
+  officialSources?: ReactNode
 }
 
 /** Shared shell for the real announcements routes (public / role). */
@@ -33,6 +35,7 @@ export function AnnouncementsShell({
   onRetry,
   showAudienceFilter,
   actions,
+  officialSources,
 }: AnnouncementsShellProps) {
   const { copy } = useDemoCopy()
 
@@ -73,6 +76,10 @@ export function AnnouncementsShell({
       <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
         {copy.announcements.demoNotice}
       </p>
+
+      {officialSources ? (
+        <div className="mt-6">{officialSources}</div>
+      ) : null}
 
       <div className="mt-6">
         <AnnouncementList

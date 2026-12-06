@@ -152,10 +152,10 @@ export default function LoginPage() {
                   key={role}
                   type="button"
                   onClick={() => signInDemo(role)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-campus-navy/15 bg-campus-white px-4 py-3.5 text-start shadow-sm transition-colors hover:border-campus-blue/50 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                  className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-campus-navy/15 bg-campus-white px-4 py-3.5 text-start shadow-sm transition-colors hover:border-campus-blue/50 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                 >
-                  <span>
-                    <span className="flex items-center gap-2 text-sm font-bold text-campus-navy">
+                  <span className="min-w-0">
+                    <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-campus-navy">
                       {roleLabel(role)}
                       <Badge tone="teal">{t.auth.demo.title}</Badge>
                     </span>

@@ -15,6 +15,11 @@ import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { OFFICIAL_URLS } from '../../features/demo/officialLinks'
+import {
+  OfficialLink,
+  OfficialSectionHeading,
+} from '../../components/demo/OfficialLinks'
 import type { CampusEvent, Club, ClubCategory } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
@@ -316,6 +321,23 @@ export default function ClubsPage() {
           {copy.common.saved}
         </p>
       ) : null}
+
+      <section aria-labelledby="official-clubs-heading" className="mt-6">
+        <OfficialSectionHeading
+          id="official-clubs-heading"
+          title={copy.clubs.officialClubsTitle}
+          note={copy.clubs.officialClubsNote}
+        />
+        <Card className="mt-4 p-5">
+          <ul className="space-y-2.5">
+            <OfficialLink
+              url={OFFICIAL_URLS.clubs}
+              label={copy.official.links.clubs}
+              source={copy.official.sourceUnivK}
+            />
+          </ul>
+        </Card>
+      </section>
 
       <div className="mt-6">
         {loading ? (

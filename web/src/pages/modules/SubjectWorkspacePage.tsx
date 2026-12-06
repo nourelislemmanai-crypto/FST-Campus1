@@ -193,6 +193,9 @@ export default function SubjectWorkspacePage() {
         footer: [copy.common.demoFileGenerated, copy.common.demoFileUnofficial],
       },
     )
+    // D1 — the displayed counter is a real count now: every download
+    // increments it in the demo store (same rule as ResourcesPage).
+    void resources.update(item.id, { downloads: item.downloads + 1 })
   }
 
   const resourceCard = (item: ResourceItem) => (
@@ -432,6 +435,13 @@ export default function SubjectWorkspacePage() {
                   </button>
                 ))}
               </div>
+
+              {/* D1 — the download note was missing on this fourth
+                  download surface; it now sits above the tab content
+                  so it is visible on every tab. */}
+              <p className="mt-4 text-xs text-campus-navy/45">
+                {copy.resources.downloadNote}
+              </p>
 
               {tab === 'courses' ? (
                 <>

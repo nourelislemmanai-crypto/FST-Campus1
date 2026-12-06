@@ -40,7 +40,6 @@ interface ResourceDraft {
   levelId: string
   fileType: ResourceItem['fileType']
   size: string
-  downloads: string
   url: string
   yearId: string
   specialtyId: string
@@ -57,7 +56,6 @@ const emptyDraft: ResourceDraft = {
   levelId: '',
   fileType: 'PDF',
   size: '1 Mo',
-  downloads: '0',
   url: '',
   yearId: '',
   specialtyId: '',
@@ -191,7 +189,6 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       levelId: item.levelId,
       fileType: item.fileType,
       size: item.size,
-      downloads: String(item.downloads),
       url: item.url ?? '',
       yearId: item.yearId ?? '',
       specialtyId: item.specialtyId ?? '',
@@ -228,7 +225,10 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       specialtyId: draft.specialtyId || undefined,
       fileType: isLink ? ('LINK' as const) : draft.fileType,
       size: isLink ? '—' : draft.size.trim() || '1 Mo',
-      downloads: Number(draft.downloads) || 0,
+      // D1 — the count is only ever incremented by a download; the
+      // editor never sets it, so an edit preserves the stored count
+      // and a new resource starts at 0.
+      downloads: editing ? editing.downloads : 0,
       updatedAt: new Date().toISOString().slice(0, 10),
       url: isLink ? draft.url.trim() || undefined : undefined,
     }
@@ -260,6 +260,11 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
         ],
       },
     )
+    // D1 — the displayed counter is a real count now: every download
+    // increments it in the demo store (cross-instance sync re-renders
+    // the new value). It is no longer a static seed figure, and the
+    // editor no longer lets anyone type an arbitrary count.
+    void collection.update(item.id, { downloads: item.downloads + 1 })
   }
 
   const loading =
@@ -861,18 +866,6 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
               value={draft.size}
               onChange={(event) =>
                 setDraft((current) => ({ ...current, size: event.target.value }))
-              }
-            />
-            <FormField
-              label={copy.resources.fields.downloads}
-              type="number"
-              min={0}
-              value={draft.downloads}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  downloads: event.target.value,
-                }))
               }
             />
           </div>

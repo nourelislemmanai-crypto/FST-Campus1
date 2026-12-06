@@ -523,7 +523,7 @@ Commits `4d7ee44` → `52ddd43` (7 commits), branche
 |---|---|
 | `npm run lint` | ✅ 0 avertissement, 0 erreur (vérifié sur HEAD `737639c`) |
 | `npm run build` | ✅ TypeScript + Vite OK (vérifié sur HEAD `737639c`) |
-| Vérification navigateur | ✅ QA post-correctifs terminée (voir §6f) : 212 vérifications, B1/B2/B3 confirmés corrigés, 39/39 routes + 404, CRUD 15/15, 0 erreur console ; 5 débordements 390 px trouvés puis corrigés et vérifiés ; vérification finale ciblée 56 vérifications, 0 régression |
+| Vérification navigateur | ✅ QA post-correctifs terminée (voir §6f) : 212 vérifications, B1/B2/B3 confirmés corrigés, 39/39 routes + 404, CRUD 24/24 (collections), 0 erreur console ; 5 débordements 390 px trouvés puis corrigés et vérifiés ; vérification finale ciblée 56 vérifications, 0 régression |
 
 ## Étape 6f — QA post-correctifs, débordements 390 px, informations officielles (5–6 décembre 2026)
 
@@ -538,7 +538,7 @@ captures `~/workspace/fst-campus-qa/post-fix/`) :
 - [x] **B1, B2, B3 confirmés corrigés** en navigateur réel (connexion démo
       3 rôles avec bannière et gardes, planificateur 390/390, Pomodoro
       « Démarrer » / « Pause » / « Reprendre »).
-- [x] **39/39 routes + 404**, CRUD 11/11 originaux + 4/4 nouveaux
+- [x] **39/39 routes + 404**, CRUD 24/24 (collections)
       (Notes, Flashcards, Calendrier, Services), flux notes de bout en
       bout (enseignant → admin → étudiant, confidentialité vérifiée,
       enseignant sans contrôle de publication), assistant FR/AR/darija,

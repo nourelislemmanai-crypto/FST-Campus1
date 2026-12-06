@@ -64,6 +64,8 @@ const CommunityPage = lazy(() => import('./pages/modules/CommunityPage'))
 const GroupPage = lazy(() => import('./pages/modules/GroupPage'))
 const ModerationPage = lazy(() => import('./pages/modules/ModerationPage'))
 const MessagesPage = lazy(() => import('./pages/modules/MessagesPage'))
+const DirectoryPage = lazy(() => import('./pages/modules/DirectoryPage'))
+const ProfilePage = lazy(() => import('./pages/modules/ProfilePage'))
 const NotificationsPage = lazy(
   () => import('./pages/modules/NotificationsPage'),
 )
@@ -132,6 +134,10 @@ function App() {
             element={<GroupPage />}
           />
           <Route path="modules/messages" element={<MessagesPage />} />
+          {/* Lot 3 (L3.4): demo directory + public profiles. Visitor
+              access is fine — privacy settings gate what is shown. */}
+          <Route path="modules/annuaire" element={<DirectoryPage />} />
+          <Route path="profils/:id" element={<ProfilePage />} />
           <Route
             path="modules/notifications"
             element={<NotificationsPage />}

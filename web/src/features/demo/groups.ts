@@ -1,4 +1,11 @@
-import type { CommunityGroup, CommunityPost, GroupMembership } from './types'
+import type {
+  CommunityGroup,
+  CommunityPost,
+  Conversation,
+  GroupMembership,
+  PrivacySettings,
+  PrivacyVisibility,
+} from './types'
 import type { CommunityGroupType } from './types'
 import { DEMO_USERS } from '../auth/demoUsers'
 import type { UserRole } from '../../types/database'
@@ -324,8 +331,10 @@ export function groupPendingRequests(
 /**
  * Vrai si l'utilisateur est le SEUL responsable actif du groupe :
  * il ne peut ni le quitter ni se retirer tant qu'aucun autre
- * responsable n'existe (la désignation d'un responsable arrive
- * avec l'annuaire, L3.4).
+ * responsable n'existe. Depuis L3.4, un responsable peut promouvoir
+ * un membre actif en responsable (onglet Membres de la page groupe),
+ * ce qui lève ce blocage ; la rétrogradation du dernier responsable
+ * reste interdite.
  */
 export function isSoleManager(
   memberships: GroupMembership[],
@@ -382,4 +391,193 @@ export function lookupDemoProfile(userId: string): DemoMemberProfile | null {
     return null
   }
   return { name: profile.full_name, role: profile.role }
+}
+
+/**
+ * Découvrabilité d'un groupe (L3.4) — règle DISTINCTE de
+ * `canViewGroup`, qui gouverne l'accès aux POSTS :
+ * - `public` / `request` : le groupe est découvrable par tout le
+ *   monde (nom, type, nombre de membres, bouton rejoindre/demander),
+ *   sinon le flux de demande d'adhésion serait inatteignable.
+ *   Les posts d'un groupe `request` restent réservés aux membres
+ *   actifs (`canViewGroup`) : aucun titre ne fuite.
+ * - `invite` : découvrable par ses seuls membres actifs (un invité
+ *   en attente voit l'invitation dans « Mes groupes », pas le nom
+ *   du groupe sur sa page tant qu'il n'a pas accepté).
+ */
+export function isGroupDiscoverable(
+  group: CommunityGroup,
+  memberships: GroupMembership[],
+  userId: string | null | undefined,
+): boolean {
+  if (group.visibility === 'public' || group.visibility === 'request') {
+    return true
+  }
+  if (!userId) {
+    return false
+  }
+  return isGroupMember(memberships, group.id, userId)
+}
+
+/** Vrai si les deux utilisateurs partagent au moins un groupe actif commun. */
+export function shareActiveGroup(
+  memberships: GroupMembership[],
+  userIdA: string,
+  userIdB: string,
+): boolean {
+  const groupsOfA = new Set(
+    memberships
+      .filter((m) => m.userId === userIdA && m.status === 'active')
+      .map((m) => m.groupId),
+  )
+  return memberships.some(
+    (m) =>
+      m.userId === userIdB &&
+      m.status === 'active' &&
+      groupsOfA.has(m.groupId),
+  )
+}
+
+export interface ResolvedPrivacy {
+  profileVisibility: PrivacyVisibility
+  whoCanMessage: PrivacyVisibility
+}
+
+/**
+ * Réglages de confidentialité d'un utilisateur (L3.4). Une ligne
+ * `privacySettings` manquante vaut les défauts ouverts
+ * (`everyone` / `everyone`), comme les lignes seedées des personas.
+ */
+export function privacyForUser(
+  settings: PrivacySettings[],
+  userId: string,
+): ResolvedPrivacy {
+  const row = settings.find((item) => item.userId === userId)
+  return {
+    profileVisibility: row?.profileVisibility ?? 'everyone',
+    whoCanMessage: row?.whoCanMessage ?? 'everyone',
+  }
+}
+
+function visibilityAllows(
+  visibility: PrivacyVisibility,
+  memberships: GroupMembership[],
+  viewerId: string | null | undefined,
+  targetId: string,
+): boolean {
+  if (viewerId != null && viewerId === targetId) {
+    return true
+  }
+  if (visibility === 'everyone') {
+    return true
+  }
+  if (visibility === 'nobody' || !viewerId) {
+    return false
+  }
+  return shareActiveGroup(memberships, viewerId, targetId)
+}
+
+/**
+ * Le visiteur peut-il voir le profil de la cible (L3.4) ?
+ * `everyone` : oui (visiteur non connecté compris) ; `groups` :
+ * seulement avec un groupe actif commun ; `nobody` : non.
+ * Soi-même : toujours oui.
+ */
+export function canViewProfile(
+  settings: PrivacySettings[],
+  memberships: GroupMembership[],
+  viewerId: string | null | undefined,
+  targetId: string,
+): boolean {
+  return visibilityAllows(
+    privacyForUser(settings, targetId).profileVisibility,
+    memberships,
+    viewerId,
+    targetId,
+  )
+}
+
+/**
+ * Le visiteur peut-il contacter la cible (L3.4, `whoCanMessage`) ?
+ * Mêmes règles que `canViewProfile`, sauf : jamais soi-même,
+ * jamais un visiteur non connecté.
+ */
+export function canMessageUser(
+  settings: PrivacySettings[],
+  memberships: GroupMembership[],
+  viewerId: string | null | undefined,
+  targetId: string,
+): boolean {
+  if (!viewerId || viewerId === targetId) {
+    return false
+  }
+  return visibilityAllows(
+    privacyForUser(settings, targetId).whoCanMessage,
+    memberships,
+    viewerId,
+    targetId,
+  )
+}
+
+export interface DirectoryPerson {
+  id: string
+  name: string
+  role: UserRole
+}
+
+/**
+ * Annuaire de démonstration (L3.4, Q2) : les 3 personas démo,
+ * SANS email — l'email n'est jamais affiché, même en démo, donc il
+ * ne sort même pas de cette aide. Les noms seedés (« Étudiant
+ * démo »…) n'y figurent pas : ils n'ont ni id de profil stable, ni
+ * rôle, ni ligne de confidentialité ; les lister inventerait une
+ * identité. Aucun département : le profil démo n'en porte pas.
+ */
+export function demoDirectoryPeople(): DirectoryPerson[] {
+  return Object.values(DEMO_USERS).map((profile) => ({
+    id: profile.id,
+    name: profile.full_name,
+    role: profile.role,
+  }))
+}
+
+function normalizeParticipantName(name: string): string {
+  return name.trim().toLowerCase()
+}
+
+/**
+ * Conversation existante entre deux personnes (L3.4) : les
+ * participants sont des noms affichés (convention du seed, ex.
+ * conv-1 « Étudiant démo » / « Étudiante démo »), comparés sans
+ * tenir compte de la casse — le persona s'appelle « Étudiante
+ * Démo », le seed écrit « Étudiante démo ». Aucune conversation
+ * n'est créée ici : la création arrive au Lot 4.
+ */
+export function findConversationBetween(
+  conversations: Conversation[],
+  viewerName: string,
+  targetName: string,
+): Conversation | null {
+  const viewer = normalizeParticipantName(viewerName)
+  const target = normalizeParticipantName(targetName)
+  if (viewer === target) {
+    return null
+  }
+  return (
+    conversations.find((conversation) => {
+      const names = conversation.participants.map(normalizeParticipantName)
+      return names.includes(viewer) && names.includes(target)
+    }) ?? null
+  )
+}
+
+/** Vrai si la personne (par nom affiché) participe à la conversation. */
+export function conversationIncludesName(
+  conversation: Conversation,
+  name: string,
+): boolean {
+  const wanted = normalizeParticipantName(name)
+  return conversation.participants.some(
+    (participant) => normalizeParticipantName(participant) === wanted,
+  )
 }

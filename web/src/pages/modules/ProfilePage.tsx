@@ -1,0 +1,494 @@
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { SelectField } from '../../components/demo/Fields'
+import { DemoPage } from '../../components/demo/DemoPage'
+import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import { createId, formatDate } from '../../features/demo/utils'
+import {
+  canMessageUser,
+  canViewProfile,
+  demoDirectoryPeople,
+  findConversationBetween,
+  groupMemberCount,
+  isGroupArchived,
+  isGroupManager,
+  isGroupMember,
+  lookupDemoProfile,
+  privacyForUser,
+  visiblePostsForUser,
+} from '../../features/demo/groups'
+import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
+import type { PrivacyVisibility } from '../../features/demo/types'
+import { usePageTitle } from '../../hooks/usePageTitle'
+
+const PRIVACY_OPTIONS: PrivacyVisibility[] = ['everyone', 'groups', 'nobody']
+
+/**
+ * Lot 3 (L3.4) — Profil public d'un compte démo (`/profils/:id`).
+ *
+ * - L'email n'est jamais affiché (même en démo) et aucun
+ *   département n'est inventé : rôle + libellé démo seulement.
+ * - `profileVisibility` fermée pour le visiteur (`nobody`, ou
+ *   `groups` sans groupe actif commun) → état « Profil privé » :
+ *   nom + rôle, rien d'autre (ni groupes, ni posts, ni actions).
+ * - Groupes affichés : groupes publics de la personne + groupes
+ *   communs avec le visiteur ; jamais un groupe restreint dont le
+ *   visiteur n'est pas membre. Posts récents via
+ *   `visiblePostsForUser` (fail-closed), posts anonymes exclus
+ *   (les afficher ici désanonymiserait leur auteur).
+ * - « Message » : lien réel vers la conversation existante
+ *   (présélection `?conversation=`) si elle existe ; sinon avis
+ *   explicite « création au Lot 4 » — jamais de faux bouton.
+ *   `whoCanMessage` fermé → refus poli. Jamais vers soi-même.
+ * - Son propre profil : formulaire de confidentialité enregistré
+ *   dans `privacySettings` (update, ou create si la ligne manque).
+ * - Un manager peut inviter la personne dans un groupe qu'il gère
+ *   (adhésion `invited` ; l'acceptation existe déjà côté réception).
+ */
+export default function ProfilePage() {
+  const { id } = useParams<{ id: string }>()
+  const { language, copy } = useDemoCopy()
+  const { sessionProfileId, isLoggedIn } = useDemoIdentity()
+  const groups = useDemoCollection('communityGroups')
+  const memberships = useDemoCollection('groupMemberships')
+  const posts = useDemoCollection('communityPosts')
+  const privacy = useDemoCollection('privacySettings')
+  const conversations = useDemoCollection('conversations')
+
+  const person =
+    demoDirectoryPeople().find((item) => item.id === id) ?? null
+  const isSelf =
+    person !== null &&
+    sessionProfileId !== null &&
+    person.id === sessionProfileId
+  const canView =
+    person !== null &&
+    canViewProfile(
+      privacy.items,
+      memberships.items,
+      sessionProfileId,
+      person.id,
+    )
+
+  usePageTitle(person ? person.name : copy.directory.title)
+
+  const [privacyDraft, setPrivacyDraft] = useState<{
+    profileVisibility: PrivacyVisibility
+    whoCanMessage: PrivacyVisibility
+  } | null>(null)
+  const [privacySaved, setPrivacySaved] = useState(false)
+  const [inviteGroupId, setInviteGroupId] = useState('')
+  const [inviteNotice, setInviteNotice] = useState('')
+
+  const personGroups = useMemo(() => {
+    if (person === null || !canView) return []
+    const activeGroupIds = new Set(
+      memberships.items
+        .filter((row) => row.userId === person.id && row.status === 'active')
+        .map((row) => row.groupId),
+    )
+    return groups.items.filter(
+      (group) =>
+        activeGroupIds.has(group.id) &&
+        (group.visibility === 'public' ||
+          (sessionProfileId !== null &&
+            isGroupMember(memberships.items, group.id, sessionProfileId))),
+    )
+  }, [person, canView, memberships.items, groups.items, sessionProfileId])
+
+  const recentPosts = useMemo(() => {
+    if (person === null || !canView) return []
+    return visiblePostsForUser(
+      posts.items,
+      groups.items,
+      memberships.items,
+      sessionProfileId,
+    )
+      .filter(
+        (post) =>
+          post.authorId === person.id &&
+          !post.anonymous &&
+          (post.status === undefined || post.status === 'visible'),
+      )
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+      .slice(0, 5)
+  }, [person, canView, posts.items, groups.items, memberships.items, sessionProfileId])
+
+  /** Groups the visitor manages where the person has no membership row yet. */
+  const invitableGroups = useMemo(() => {
+    if (person === null || isSelf || sessionProfileId === null) return []
+    return groups.items.filter(
+      (group) =>
+        !isGroupArchived(group) &&
+        isGroupManager(memberships.items, group.id, sessionProfileId) &&
+        !memberships.items.some(
+          (row) => row.groupId === group.id && row.userId === person.id,
+        ),
+    )
+  }, [person, isSelf, sessionProfileId, groups.items, memberships.items])
+  const managesAnyGroup =
+    sessionProfileId !== null &&
+    groups.items.some((group) =>
+      isGroupManager(memberships.items, group.id, sessionProfileId),
+    )
+
+  const loading =
+    groups.loading ||
+    memberships.loading ||
+    posts.loading ||
+    privacy.loading ||
+    conversations.loading
+  const error =
+    groups.error ||
+    memberships.error ||
+    posts.error ||
+    privacy.error ||
+    conversations.error
+  const reload = () => {
+    groups.reload()
+    memberships.reload()
+    posts.reload()
+    privacy.reload()
+    conversations.reload()
+  }
+
+  const roleTone =
+    person?.role === 'teacher'
+      ? 'teal'
+      : person?.role === 'admin'
+        ? 'accent'
+        : 'blue'
+
+  const backLink = (
+    <Link
+      to="/modules/annuaire"
+      className="mt-4 inline-flex items-center rounded-xl border border-campus-navy/15 bg-campus-white px-4 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+    >
+      ← {copy.directory.backToDirectory}
+    </Link>
+  )
+
+  if (loading) {
+    return (
+      <DemoPage title={copy.directory.title} description={copy.directory.description}>
+        <DemoLoading />
+      </DemoPage>
+    )
+  }
+  if (error) {
+    return (
+      <DemoPage title={copy.directory.title} description={copy.directory.description}>
+        <DemoError onRetry={reload} />
+      </DemoPage>
+    )
+  }
+  if (person === null) {
+    return (
+      <DemoPage title={copy.directory.title} description={copy.directory.description}>
+        <DemoEmpty
+          title={copy.directory.notFoundTitle}
+          description={copy.directory.notFoundText}
+        />
+        {backLink}
+      </DemoPage>
+    )
+  }
+
+  const header = (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-xl font-bold text-campus-navy">{person.name}</h2>
+        {isSelf ? <Badge tone="navy">{copy.directory.you}</Badge> : null}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <Badge tone={roleTone}>{copy.community.roles[person.role]}</Badge>
+        <Badge tone="accent">{copy.groups.demoBadge}</Badge>
+      </div>
+      <p className="mt-3 text-sm text-campus-navy/60">
+        {copy.directory.departmentNotSpecified}
+      </p>
+    </Card>
+  )
+
+  if (!canView) {
+    return (
+      <DemoPage title={person.name} description={copy.directory.description}>
+        {header}
+        <div className="mt-6">
+          <DemoEmpty
+            title={copy.directory.privateTitle}
+            description={copy.directory.privateText}
+          />
+        </div>
+        {backLink}
+      </DemoPage>
+    )
+  }
+
+  // --- Message (L3.4) -----------------------------------------------------
+  const viewerName =
+    sessionProfileId !== null
+      ? (lookupDemoProfile(sessionProfileId)?.name ?? null)
+      : null
+  const existingConversation =
+    viewerName !== null
+      ? findConversationBetween(conversations.items, viewerName, person.name)
+      : null
+  const mayMessage = canMessageUser(
+    privacy.items,
+    memberships.items,
+    sessionProfileId,
+    person.id,
+  )
+
+  const handleSavePrivacy = async () => {
+    if (!isSelf || sessionProfileId === null) return
+    const values =
+      privacyDraft ?? privacyForUser(privacy.items, sessionProfileId)
+    const row = privacy.items.find((item) => item.userId === sessionProfileId)
+    const updatedAt = new Date().toISOString()
+    if (row) {
+      await privacy.update(row.id, { ...values, updatedAt })
+    } else {
+      await privacy.create({
+        id: createId('priv'),
+        userId: sessionProfileId,
+        ...values,
+        updatedAt,
+      })
+    }
+    setPrivacySaved(true)
+  }
+
+  const handleInvite = async () => {
+    const group =
+      invitableGroups.find((item) => item.id === inviteGroupId) ??
+      invitableGroups[0]
+    if (!group) return
+    await memberships.create({
+      id: createId('gm'),
+      groupId: group.id,
+      userId: person.id,
+      role: 'member',
+      status: 'invited',
+      createdAt: new Date().toISOString().slice(0, 10),
+    })
+    setInviteGroupId('')
+    setInviteNotice(
+      copy.directory.inviteSent.replace('{group}', group.name),
+    )
+  }
+
+  const privacyValues =
+    privacyDraft ??
+    (sessionProfileId !== null
+      ? privacyForUser(privacy.items, sessionProfileId)
+      : { profileVisibility: 'everyone' as const, whoCanMessage: 'everyone' as const })
+  const privacySelectOptions = PRIVACY_OPTIONS.map((value) => ({
+    value,
+    label: copy.directory.privacyOptions[value],
+  }))
+
+  return (
+    <DemoPage title={person.name} description={copy.directory.description}>
+      {header}
+
+      {/* Message / contact */}
+      <Card className="mt-6 p-5">
+        {isSelf ? (
+          <p className="text-sm font-semibold text-campus-navy">
+            {copy.directory.itsYou}
+          </p>
+        ) : !isLoggedIn ? (
+          <p className="text-sm leading-6 text-campus-navy/70">
+            {copy.directory.messageLogin}{' '}
+            <Link
+              to="/auth/login"
+              className="font-semibold text-campus-blue underline underline-offset-2 hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              {language === 'ar' ? 'تسجيل الدخول' : 'Se connecter'}
+            </Link>
+          </p>
+        ) : !mayMessage ? (
+          <p role="note" className="text-sm leading-6 text-campus-navy/70">
+            {copy.directory.messageRefused}
+          </p>
+        ) : existingConversation ? (
+          <Link
+            to={`/modules/messages?conversation=${existingConversation.id}`}
+            className="inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+          >
+            {copy.directory.message}
+          </Link>
+        ) : (
+          <p role="note" className="text-sm leading-6 text-campus-navy/70">
+            {copy.directory.messageLot4}
+          </p>
+        )}
+      </Card>
+
+      {/* Invite into a managed group (manager only) */}
+      {!isSelf && isLoggedIn && managesAnyGroup ? (
+        <Card className="mt-6 p-5">
+          <h3 className="text-base font-bold text-campus-navy">
+            {copy.directory.inviteTitle}
+          </h3>
+          {inviteNotice ? (
+            <p
+              role="status"
+              className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+            >
+              {inviteNotice}
+            </p>
+          ) : null}
+          {invitableGroups.length === 0 ? (
+            <p className="mt-2 text-sm leading-6 text-campus-navy/60">
+              {copy.directory.inviteNone}
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
+                <SelectField
+                  label={copy.directory.inviteLabel}
+                  value={inviteGroupId || invitableGroups[0].id}
+                  onChange={(event) => setInviteGroupId(event.target.value)}
+                  options={invitableGroups.map((group) => ({
+                    value: group.id,
+                    label: group.name,
+                  }))}
+                />
+              </div>
+              <Button onClick={() => void handleInvite()}>
+                {copy.directory.inviteButton}
+              </Button>
+            </div>
+          )}
+        </Card>
+      ) : null}
+
+      {/* Own privacy settings */}
+      {isSelf ? (
+        <Card className="mt-6 p-5">
+          <h3 className="text-base font-bold text-campus-navy">
+            {copy.directory.privacyTitle}
+          </h3>
+          <p className="mt-1 text-sm leading-6 text-campus-navy/60">
+            {copy.directory.privacyNote}
+          </p>
+          {privacySaved ? (
+            <p
+              role="status"
+              className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+            >
+              {copy.directory.privacySaved}
+            </p>
+          ) : null}
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={copy.directory.privacyProfileLabel}
+              value={privacyValues.profileVisibility}
+              onChange={(event) => {
+                setPrivacySaved(false)
+                setPrivacyDraft({
+                  ...privacyValues,
+                  profileVisibility: event.target.value as PrivacyVisibility,
+                })
+              }}
+              options={privacySelectOptions}
+            />
+            <SelectField
+              label={copy.directory.privacyMessageLabel}
+              value={privacyValues.whoCanMessage}
+              onChange={(event) => {
+                setPrivacySaved(false)
+                setPrivacyDraft({
+                  ...privacyValues,
+                  whoCanMessage: event.target.value as PrivacyVisibility,
+                })
+              }}
+              options={privacySelectOptions}
+            />
+          </div>
+          <div className="mt-4">
+            <Button onClick={() => void handleSavePrivacy()}>
+              {copy.common.save}
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Groups visible to the visitor */}
+      <section aria-label={copy.directory.groupsTitle} className="mt-8">
+        <h3 className="text-lg font-bold text-campus-navy">
+          {copy.directory.groupsTitle}
+        </h3>
+        {personGroups.length === 0 ? (
+          <p className="mt-2 text-sm text-campus-navy/55">
+            {copy.directory.noGroups}
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {personGroups.map((group) => (
+              <Card key={group.id} className="p-5">
+                <Link
+                  to={`/modules/community/groupes/${group.id}`}
+                  className="text-base font-bold leading-snug text-campus-navy hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                >
+                  {group.name}
+                </Link>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <Badge tone="blue">{copy.groups.types[group.type]}</Badge>
+                  <Badge tone="neutral">
+                    {copy.groups.visibilities[group.visibility]}
+                  </Badge>
+                  <Badge tone="accent">{copy.groups.demoBadge}</Badge>
+                </div>
+                <p className="mt-3 text-sm text-campus-navy/60">
+                  {groupMemberCount(memberships.items, group.id)}{' '}
+                  {copy.groups.members}
+                </p>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent posts visible to the visitor */}
+      <section aria-label={copy.directory.recentPosts} className="mt-8">
+        <h3 className="text-lg font-bold text-campus-navy">
+          {copy.directory.recentPosts}
+        </h3>
+        {recentPosts.length === 0 ? (
+          <p className="mt-2 text-sm text-campus-navy/55">
+            {copy.directory.noPosts}
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {recentPosts.map((post) => (
+              <li key={post.id}>
+                <Card className="p-5">
+                  <p className="text-base font-bold leading-snug text-campus-navy">
+                    {post.title}
+                  </p>
+                  <p className="mt-1 text-xs text-campus-navy/50">
+                    {formatDate(post.createdAt, language)}
+                  </p>
+                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-campus-navy/70">
+                    {post.body}
+                  </p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {backLink}
+    </DemoPage>
+  )
+}

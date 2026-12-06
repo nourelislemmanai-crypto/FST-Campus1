@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -11,6 +11,10 @@ import { createId, formatDate } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
+import {
+  conversationIncludesName,
+  lookupDemoProfile,
+} from '../../features/demo/groups'
 import type { Conversation } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
@@ -41,6 +45,29 @@ export default function MessagesPage() {
 
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [searchParams] = useSearchParams()
+
+  // L3.4 — deep link from a profile (« Message ») :
+  // /modules/messages?conversation=<id> preselects that conversation,
+  // only when it exists AND the session participates in it
+  // (participants are display names; the demo persona name is the
+  // reference, never an email). Derived during render; an explicit
+  // click (`selectedId`) always wins. Otherwise the previous
+  // behaviour is unchanged (first conversation of the list).
+  const preselectedId = (() => {
+    const wantedId = searchParams.get('conversation')
+    if (!wantedId) return null
+    const wanted = conversations.items.find((item) => item.id === wantedId)
+    const viewerName =
+      sessionProfileId !== null
+        ? (lookupDemoProfile(sessionProfileId)?.name ?? null)
+        : null
+    return wanted &&
+      viewerName !== null &&
+      conversationIncludesName(wanted, viewerName)
+      ? wanted.id
+      : null
+  })()
   const [draft, setDraft] = useState('')
   const [formError, setFormError] = useState('')
   const [saved, setSaved] = useState(false)
@@ -62,6 +89,7 @@ export default function MessagesPage() {
 
   const selected: Conversation | null =
     conversations.items.find((item) => item.id === selectedId) ??
+    conversations.items.find((item) => item.id === preselectedId) ??
     filteredConversations[0] ??
     null
 

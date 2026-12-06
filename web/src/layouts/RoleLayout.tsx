@@ -17,6 +17,7 @@ import {
   MenuIcon,
   ShieldCheckIcon,
   SparklesIcon,
+  UsersIcon,
   type IconProps,
 } from '../components/ui/icons'
 import { useAuth } from '../features/auth'
@@ -110,6 +111,12 @@ export function RoleLayout({
     badge: newCommunityCount > 0 ? newCommunityCount : undefined,
   }
 
+  const directoryEntry: NavEntry = {
+    to: '/modules/annuaire',
+    label: copy.directory.title,
+    icon: UsersIcon,
+  }
+
   const nav: NavEntry[] =
     role === 'student'
       ? [
@@ -124,6 +131,7 @@ export function RoleLayout({
           { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
           { to: '/modules/favoris', label: copy.favourites.title, icon: HeartIcon },
           communityEntry,
+          directoryEntry,
           { to: '/annonces', label: copy.announcements.title, icon: MegaphoneIcon },
           { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
         ]
@@ -137,6 +145,7 @@ export function RoleLayout({
             { to: '/modules/timetable', label: copy.timetable.title, icon: CalendarIcon },
             { to: '/modules/structure', label: copy.structure.title, icon: BookOpenIcon },
             communityEntry,
+            directoryEntry,
             { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
             { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
@@ -149,6 +158,7 @@ export function RoleLayout({
             { to: '/modules/announcements', label: copy.announcements.title, icon: MegaphoneIcon },
             { to: '/modules/documents', label: copy.documents.title, icon: FileTextIcon },
             communityEntry,
+            directoryEntry,
             { to: '/espace/administration/moderation', label: copy.moderation.title, icon: ShieldCheckIcon },
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
             { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },

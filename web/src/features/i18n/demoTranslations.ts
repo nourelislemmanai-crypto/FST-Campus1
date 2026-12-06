@@ -652,6 +652,51 @@ export interface DemoTranslation {
     invitationAccepted: string
     discoverGroups: string
     openGroup: string
+    promoteManager: string
+    demoteManager: string
+    promotedManager: string
+    demotedManager: string
+    soleManagerDemote: string
+    inviteFromDirectory: string
+    inviteFromDirectoryNote: string
+    requestGroupPostsHidden: string
+  }
+  directory: {
+    title: string
+    description: string
+    demoLabel: string
+    searchPlaceholder: string
+    emptyTitle: string
+    emptyText: string
+    viewProfile: string
+    you: string
+    departmentNotSpecified: string
+    visitorNote: string
+    notFoundTitle: string
+    notFoundText: string
+    privateTitle: string
+    privateText: string
+    groupsTitle: string
+    noGroups: string
+    recentPosts: string
+    noPosts: string
+    message: string
+    messageLot4: string
+    messageRefused: string
+    messageLogin: string
+    itsYou: string
+    privacyTitle: string
+    privacyProfileLabel: string
+    privacyMessageLabel: string
+    privacyOptions: Record<'everyone' | 'groups' | 'nobody', string>
+    privacySaved: string
+    privacyNote: string
+    inviteTitle: string
+    inviteLabel: string
+    inviteButton: string
+    inviteSent: string
+    inviteNone: string
+    backToDirectory: string
   }
   moderation: {
     title: string
@@ -1760,11 +1805,11 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       requestWithdraw: 'Annuler la demande',
       inviteOnly: 'Sur invitation uniquement',
       inviteOnlyNote:
-        'Ce groupe n’accepte que les membres invités. L’envoi d’invitations arrivera avec l’annuaire (Lot 3.4).',
+        'Ce groupe n’accepte que les membres invités. Un responsable peut inviter depuis l’annuaire (profil de la personne).',
       joined: 'Vous avez rejoint le groupe.',
       leftGroup: 'Vous avez quitté le groupe.',
       soleManagerLeave:
-        'Vous êtes le seul responsable de ce groupe : vous ne pouvez pas le quitter pour le moment. La désignation d’un autre responsable arrivera avec l’annuaire (Lot 3.4).',
+        'Vous êtes le seul responsable de ce groupe : vous ne pouvez pas le quitter. Promouvez d’abord un membre en responsable (onglet Membres).',
       removeMember: 'Retirer',
       memberRemoved: 'Membre retiré du groupe.',
       requestApproved: 'Demande approuvée.',
@@ -1804,8 +1849,71 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       invitationReceived: 'Invitation reçue',
       acceptInvitation: 'Accepter l’invitation',
       invitationAccepted: 'Invitation acceptée : vous êtes membre du groupe.',
-      discoverGroups: 'Groupes publics à découvrir',
+      discoverGroups: 'Groupes à découvrir',
       openGroup: 'Voir le groupe',
+      promoteManager: 'Promouvoir responsable',
+      demoteManager: 'Rétrograder en membre',
+      promotedManager: 'Membre promu responsable du groupe.',
+      demotedManager: 'Responsable rétrogradé en membre.',
+      soleManagerDemote:
+        'Impossible : c’est le seul responsable du groupe. Promouvez d’abord un autre membre.',
+      inviteFromDirectory: 'Inviter depuis l’annuaire',
+      inviteFromDirectoryNote:
+        'Pour inviter une personne dans ce groupe, ouvrez son profil depuis l’annuaire de démonstration.',
+      requestGroupPostsHidden:
+        'Les publications de ce groupe ne sont visibles que par ses membres. Demandez à le rejoindre pour y accéder.',
+    },
+    directory: {
+      title: 'Annuaire',
+      description:
+        'Annuaire interne de démonstration : les comptes démo de la communauté. Aucun email n’est affiché.',
+      demoLabel: 'Annuaire de démonstration — 3 comptes démo',
+      searchPlaceholder: 'Rechercher une personne par son nom…',
+      emptyTitle: 'Aucune personne trouvée',
+      emptyText:
+        'Aucun profil visible ne correspond à cette recherche. Les profils privés n’apparaissent pas dans l’annuaire.',
+      viewProfile: 'Voir le profil',
+      you: 'Vous',
+      departmentNotSpecified: 'Département : non renseigné (démo)',
+      visitorNote:
+        'Vous consultez l’annuaire en visiteur : seuls les profils publics sont affichés, sans action possible.',
+      notFoundTitle: 'Profil introuvable',
+      notFoundText:
+        'Ce profil n’existe pas (ou plus) dans la démonstration. Revenez à l’annuaire pour voir les comptes démo.',
+      privateTitle: 'Profil privé',
+      privateText:
+        'Cette personne a limité la visibilité de son profil. Seuls son nom et son rôle sont affichés.',
+      groupsTitle: 'Groupes',
+      noGroups: 'Aucun groupe visible pour vous.',
+      recentPosts: 'Publications récentes',
+      noPosts: 'Aucune publication visible pour vous.',
+      message: 'Message',
+      messageLot4:
+        'Aucune conversation n’existe encore avec cette personne : la création de conversation arrive au Lot 4.',
+      messageRefused:
+        'Cette personne a limité qui peut la contacter : vous ne pouvez pas lui écrire pour le moment.',
+      messageLogin:
+        'Connectez-vous pour contacter cette personne.',
+      itsYou: 'C’est vous',
+      privacyTitle: 'Confidentialité',
+      privacyProfileLabel: 'Qui peut voir mon profil',
+      privacyMessageLabel: 'Qui peut me contacter',
+      privacyOptions: {
+        everyone: 'Tout le monde',
+        groups: 'Mes groupes',
+        nobody: 'Personne',
+      },
+      privacySaved: 'Réglages de confidentialité enregistrés.',
+      privacyNote:
+        'Réglages de démonstration, stockés localement. Votre email n’est jamais affiché dans l’annuaire ni sur votre profil.',
+      inviteTitle: 'Inviter dans un groupe',
+      inviteLabel: 'Groupe que vous gérez',
+      inviteButton: 'Envoyer l’invitation',
+      inviteSent:
+        'Invitation envoyée pour le groupe « {group} ». La personne pourra l’accepter depuis la communauté.',
+      inviteNone:
+        'Vous gérez un groupe, mais cette personne en est déjà membre, en attente ou déjà invitée dans tous vos groupes.',
+      backToDirectory: 'Retour à l’annuaire',
     },
     moderation: {
       title: 'Modération',
@@ -2967,11 +3075,11 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       requestWithdraw: 'إلغاء الطلب',
       inviteOnly: 'بالدعوة فقط',
       inviteOnlyNote:
-        'هذه المجموعة تقبل الأعضاء المدعوين فقط. سيصل إرسال الدعوات مع الدليل (المرحلة 3.4).',
+        'هذه المجموعة تقبل الأعضاء المدعوين فقط. يمكن للمسؤول إرسال دعوة من الدليل (الملف الشخصي للشخص).',
       joined: 'انضممت إلى المجموعة.',
       leftGroup: 'غادرت المجموعة.',
       soleManagerLeave:
-        'أنت المسؤول الوحيد عن هذه المجموعة: لا يمكنك مغادرتها الآن. سيصل تعيين مسؤول آخر مع الدليل (المرحلة 3.4).',
+        'أنت المسؤول الوحيد عن هذه المجموعة: لا يمكنك مغادرتها. رقِّ أولًا عضوًا إلى مسؤول (تبويب الأعضاء).',
       removeMember: 'إزالة',
       memberRemoved: 'تمت إزالة العضو من المجموعة.',
       requestApproved: 'تم قبول الطلب.',
@@ -3010,8 +3118,70 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       invitationReceived: 'دعوة واردة',
       acceptInvitation: 'قبول الدعوة',
       invitationAccepted: 'تم قبول الدعوة: أنت عضو في المجموعة.',
-      discoverGroups: 'مجموعات عامة للاكتشاف',
+      discoverGroups: 'مجموعات للاكتشاف',
       openGroup: 'عرض المجموعة',
+      promoteManager: 'ترقية إلى مسؤول',
+      demoteManager: 'إرجاع إلى عضو',
+      promotedManager: 'تمت ترقية العضو إلى مسؤول عن المجموعة.',
+      demotedManager: 'تم إرجاع المسؤول إلى عضو.',
+      soleManagerDemote:
+        'غير ممكن: هذا هو المسؤول الوحيد عن المجموعة. رقِّ عضوًا آخر أولًا.',
+      inviteFromDirectory: 'الدعوة من الدليل',
+      inviteFromDirectoryNote:
+        'لدعوة شخص إلى هذه المجموعة، افتح ملفه الشخصي من الدليل التجريبي.',
+      requestGroupPostsHidden:
+        'منشورات هذه المجموعة لا يراها إلا أعضاؤها. اطلب الانضمام إليها للوصول إليها.',
+    },
+    directory: {
+      title: 'الدليل',
+      description:
+        'دليل داخلي تجريبي: الحسابات التجريبية للمجتمع. لا يُعرض أي بريد إلكتروني.',
+      demoLabel: 'دليل تجريبي — 3 حسابات تجريبية',
+      searchPlaceholder: 'ابحث عن شخص بالاسم…',
+      emptyTitle: 'لم يتم العثور على أي شخص',
+      emptyText:
+        'لا يوجد ملف شخصي ظاهر يطابق هذا البحث. الملفات الخاصة لا تظهر في الدليل.',
+      viewProfile: 'عرض الملف الشخصي',
+      you: 'أنت',
+      departmentNotSpecified: 'القسم: غير مذكور (تجريبي)',
+      visitorNote:
+        'أنت تتصفح الدليل كزائر: تُعرض الملفات العامة فقط، دون أي إجراء ممكن.',
+      notFoundTitle: 'الملف الشخصي غير موجود',
+      notFoundText:
+        'هذا الملف الشخصي غير موجود (أو لم يعد موجودًا) في العرض. عُد إلى الدليل لرؤية الحسابات التجريبية.',
+      privateTitle: 'ملف شخصي خاص',
+      privateText:
+        'حدّد هذا الشخص ظهور ملفه الشخصي. يُعرض اسمه ودوره فقط.',
+      groupsTitle: 'المجموعات',
+      noGroups: 'لا توجد مجموعة ظاهرة لك.',
+      recentPosts: 'المنشورات الأخيرة',
+      noPosts: 'لا توجد منشورات ظاهرة لك.',
+      message: 'رسالة',
+      messageLot4:
+        'لا توجد محادثة بعد مع هذا الشخص: إنشاء المحادثات يصل في المرحلة 4.',
+      messageRefused:
+        'حدّد هذا الشخص من يمكنه الاتصال به: لا يمكنك مراسلته الآن.',
+      messageLogin: 'سجّل الدخول للاتصال بهذا الشخص.',
+      itsYou: 'هذا أنت',
+      privacyTitle: 'الخصوصية',
+      privacyProfileLabel: 'من يمكنه رؤية ملفي الشخصي',
+      privacyMessageLabel: 'من يمكنه الاتصال بي',
+      privacyOptions: {
+        everyone: 'الجميع',
+        groups: 'مجموعاتي',
+        nobody: 'لا أحد',
+      },
+      privacySaved: 'تم حفظ إعدادات الخصوصية.',
+      privacyNote:
+        'إعدادات تجريبية مخزنة محليًا. لا يُعرض بريدك الإلكتروني أبدًا في الدليل ولا على ملفك الشخصي.',
+      inviteTitle: 'الدعوة إلى مجموعة',
+      inviteLabel: 'مجموعة تديرها',
+      inviteButton: 'إرسال الدعوة',
+      inviteSent:
+        'تم إرسال الدعوة إلى مجموعة «{group}». يمكن للشخص قبولها من المجتمع.',
+      inviteNone:
+        'أنت تدير مجموعة، لكن هذا الشخص عضو أو في الانتظار أو مدعو أصلًا في كل مجموعاتك.',
+      backToDirectory: 'العودة إلى الدليل',
     },
     moderation: {
       title: 'الإشراف',

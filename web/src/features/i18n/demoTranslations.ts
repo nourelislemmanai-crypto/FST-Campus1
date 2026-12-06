@@ -375,11 +375,6 @@ export interface DemoTranslation {
       deadline: string
       remote: string
       domain: string
-      apply: string
-      applicantName: string
-      applicantEmail: string
-      message: string
-      submitApplication: string
     }
     remote: string
     onsite: string
@@ -1208,7 +1203,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       fields: {
         location: 'Lieu',
-        contact: 'Contact de démonstration',
+        contact: 'Contact',
         reportedAt: 'Date du signalement',
       },
       markResolved: 'Marquer comme résolu',
@@ -1220,7 +1215,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     internships: {
       title: 'Stages et opportunités',
       description:
-        'Explorez des offres fictives de stages et d’emplois, puis simulez une candidature locale.',
+        'Explorez des offres fictives de stages et d’emplois.',
       searchPlaceholder: 'Rechercher une offre…',
       add: 'Nouvelle offre',
       edit: 'Modifier l’offre',
@@ -1242,11 +1237,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         deadline: 'Date limite',
         remote: 'Télétravail',
         domain: 'Domaine',
-        apply: 'Postuler (démo)',
-        applicantName: 'Nom',
-        applicantEmail: 'Email',
-        message: 'Message',
-        submitApplication: 'Envoyer la candidature fictive',
       },
       remote: 'Télétravail possible',
       onsite: 'Sur site',
@@ -1355,7 +1345,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         lostFound:
           'Le module Objets trouvés permet de signaler et rechercher des objets fictifs. Ouvrez /modules/lost-found.',
         internships:
-          'Le module Stages et opportunités présente des offres fictives et une candidature simulée. Ouvrez /modules/internships.',
+          'Le module Stages et opportunités présente des offres fictives. Ouvrez /modules/internships.',
         clubs:
           'Le module Clubs et événements permet de découvrir des clubs fictifs et de simuler une inscription. Ouvrez /modules/clubs.',
         map:
@@ -1439,7 +1429,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     community: {
       title: 'Communauté',
       description:
-        'Forum de démonstration : publiez, commentez et réagissez aux sujets des groupes fictifs.',
+        'Forum de démonstration : publiez, commentez et réagissez. Les publications sont classées par thème.',
       searchPlaceholder: 'Rechercher une publication…',
       add: 'Nouvelle publication',
       edit: 'Modifier la publication',
@@ -1780,7 +1770,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         {
           question: 'Comment contacter un service ?',
           answer:
-            'Utilisez le bloc « Contact officiel » de cette page : adresse, téléphone et fax vérifiés de la faculté. Les autres contacts affichés sont des exemples fictifs.',
+            'Utilisez le bloc « Contact officiel » de cette page : adresse, téléphone et fax vérifiés de la faculté.',
         },
       ],
       officialContactTitle: 'Contact officiel',
@@ -2223,7 +2213,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       fields: {
         location: 'المكان',
-        contact: 'جهة اتصال تجريبية',
+        contact: 'جهة الاتصال',
         reportedAt: 'تاريخ الإبلاغ',
       },
       markResolved: 'وضع علامة تم الحل',
@@ -2234,8 +2224,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     },
     internships: {
       title: 'التدريبات والفرص',
-      description:
-        'استكشف عروض تدريب ووظائف افتراضية ثم حاكِ ترشيحًا محليًا.',
+      description: 'استكشف عروض تدريب ووظائف افتراضية.',
       searchPlaceholder: 'ابحث عن عرض…',
       add: 'عرض جديد',
       edit: 'تعديل العرض',
@@ -2257,11 +2246,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         deadline: 'آخر أجل',
         remote: 'العمل عن بعد',
         domain: 'المجال',
-        apply: 'ترشح (تجريبي)',
-        applicantName: 'الاسم',
-        applicantEmail: 'البريد الإلكتروني',
-        message: 'الرسالة',
-        submitApplication: 'إرسال الترشيح التجريبي',
       },
       remote: 'إمكانية العمل عن بعد',
       onsite: 'حضوري',
@@ -2371,7 +2355,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         lostFound:
           'تتيح وحدة المفقودات الإبلاغ عن أشياء افتراضية والبحث عنها. افتح /modules/lost-found.',
         internships:
-          'تعرض وحدة التدريبات والفرص عروضًا افتراضية وترشيحًا محاكى. افتح /modules/internships.',
+          'تعرض وحدة التدريبات والفرص عروضًا افتراضية. افتح /modules/internships.',
         clubs:
           'تتيح وحدة النوادي والفعاليات اكتشاف نوادٍ افتراضية ومحاكاة التسجيل. افتح /modules/clubs.',
         map:
@@ -2454,7 +2438,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     community: {
       title: 'المجتمع',
       description:
-        'منتدى تجريبي: انشر وعلّق وتفاعل مع مواضيع المجموعات الافتراضية.',
+        'منتدى تجريبي: انشر وعلّق وتفاعل. تُصنَّف المنشورات حسب الموضوع.',
       searchPlaceholder: 'ابحث عن منشور…',
       add: 'منشور جديد',
       edit: 'تعديل المنشور',
@@ -2792,7 +2776,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         {
           question: 'كيف أتصل بخدمة ما؟',
           answer:
-            'استخدم قسم «الاتصال الرسمي» في هذه الصفحة: العنوان والهاتف والفاكس الموثّقة للكلية. جهات الاتصال الأخرى المعروضة أمثلة افتراضية.',
+            'استخدم قسم «الاتصال الرسمي» في هذه الصفحة: العنوان والهاتف والفاكس الموثّقة للكلية.',
         },
       ],
       officialContactTitle: 'الاتصال الرسمي',

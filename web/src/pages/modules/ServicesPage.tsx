@@ -28,7 +28,7 @@ import { cn } from '../../utils/cn'
  * shown for the library / guidance sections.
  */
 export default function ServicesPage() {
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
   usePageTitle(copy.services.title)
@@ -88,6 +88,29 @@ export default function ServicesPage() {
           </Card>
         ))}
       </div>
+
+      {/* D8 — the placeholder library/guidance contact cards were
+          removed; this honest empty state replaces them and points at
+          the verified official contact below. No contact is invented. */}
+      <section aria-labelledby="contacts-empty-heading" className="mt-10">
+        <h2
+          id="contacts-empty-heading"
+          className="text-xl font-bold tracking-tight text-campus-navy rtl:tracking-normal"
+        >
+          {copy.services.sections.contacts}
+        </h2>
+        <p className="mt-3 rounded-2xl border border-campus-navy/10 bg-campus-white px-5 py-4 text-sm leading-7 text-campus-navy/65">
+          {language === 'ar'
+            ? 'لا توجد إحداثيات منشورة للمكتبة والتوجيه في الوقت الحالي — انظر الاتصال الرسمي للكلية أدناه.'
+            : 'Aucune coordonnée publiée pour la bibliothèque et l’orientation pour l’instant — voir le contact officiel de la faculté ci-dessous.'}{' '}
+          <a
+            href="#official-contact-heading"
+            className="font-bold text-campus-blue hover:underline"
+          >
+            {copy.services.officialContactTitle}
+          </a>
+        </p>
+      </section>
 
       <section aria-labelledby="official-contact-heading" className="mt-10">
         <OfficialSectionHeading

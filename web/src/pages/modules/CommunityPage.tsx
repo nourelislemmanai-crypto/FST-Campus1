@@ -15,8 +15,7 @@ import { createId, formatDate } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
-import { useAuth } from '../../features/auth'
-import { DEMO_ADMIN_PERMISSIONS } from '../../features/auth/demoUsers'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type { CommunityComment, CommunityPost } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
@@ -56,38 +55,31 @@ function loadLikedPostIds(): ReadonlySet<string> {
 
 export default function CommunityPage() {
   const { language, copy } = useDemoCopy()
-  const { session, user, profile, role, demoSession } = useAuth()
+  const {
+    displayName,
+    sessionProfileId,
+    isLoggedIn,
+    canModerate,
+    isOwnAuthorId,
+  } = useDemoIdentity()
   const posts = useDemoCollection('communityPosts')
   const comments = useDemoCollection('communityComments')
   const favourites = useFavourites()
 
-  // D6/D14 — authorship and ownership come from the session, never
-  // from a hardcoded name. The display name is the demo persona name
-  // in Demo Mode, the real profile name otherwise.
-  const displayName = profile?.full_name ?? user?.email ?? null
-  const isLoggedIn = Boolean(session || demoSession)
+  // D6/D14/D17 — authorship and ownership come from the shared demo
+  // identity helper, never from a hardcoded name or a string
+  // comparison. New content stores the session profile id as
+  // `authorId`; seeded content has authorId null (ownerless) so it is
+  // never "mine" and never editable — not even by the demo student
+  // whose name it carries. An admin holding `moderate_content` may
+  // moderate ownerless (seeded) content only, never another demo
+  // user's own content (real moderation arrives with Phase 9).
   const canWrite = isLoggedIn && displayName !== null
-  // Admin moderation (permission `moderate_content`). In Demo Mode
-  // the permission is the documented demo list; for a real session
-  // the frontend holds no admin_permissions row, so the admin role
-  // stands in here — the real enforcement point is RLS in the
-  // Supabase bascule (later phase), not this demo UI.
-  const canModerate =
-    role === 'admin' &&
-    (demoSession
-      ? DEMO_ADMIN_PERMISSIONS.includes('moderate_content')
-      : true)
-  // Seed authors are stored lowercase ("Étudiante démo") while the
-  // demo persona is "Étudiante Démo": compare case-insensitively so
-  // the demo student still owns the seeded post written as them.
-  const isOwnAuthor = (author: string) =>
-    displayName !== null &&
-    author.trim().toLocaleLowerCase() ===
-      displayName.trim().toLocaleLowerCase()
   const canManagePost = (post: CommunityPost) =>
-    isOwnAuthor(post.author) || canModerate
+    isOwnAuthorId(post.authorId) || (canModerate && post.authorId == null)
   const canManageComment = (comment: CommunityComment) =>
-    isOwnAuthor(comment.author) || canModerate
+    isOwnAuthorId(comment.authorId) ||
+    (canModerate && comment.authorId == null)
 
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('all')
@@ -140,14 +132,15 @@ export default function CommunityPage() {
   // D13 — the four values (Entraide / Ressources / Projets / Général)
   // are topic tags on a post, not groups: no group exists behind any
   // of them. The stored field is still named `group` (legacy demo
-  // field); only the visible label/copy changes. demoTranslations.ts
-  // is outside this fix's scope, so the new label and description are
-  // inline FR/AR copy.
-  const topicLabel = language === 'ar' ? 'الموضوع' : 'Sujet'
+  // field); only the visible label/copy changes. Per §6 decision 8
+  // the label is « Thème » (FR) / « الموضوع » (AR).
+  // demoTranslations.ts is outside this fix's scope, so the new label
+  // and description are inline FR/AR copy.
+  const topicLabel = language === 'ar' ? 'الموضوع' : 'Thème'
   const pageDescription =
     language === 'ar'
       ? 'منتدى تجريبي: انشر وعلّق وتفاعل. المنشورات مصنّفة حسب الموضوع، لا حسب المجموعة: لا توجد مجموعات بعد.'
-      : 'Forum de démonstration : publiez, commentez et réagissez. Les publications sont classées par sujet, pas par groupe : aucun groupe n’existe encore.'
+      : 'Forum de démonstration : publiez, commentez et réagissez. Les publications sont classées par thème, pas par groupe : aucun groupe n’existe encore.'
   const loginToParticipateNote =
     language === 'ar'
       ? 'القراءة مفتوحة للجميع، لكن النشر أو التعليق يتطلب تسجيل الدخول.'
@@ -196,6 +189,7 @@ export default function CommunityPage() {
         id: createId('post'),
         ...payload,
         author: displayName,
+        authorId: sessionProfileId,
         createdAt: new Date().toISOString().slice(0, 10),
         likes: 0,
       })
@@ -230,6 +224,7 @@ export default function CommunityPage() {
       id: createId('cmt'),
       postId: selected.id,
       author: displayName,
+      authorId: sessionProfileId,
       body: commentBody.trim(),
       createdAt: new Date().toISOString().slice(0, 10),
     })
@@ -374,7 +369,7 @@ export default function CommunityPage() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-campus-navy">
-                      {isOwnAuthor(comment.author)
+                      {isOwnAuthorId(comment.authorId)
                         ? copy.community.authorYou
                         : comment.author}
                     </span>
@@ -628,6 +623,11 @@ export default function CommunityPage() {
               }
             />
           </div>
+          <p className="text-xs leading-5 text-campus-navy/50">
+            {language === 'ar'
+              ? 'ستصل مجموعات النقاش مع المجتمع الكامل (المرحلة 9) — في الوقت الحالي، هذا يصنّف المنشور حسب الموضوع فقط.'
+              : 'Les groupes de discussion arrivent avec la communauté complète (Phase 9) — pour l’instant, ceci classe simplement la publication par thème.'}
+          </p>
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">
               {formError}

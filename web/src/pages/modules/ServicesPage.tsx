@@ -56,11 +56,6 @@ export default function ServicesPage() {
     },
   ]
 
-  const demoContacts = [
-    copy.services.sections.library,
-    copy.services.sections.guidance,
-  ]
-
   const officialContactRows = [
     { label: copy.services.addressLabel, value: OFFICIAL_ADDRESS },
     { label: copy.services.phoneLabel, value: OFFICIAL_PHONE },
@@ -241,31 +236,6 @@ export default function ServicesPage() {
               },
             ]}
           />
-        </div>
-      </section>
-
-      <section aria-labelledby="contacts-heading" className="mt-10">
-        <h2
-          id="contacts-heading"
-          className="text-xl font-bold tracking-tight text-campus-navy rtl:tracking-normal"
-        >
-          {copy.services.sections.contacts}
-        </h2>
-        <p className="mt-1 text-sm text-campus-navy/55">
-          {copy.services.contactsText}
-        </p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {demoContacts.map((label) => (
-            <Card key={label} className="p-5">
-              <h3 className="text-sm font-bold text-campus-navy">{label}</h3>
-              <p className="mt-2 text-sm leading-6 text-campus-navy/60">
-                {copy.services.contactPlaceholder}
-              </p>
-              <p className="mt-2 text-xs leading-5 text-campus-navy/45">
-                {copy.services.placeholderNote}
-              </p>
-            </Card>
-          ))}
         </div>
       </section>
 

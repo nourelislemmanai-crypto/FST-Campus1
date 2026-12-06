@@ -3,6 +3,12 @@ import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Badge } from '../../components/ui/Badge'
+import {
+  BookOpenIcon,
+  FileTextIcon,
+  GraduationCapIcon,
+  PlayIcon,
+} from '../../components/ui/icons'
 import { PomodoroRing } from '../../components/demo/PomodoroRing'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
@@ -15,6 +21,8 @@ import {
   mergeCalendarItems,
   upcomingItems,
 } from '../../features/demo/calendarUtils'
+import type { Club } from '../../features/demo/types'
+import { cn } from '../../utils/cn'
 import { WidgetCard } from './DashboardWidgets'
 
 function todayIso(): string {
@@ -524,6 +532,316 @@ export function ProgressWidget() {
           {copy.planner.allDone}
         </p>
       ) : null}
+    </WidgetCard>
+  )
+}
+
+/**
+ * Compact month grid for the student dashboard (target layout): the
+ * current month with today highlighted and a dot on days that have a
+ * demo calendar item. Previous/next switch the displayed month; the
+ * full calendar lives at /modules/calendrier.
+ */
+export function MonthCalendarWidget() {
+  const { language, copy } = useDemoCopy()
+  const manualEvents = useDemoCollection('calendarEvents')
+  const tasks = useDemoCollection('studyTasks')
+  const clubEvents = useDemoCollection('events')
+  const [cursor, setCursor] = useState(() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1)
+  })
+  const today = todayIso()
+
+  const items = mergeCalendarItems(
+    manualEvents.items,
+    tasks.items,
+    clubEvents.items,
+  )
+  const daysWithItems = new Set(items.map((item) => item.date))
+
+  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1)
+  const mondayOffset = (first.getDay() + 6) % 7
+  const gridStart = new Date(first)
+  gridStart.setDate(first.getDate() - mondayOffset)
+  const cells = Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(gridStart)
+    date.setDate(gridStart.getDate() + index)
+    return date
+  })
+  const toIso = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  const monthLabel = new Intl.DateTimeFormat(
+    language === 'ar' ? 'ar' : 'fr',
+    { month: 'long', year: 'numeric' },
+  ).format(cursor)
+  const weekdayShort = (date: Date) =>
+    new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'fr', {
+      weekday: 'short',
+    }).format(date)
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.myCalendar}
+      to="/modules/calendrier"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() =>
+            setCursor(
+              (value) =>
+                new Date(value.getFullYear(), value.getMonth() - 1, 1),
+            )
+          }
+          aria-label={copy.calendar.previous}
+          className="flex size-8 shrink-0 items-center justify-center rounded-full border border-campus-navy/15 text-sm font-bold text-campus-navy transition-colors hover:bg-campus-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+        >
+          ←
+        </button>
+        <span className="min-w-0 truncate text-sm font-bold capitalize text-campus-navy">
+          {monthLabel}
+        </span>
+        <button
+          type="button"
+          onClick={() =>
+            setCursor(
+              (value) =>
+                new Date(value.getFullYear(), value.getMonth() + 1, 1),
+            )
+          }
+          aria-label={copy.calendar.next}
+          className="flex size-8 shrink-0 items-center justify-center rounded-full border border-campus-navy/15 text-sm font-bold text-campus-navy transition-colors hover:bg-campus-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+        >
+          →
+        </button>
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-campus-navy/45">
+        {Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(gridStart)
+          date.setDate(gridStart.getDate() + index)
+          return (
+            <span key={index} className="py-1">
+              {weekdayShort(date)}
+            </span>
+          )
+        })}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1 text-center">
+        {cells.map((date) => {
+          const iso = toIso(date)
+          const inMonth = date.getMonth() === cursor.getMonth()
+          const isToday = iso === today
+          return (
+            <span
+              key={iso}
+              className={cn(
+                'flex min-h-9 flex-col items-center justify-center rounded-lg py-1 text-xs font-bold',
+                isToday
+                  ? 'bg-campus-blue text-white'
+                  : 'text-campus-navy',
+                !inMonth && 'opacity-40',
+              )}
+            >
+              {date.getDate()}
+              <span
+                className={cn(
+                  'mt-0.5 size-1.5 rounded-full',
+                  daysWithItems.has(iso)
+                    ? isToday
+                      ? 'bg-white'
+                      : 'bg-campus-teal'
+                    : 'bg-transparent',
+                )}
+              />
+            </span>
+          )
+        })}
+      </div>
+    </WidgetCard>
+  )
+}
+
+/**
+ * Next demo exams (kind 'exam' calendar items, from today onward),
+ * with a relative-day label. Exam papers themselves carry no date in
+ * the demo model; the dates come from the demo calendar.
+ */
+export function UpcomingExamsWidget() {
+  const { language, copy } = useDemoCopy()
+  const manualEvents = useDemoCollection('calendarEvents')
+  const tasks = useDemoCollection('studyTasks')
+  const clubEvents = useDemoCollection('events')
+  const [today] = useState(() => todayIso())
+
+  const exams = upcomingItems(
+    mergeCalendarItems(
+      manualEvents.items,
+      tasks.items,
+      clubEvents.items,
+    ).filter((item) => item.kind === 'exam'),
+    today,
+    3,
+  )
+
+  const relativeLabel = (date: string) => {
+    const days = daysBetween(today, date)
+    if (days <= 0) return copy.calendar.today
+    if (days === 1) return copy.calendar.tomorrow
+    return copy.calendar.inDays.replace('{days}', String(days))
+  }
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.upcomingExams}
+      to="/modules/calendrier"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {exams.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noExams}
+          actionLabel={copy.calendar.add}
+          to="/modules/calendrier"
+        />
+      ) : (
+        <ul className="space-y-2">
+          {exams.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+            >
+              <span className="min-w-0 flex-1 truncate font-semibold text-campus-navy">
+                {pick(item.title, language)}
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
+                {relativeLabel(item.date)} · {formatDate(item.date, language)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </WidgetCard>
+  )
+}
+
+/**
+ * Quick resource tiles (target layout): notes, flashcards, PDF
+ * resources and video tutorials, each a real link to its module.
+ */
+export function QuickResourcesWidget() {
+  const { copy } = useDemoCopy()
+  const tiles = [
+    {
+      to: '/modules/notes',
+      label: copy.notes.title,
+      Icon: FileTextIcon,
+      tone: 'bg-campus-blue/10 text-campus-blue',
+    },
+    {
+      to: '/modules/flashcards',
+      label: copy.flashcards.title,
+      Icon: GraduationCapIcon,
+      tone: 'bg-campus-teal/10 text-campus-teal',
+    },
+    {
+      to: '/modules/resources',
+      label: copy.resources.title,
+      Icon: BookOpenIcon,
+      tone: 'bg-campus-navy/10 text-campus-navy',
+    },
+    {
+      to: '/cours',
+      label: copy.dashboards.videoTutorials,
+      Icon: PlayIcon,
+      tone: 'bg-amber-500/10 text-amber-600',
+    },
+  ]
+  return (
+    <WidgetCard title={copy.dashboards.quickResources}>
+      <div className="grid grid-cols-2 gap-3">
+        {tiles.map(({ to, label, Icon, tone }) => (
+          <Link
+            key={to}
+            to={to}
+            className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-campus-navy/10 bg-campus-surface px-3 py-4 text-center transition-colors hover:border-campus-blue/40 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+          >
+            <span
+              className={cn(
+                'flex size-10 items-center justify-center rounded-full',
+                tone,
+              )}
+            >
+              <Icon className="size-5" />
+            </span>
+            <span className="text-xs font-bold leading-4 text-campus-navy">
+              {label}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </WidgetCard>
+  )
+}
+
+/**
+ * Clubs on the dashboard (target layout): the first two demo clubs
+ * with their member count and the same join/leave toggle as the Clubs
+ * module (updates the local demo store).
+ */
+export function ClubsWidget() {
+  const { language, copy } = useDemoCopy()
+  const clubs = useDemoCollection('clubs')
+  const items = clubs.items.slice(0, 2)
+
+  const toggleJoin = (item: Club) =>
+    void clubs.update(item.id, {
+      joined: !item.joined,
+      members: Math.max(0, item.members + (item.joined ? -1 : 1)),
+    })
+
+  return (
+    <WidgetCard
+      title={copy.dashboards.clubsWidget}
+      to="/modules/clubs"
+      linkLabel={copy.dashboards.viewAll}
+      empty={copy.dashboards.noClubs}
+      isEmpty={items.length === 0}
+    >
+      <ul className="space-y-3">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="rounded-xl bg-campus-surface px-3.5 py-3"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-campus-navy">
+                  {pick(item.name, language)}
+                </p>
+                <p className="mt-0.5 text-xs text-campus-navy/55">
+                  {copy.clubs.categories[item.category]} ·{' '}
+                  {copy.clubs.fields.members} : {item.members}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant={item.joined ? 'outline' : 'secondary'}
+                onClick={() => toggleJoin(item)}
+              >
+                {item.joined
+                  ? copy.clubs.fields.leave
+                  : copy.clubs.fields.join}
+              </Button>
+            </div>
+            {item.joined ? (
+              <p className="mt-2">
+                <Badge tone="teal">{copy.clubs.fields.joined}</Badge>
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </WidgetCard>
   )
 }

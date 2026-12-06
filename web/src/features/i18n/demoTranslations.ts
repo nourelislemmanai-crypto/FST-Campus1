@@ -612,6 +612,24 @@ export interface DemoTranslation {
     upcomingEventsWidget: string
     startLearning: string
     sessionsToday: string
+    nextExam: string
+    tasksInProgress: string
+    tasksToFinish: string
+    myProgress: string
+    upcomingExams: string
+    noExams: string
+    noExamScheduled: string
+    myCalendar: string
+    quickResources: string
+    videoTutorials: string
+    clubsWidget: string
+    noClubs: string
+    heroGreeting: string
+    heroSubtitle: string
+    viewProfile: string
+    locationBadge: string
+    subjectsCount: string
+    demoModeBadge: string
   }
   courses: {
     title: string
@@ -1586,6 +1604,25 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       upcomingEventsWidget: 'Événements à venir',
       startLearning: 'Commencer à apprendre',
       sessionsToday: '{count} session(s) aujourd’hui',
+      nextExam: 'Prochain examen',
+      tasksInProgress: 'Tâches en cours',
+      tasksToFinish: '{count} à terminer',
+      myProgress: 'Mon progrès',
+      upcomingExams: 'Prochains examens',
+      noExams: 'Aucun examen à venir.',
+      noExamScheduled: 'Aucun examen programmé',
+      myCalendar: 'Mon calendrier',
+      quickResources: 'Ressources rapides',
+      videoTutorials: 'Vidéos tutoriels',
+      clubsWidget: 'Clubs & associations',
+      noClubs: 'Aucun club pour le moment.',
+      heroGreeting: 'Bonjour, {name} !',
+      heroSubtitle:
+        'Bienvenue sur votre espace étudiant FSTSBZ — « Apprendre aujourd’hui, réussir demain. »',
+      viewProfile: 'Voir mon profil',
+      locationBadge: 'FSTSBZ Sidi Bouzid',
+      subjectsCount: '{count} matière(s)',
+      demoModeBadge: 'Mode Démo — Données simulées',
     },
     courses: {
       title: 'Cours',
@@ -2596,6 +2633,25 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       upcomingEventsWidget: 'الفعاليات القادمة',
       startLearning: 'ابدأ التعلم',
       sessionsToday: '{count} جلسة اليوم',
+      nextExam: 'الامتحان القادم',
+      tasksInProgress: 'مهام جارية',
+      tasksToFinish: '{count} للإنهاء',
+      myProgress: 'تقدمي',
+      upcomingExams: 'الامتحانات القادمة',
+      noExams: 'لا توجد امتحانات قادمة.',
+      noExamScheduled: 'لا يوجد امتحان مبرمج',
+      myCalendar: 'رزنامتي',
+      quickResources: 'موارد سريعة',
+      videoTutorials: 'دروس الفيديو',
+      clubsWidget: 'النوادي والجمعيات',
+      noClubs: 'لا توجد نوادٍ حاليًا.',
+      heroGreeting: 'مرحبًا، {name} !',
+      heroSubtitle:
+        'مرحبًا بك في فضائك الطلابي FSTSBZ — « تعلّم اليوم، لتنجح غدًا. »',
+      viewProfile: 'عرض ملفي',
+      locationBadge: 'FSTSBZ سيدي بوزيد',
+      subjectsCount: '{count} مادة',
+      demoModeBadge: 'الوضع التجريبي — بيانات محاكاة',
     },
     courses: {
       title: 'الدروس',

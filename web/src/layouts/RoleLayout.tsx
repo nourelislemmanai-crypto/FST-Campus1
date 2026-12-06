@@ -46,6 +46,8 @@ export function RoleLayout({
   const { demoSession, signOut } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  /** The student space uses the dark navy sidebar from the reference. */
+  const dark = role === 'student'
 
   const handleDemoSignOut = async () => {
     await signOut()
@@ -107,7 +109,8 @@ export function RoleLayout({
           ]
 
   const navList = (
-    <nav aria-label={dashboardLabel} className="flex flex-col gap-1">
+    <>
+      <nav aria-label={dashboardLabel} className="flex flex-col gap-1">
       {nav.map((entry) => {
         const Icon = entry.icon
         return (
@@ -119,9 +122,13 @@ export function RoleLayout({
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue',
-                isActive
-                  ? 'bg-campus-navy text-white'
-                  : 'text-campus-navy/70 hover:bg-campus-navy/5 hover:text-campus-navy',
+                dark
+                  ? isActive
+                    ? 'bg-campus-blue text-white'
+                    : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  : isActive
+                    ? 'bg-campus-navy text-white'
+                    : 'text-campus-navy/70 hover:bg-campus-navy/5 hover:text-campus-navy',
               )
             }
           >
@@ -130,7 +137,14 @@ export function RoleLayout({
           </NavLink>
         )
       })}
-    </nav>
+      </nav>
+      {dark && demoSession ? (
+        <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 text-xs font-bold leading-5 text-white/85">
+          <GraduationCapIcon className="size-4 shrink-0" />
+          {copy.dashboards.demoModeBadge}
+        </div>
+      ) : null}
+    </>
   )
 
   return (
@@ -166,12 +180,26 @@ export function RoleLayout({
 
       <div className="grid gap-6 lg:grid-cols-[248px_1fr]">
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-2xl border border-campus-navy/10 bg-campus-white p-3">
+          <div
+            className={cn(
+              'sticky top-24 rounded-2xl border p-3',
+              dark
+                ? 'border-transparent bg-campus-navy text-white'
+                : 'border-campus-navy/10 bg-campus-white',
+            )}
+          >
             {navList}
           </div>
         </aside>
         {menuOpen ? (
-          <div className="rounded-2xl border border-campus-navy/10 bg-campus-white p-3 lg:hidden">
+          <div
+            className={cn(
+              'rounded-2xl border p-3 lg:hidden',
+              dark
+                ? 'border-transparent bg-campus-navy text-white'
+                : 'border-campus-navy/10 bg-campus-white',
+            )}
+          >
             {navList}
           </div>
         ) : null}

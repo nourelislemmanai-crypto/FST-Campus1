@@ -36,11 +36,14 @@ export function DashboardHeader({
 export function StatCard({
   label,
   value,
+  sub,
   to,
   linkLabel,
 }: {
   label: string
   value: string
+  /** Secondary line under the value (e.g. the subject of the next exam). */
+  sub?: string
   to?: string
   linkLabel?: string
 }) {
@@ -50,6 +53,11 @@ export function StatCard({
         {label}
       </p>
       <p className="mt-2 text-3xl font-bold text-campus-navy">{value}</p>
+      {sub ? (
+        <p className="mt-1 truncate text-xs font-semibold text-campus-navy/55">
+          {sub}
+        </p>
+      ) : null}
       {to && linkLabel ? (
         <Link
           to={to}

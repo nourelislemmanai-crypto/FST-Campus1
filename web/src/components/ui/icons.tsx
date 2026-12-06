@@ -58,6 +58,14 @@ export function CheckIcon(props: IconProps) {
   )
 }
 
+export function PlayIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+    </IconFrame>
+  )
+}
+
 export function BookOpenIcon(props: IconProps) {
   return (
     <IconFrame {...props}>

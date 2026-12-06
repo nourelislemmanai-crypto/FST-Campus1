@@ -1,183 +1,324 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
+import { buttonStyles } from '../../components/ui/buttonStyles'
+import { MapPinIcon } from '../../components/ui/icons'
+import heroImage from '../../assets/hero-fst-campus.webp'
+import heroImage800 from '../../assets/hero-fst-campus-800.webp'
+import { useAuth } from '../../features/auth'
 import { useLanguage } from '../../features/i18n'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
-import { useFavourites } from '../../features/demo/useFavourites'
-import { formatDate, formatNumber, pick } from '../../features/demo/utils'
-import { weightedAverage } from '../../features/demo/gradingRules'
-import { usePageTitle } from '../../hooks/usePageTitle'
-import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
 import {
+  mergeCalendarItems,
+  upcomingItems,
+} from '../../features/demo/calendarUtils'
+import { subjectCompletion } from '../../features/demo/progressUtils'
+import { formatDate, pick } from '../../features/demo/utils'
+import { usePageTitle } from '../../hooks/usePageTitle'
+import { StatCard, WidgetCard } from './DashboardWidgets'
+import {
+  ClubsWidget,
   FlashcardsWidget,
+  MonthCalendarWidget,
   NotesWidget,
   PomodoroWidget,
   ProgressWidget,
+  QuickResourcesWidget,
   QuoteWidget,
   TasksWidget,
   UpcomingEventsWidget,
+  UpcomingExamsWidget,
 } from './DashboardWorkspaceWidgets'
 
+/**
+ * Student dashboard — target layout from the reference mockup:
+ * poster hero, 4 stat cards, subject cards with progress, month
+ * calendar, upcoming exams, Pomodoro, to-do, quick resources,
+ * progress, clubs and recent announcements. Every figure comes from
+ * the local demo store (subjects, tasks, flashcards, calendar, clubs,
+ * announcements); nothing here is official FSTSBZ data.
+ */
 export default function StudentDashboardPage() {
   const { t, language } = useLanguage()
   const { copy } = useDemoCopy()
+  const { profile } = useAuth()
   const announcements = useDemoCollection('announcements')
-  const timetable = useDemoCollection('timetable')
-  const tasks = useDemoCollection('studyTasks')
-  const notifications = useDemoCollection('notifications')
-  const messages = useDemoCollection('messages')
-  const favourites = useFavourites()
-  const results = useDemoCollection('results')
   const subjects = useDemoCollection('subjects')
+  const resources = useDemoCollection('resources')
+  const exams = useDemoCollection('exams')
+  const tasks = useDemoCollection('studyTasks')
+  const sessions = useDemoCollection('studySessions')
+  const decks = useDemoCollection('flashcardDecks')
+  const cards = useDemoCollection('flashcards')
+  const calendarEvents = useDemoCollection('calendarEvents')
+  const clubEvents = useDemoCollection('events')
 
   usePageTitle(t.auth.dashboard.studentTitle)
 
-  const subjectName = (id: string) => {
-    const item = subjects.items.find((entry) => entry.id === id)
-    return item ? pick(item.name, language) : copy.common.notSpecified
-  }
+  const displayName = profile?.full_name ?? copy.common.notSpecified
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
 
-  const upcoming = [...timetable.items]
-    .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
+  const nextExam = upcomingItems(
+    mergeCalendarItems(
+      calendarEvents.items,
+      tasks.items,
+      clubEvents.items,
+    ).filter((item) => item.kind === 'exam'),
+    today,
+    1,
+  )[0]
+
+  const orderedSubjects = [...subjects.items]
+    .sort((a, b) => a.semester - b.semester || a.code.localeCompare(b.code))
     .slice(0, 4)
+
+  const dueCount = tasks.items.filter((task) => !task.done).length
+  const doneCount = tasks.items.filter((task) => task.done).length
+  const totalCount = tasks.items.length
+  const progressPercent =
+    totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
+  const totalMinutes = sessions.items.reduce(
+    (sum, session) => sum + session.minutes,
+    0,
+  )
+
   const recentAnnouncements = [...announcements.items]
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
     .slice(0, 3)
-  const dueTasks = tasks.items
-    .filter((task) => !task.done)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, 4)
-  const unreadNotifications = notifications.items.filter((item) => !item.read).length
-  const unreadMessages = messages.items.filter((item) => !item.read).length
-  const myPublished = results.items.filter(
-    (item) =>
-      item.studentId === 'student-demo-a' &&
-      (item.status ?? 'published') === 'published',
-  )
-  const myAverage =
-    myPublished.length === 0
-      ? 0
-      : Math.round(
-          (myPublished.reduce(
-            (sum, item) => sum + weightedAverage(item.cc, item.exam) * item.credits,
-            0,
-          ) /
-            myPublished.reduce((sum, item) => sum + item.credits, 0)) *
-            100,
-        ) / 100
 
   const loading =
     announcements.loading ||
-    timetable.loading ||
+    subjects.loading ||
+    resources.loading ||
+    exams.loading ||
     tasks.loading ||
-    notifications.loading ||
-    messages.loading ||
-    favourites.loading ||
-    results.loading ||
-    subjects.loading
+    sessions.loading ||
+    decks.loading ||
+    cards.loading ||
+    calendarEvents.loading ||
+    clubEvents.loading
 
   return (
     <div>
-      <DashboardHeader
-        title={t.auth.dashboard.studentTitle}
-        description={copy.dashboards.greeting}
-      />
+      <div className="relative overflow-hidden rounded-3xl">
+        <img
+          src={heroImage}
+          srcSet={`${heroImage800} 800w, ${heroImage} 1058w`}
+          sizes="(max-width: 1023px) 100vw, 900px"
+          width={1058}
+          height={701}
+          alt=""
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-campus-navy/95 via-campus-navy/80 to-campus-navy/25 rtl:bg-gradient-to-l" />
+        <div className="relative px-6 py-8 sm:px-8 sm:py-10">
+          <Badge tone="teal">{copy.common.demoBadge}</Badge>
+          <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
+            {copy.dashboards.heroGreeting.replace('{name}', displayName)}
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-7 text-white/85 sm:text-base">
+            {copy.dashboards.heroSubtitle}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link
+              to="/compte"
+              className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+            >
+              {copy.dashboards.viewProfile} →
+            </Link>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-white">
+              <MapPinIcon className="size-3.5" />
+              {copy.dashboards.locationBadge}
+            </span>
+          </div>
+        </div>
+      </div>
 
       {loading ? (
-        <p className="mt-8 text-sm text-campus-navy/55">{copy.common.loading}</p>
+        <p className="mt-8 text-sm text-campus-navy/55">
+          {copy.common.loading}
+        </p>
       ) : (
         <>
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label={copy.dashboards.myAverage}
-              value={`${formatNumber(myAverage, language)} / 20`}
-              to="/modules/results"
+              label={copy.dashboards.mySubjects}
+              value={String(subjects.items.length)}
+              sub={copy.dashboards.subjectsCount.replace(
+                '{count}',
+                String(subjects.items.length),
+              )}
+              to="/matieres"
               linkLabel={copy.dashboards.viewAll}
             />
             <StatCard
-              label={copy.dashboards.unreadNotifications}
-              value={String(unreadNotifications)}
-              to="/modules/notifications"
+              label={copy.dashboards.nextExam}
+              value={
+                nextExam
+                  ? formatDate(nextExam.date, language, {
+                      dateStyle: 'medium',
+                    })
+                  : copy.dashboards.noExamScheduled
+              }
+              sub={nextExam ? pick(nextExam.title, language) : undefined}
+              to="/modules/calendrier"
               linkLabel={copy.dashboards.viewAll}
             />
             <StatCard
-              label={copy.dashboards.unreadMessages}
-              value={String(unreadMessages)}
-              to="/modules/messages"
-              linkLabel={copy.dashboards.viewAll}
-            />
-            <StatCard
-              label={copy.dashboards.favouritesCount}
-              value={String(favourites.items.length)}
-              to="/modules/favoris"
-              linkLabel={copy.dashboards.viewAll}
-            />
-          </div>
-
-          <div className="mt-6">
-            <h2 className="text-lg font-bold text-campus-navy">
-              {copy.dashboards.workspace}
-            </h2>
-            <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <QuoteWidget />
-              <PomodoroWidget />
-              <TasksWidget />
-              <UpcomingEventsWidget />
-              <ProgressWidget />
-              <NotesWidget />
-              <FlashcardsWidget />
-            </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <WidgetCard
-              title={copy.dashboards.upcomingTimetable}
-              to="/modules/timetable"
-              linkLabel={copy.dashboards.viewAll}
-              empty={copy.dashboards.noUpcoming}
-              isEmpty={upcoming.length === 0}
-            >
-              <ul className="space-y-3">
-                {upcoming.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
-                  >
-                    <span className="font-semibold text-campus-navy">
-                      {subjectName(entry.subjectId)}
-                    </span>
-                    <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
-                      {copy.timetable.days[entry.day] ?? ''} {entry.start}–
-                      {entry.end}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </WidgetCard>
-
-            <WidgetCard
-              title={copy.dashboards.tasksDue}
+              label={copy.dashboards.tasksInProgress}
+              value={String(dueCount)}
+              sub={copy.dashboards.tasksToFinish.replace(
+                '{count}',
+                String(dueCount),
+              )}
               to="/modules/planner"
               linkLabel={copy.dashboards.viewAll}
-              empty={copy.dashboards.noTasks}
-              isEmpty={dueTasks.length === 0}
-            >
-              <ul className="space-y-3">
-                {dueTasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
-                  >
-                    <span className="font-semibold text-campus-navy">{task.title}</span>
-                    <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
-                      {formatDate(task.dueDate, language)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </WidgetCard>
+            />
+            <StatCard
+              label={copy.dashboards.myProgress}
+              value={`${progressPercent} %`}
+              sub={copy.dashboards.studyMinutes.replace(
+                '{minutes}',
+                String(totalMinutes),
+              )}
+              to="/modules/planner"
+              linkLabel={copy.dashboards.viewAll}
+            />
+          </div>
 
+          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Card className="min-w-0 p-5 lg:col-span-2">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="text-base font-bold text-campus-navy">
+                  {copy.dashboards.mySubjects}
+                </h2>
+                <Link
+                  to="/matieres"
+                  className="shrink-0 text-xs font-bold text-campus-blue hover:text-campus-navy"
+                >
+                  {copy.dashboards.viewAll} →
+                </Link>
+              </div>
+              {orderedSubjects.length === 0 ? (
+                <p className="mt-4 text-sm text-campus-navy/55">
+                  {copy.common.emptyText}
+                </p>
+              ) : (
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {orderedSubjects.map((subject) => {
+                    const courseCount = resources.items.filter(
+                      (item) =>
+                        item.subjectId === subject.id &&
+                        item.type === 'course',
+                    ).length
+                    const tdCount = resources.items.filter(
+                      (item) =>
+                        item.subjectId === subject.id && item.type === 'td',
+                    ).length
+                    const tpCount = resources.items.filter(
+                      (item) =>
+                        item.subjectId === subject.id && item.type === 'tp',
+                    ).length
+                    const examCount = exams.items.filter(
+                      (item) => item.subjectId === subject.id,
+                    ).length
+                    const pdfCount = resources.items.filter(
+                      (item) =>
+                        item.subjectId === subject.id &&
+                        item.fileType === 'PDF',
+                    ).length
+                    const completion = subjectCompletion(
+                      subject.id,
+                      tasks.items,
+                      decks.items,
+                      cards.items,
+                    )
+                    const chips = [
+                      { label: copy.resources.types.course, count: courseCount },
+                      { label: copy.resources.types.td, count: tdCount },
+                      { label: copy.resources.types.tp, count: tpCount },
+                      { label: copy.exams.title, count: examCount },
+                      { label: 'PDF', count: pdfCount },
+                    ].filter((chip) => chip.count > 0)
+                    return (
+                      <Link
+                        key={subject.id}
+                        to={`/cours/${subject.id}`}
+                        className="group rounded-2xl border border-campus-navy/10 bg-campus-surface p-4 transition-colors hover:border-campus-blue/40 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-campus-blue/10 text-xs font-extrabold text-campus-blue">
+                            {subject.code.slice(0, 2)}
+                          </span>
+                          <Badge tone="blue">{subject.code}</Badge>
+                        </div>
+                        <h3 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                          {pick(subject.name, language)}
+                        </h3>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {chips.map((chip) => (
+                            <span
+                              key={chip.label}
+                              className="rounded-full bg-campus-white px-2.5 py-1 text-[11px] font-bold text-campus-navy/70"
+                            >
+                              {chip.label} · {chip.count}
+                            </span>
+                          ))}
+                        </div>
+                        {completion ? (
+                          <div className="mt-3">
+                            <p className="text-xs font-semibold text-campus-navy/55">
+                              {copy.courses.completionLabel
+                                .replace('{done}', String(completion.done))
+                                .replace('{total}', String(completion.total))
+                                .replace(
+                                  '{percent}',
+                                  String(completion.percent),
+                                )}
+                            </p>
+                            <div
+                              className="mt-2 h-2 overflow-hidden rounded-full bg-campus-navy/10"
+                              role="progressbar"
+                              aria-valuenow={completion.percent}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                            >
+                              <div
+                                className="h-full rounded-full bg-campus-teal transition-all"
+                                style={{ width: `${completion.percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="mt-3 text-xs text-campus-navy/45">
+                            {copy.courses.noCompletionData}
+                          </p>
+                        )}
+                      </Link>
+                    )
+                  })}
+                </div>
+              )}
+            </Card>
+            <MonthCalendarWidget />
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <UpcomingExamsWidget />
+            <PomodoroWidget />
+            <TasksWidget />
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <QuickResourcesWidget />
+            <ProgressWidget />
+            <ClubsWidget />
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <WidgetCard
               title={copy.dashboards.recentAnnouncements}
               to="/annonces"
@@ -201,7 +342,13 @@ export default function StudentDashboardPage() {
                 ))}
               </ul>
             </WidgetCard>
+            <QuoteWidget />
+            <NotesWidget />
+          </div>
 
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <FlashcardsWidget />
+            <UpcomingEventsWidget />
             <Card className="min-w-0 p-5">
               <h2 className="text-base font-bold text-campus-navy">
                 {copy.dashboards.quickLinks}

@@ -25,8 +25,10 @@ import { useDemoCopy } from '../features/demo/useDemoCopy'
 import { useDemoCollection } from '../features/demo/useDemoCollection'
 import {
   SEEN_POSTS_KEY,
+  countUnseenVisiblePosts,
   loadSeenPostIds,
 } from '../features/demo/communitySeen'
+import { useDemoIdentity } from '../features/auth/useDemoIdentity'
 import { cn } from '../utils/cn'
 import type { UserRole } from '../types/database'
 
@@ -79,7 +81,13 @@ export function RoleLayout({
   // Lot 2 (L2.6): "new discussions" badge — posts created since the
   // member last opened the community. No badge before the first visit
   // (no seen-set key yet): nothing is "new" then.
+  // Lot 3 (L3.1): only posts the user may see are counted — a post in
+  // a restricted group the user is not a member of never inflates the
+  // badge (and never leaks its existence through a count).
   const communityPosts = useDemoCollection('communityPosts')
+  const communityGroups = useDemoCollection('communityGroups')
+  const groupMemberships = useDemoCollection('groupMemberships')
+  const { sessionProfileId } = useDemoIdentity()
   const newCommunityCount = (() => {
     try {
       if (localStorage.getItem(SEEN_POSTS_KEY) === null) return 0
@@ -87,7 +95,13 @@ export function RoleLayout({
       return 0
     }
     const seen = loadSeenPostIds()
-    return communityPosts.items.filter((post) => !seen.has(post.id)).length
+    return countUnseenVisiblePosts(
+      communityPosts.items,
+      communityGroups.items,
+      groupMemberships.items,
+      sessionProfileId,
+      seen,
+    )
   })()
   const communityEntry: NavEntry = {
     to: '/modules/community',

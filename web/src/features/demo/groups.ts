@@ -1,4 +1,7 @@
 import type { CommunityGroup, CommunityPost, GroupMembership } from './types'
+import type { CommunityGroupType } from './types'
+import { DEMO_USERS } from '../auth/demoUsers'
+import type { UserRole } from '../../types/database'
 
 /**
  * Lot 3 — aides (helpers) pures pour les groupes Community.
@@ -204,4 +207,179 @@ export function findDuplicatePost(
 /** Vrai si le groupe est archivé (`archivedAt` renseigné) : lecture seule (L3.3). */
 export function isGroupArchived(group: CommunityGroup): boolean {
   return group.archivedAt != null
+}
+
+/**
+ * Types de groupe issus de la structure académique démo : ils sont
+ * étiquetés « Démo » (suffixe du nom à la création, badge partout).
+ * Les groupes `revision` créés librement par les étudiants n'en font
+ * pas partie : ils ne dérivent d'aucune structure officielle.
+ */
+export const ACADEMIC_GROUP_TYPES: readonly CommunityGroupType[] = [
+  'class',
+  'specialty',
+  'level',
+  'subject',
+  'teacher_official',
+  'exam_revision',
+]
+
+export function isAcademicGroupType(type: CommunityGroupType): boolean {
+  return ACADEMIC_GROUP_TYPES.includes(type)
+}
+
+/**
+ * Types de groupe créables par session (L3.2, décision documentée) :
+ * - Admin démo : tous les types (les groupes académiques ne sont
+ *   créables que par lui, à partir de la structure démo).
+ * - Enseignant démo : `teacher_official` et `exam_revision` (matière
+ *   démo obligatoire).
+ * - Étudiant démo : `revision` uniquement (limite Q3 : 5 par
+ *   utilisateur, voir `countRevisionGroupsCreatedBy`).
+ * - Visiteur : aucun.
+ */
+export function creatableGroupTypes(
+  role: UserRole | null | undefined,
+  isDemoAdmin: boolean,
+): CommunityGroupType[] {
+  if (isDemoAdmin) {
+    return [
+      'class',
+      'specialty',
+      'level',
+      'subject',
+      'revision',
+      'exam_revision',
+      'teacher_official',
+    ]
+  }
+  if (role === 'teacher') {
+    return ['teacher_official', 'exam_revision']
+  }
+  if (role === 'student') {
+    return ['revision']
+  }
+  return []
+}
+
+/** Groupes visibles par l'utilisateur (garde `canViewGroup`). */
+export function visibleGroupsForUser(
+  groups: CommunityGroup[],
+  memberships: GroupMembership[],
+  userId: string | null | undefined,
+): CommunityGroup[] {
+  return groups.filter((group) => canViewGroup(group, memberships, userId))
+}
+
+/**
+ * Groupes « à moi » : tout groupe où l'utilisateur a une adhésion,
+ * quel que soit son statut (actif, demande en attente, invité).
+ */
+export function myGroupsForUser(
+  groups: CommunityGroup[],
+  memberships: GroupMembership[],
+  userId: string | null | undefined,
+): CommunityGroup[] {
+  if (!userId) {
+    return []
+  }
+  const mine = new Set(
+    memberships
+      .filter((m) => m.userId === userId)
+      .map((m) => m.groupId),
+  )
+  return groups.filter((group) => mine.has(group.id))
+}
+
+/** Nombre de membres ACTIFS d'un groupe. */
+export function groupMemberCount(
+  memberships: GroupMembership[],
+  groupId: string,
+): number {
+  return memberships.filter(
+    (m) => m.groupId === groupId && m.status === 'active',
+  ).length
+}
+
+/** Adhésions actives d'un groupe (membres + responsables). */
+export function groupActiveMemberships(
+  memberships: GroupMembership[],
+  groupId: string,
+): GroupMembership[] {
+  return memberships.filter(
+    (m) => m.groupId === groupId && m.status === 'active',
+  )
+}
+
+/** Demandes d'adhésion en attente d'un groupe. */
+export function groupPendingRequests(
+  memberships: GroupMembership[],
+  groupId: string,
+): GroupMembership[] {
+  return memberships.filter(
+    (m) => m.groupId === groupId && m.status === 'pending',
+  )
+}
+
+/**
+ * Vrai si l'utilisateur est le SEUL responsable actif du groupe :
+ * il ne peut ni le quitter ni se retirer tant qu'aucun autre
+ * responsable n'existe (la désignation d'un responsable arrive
+ * avec l'annuaire, L3.4).
+ */
+export function isSoleManager(
+  memberships: GroupMembership[],
+  groupId: string,
+  userId: string,
+): boolean {
+  const managers = memberships.filter(
+    (m) =>
+      m.groupId === groupId &&
+      m.role === 'manager' &&
+      m.status === 'active',
+  )
+  return managers.length === 1 && managers[0].userId === userId
+}
+
+/**
+ * Activité récente d'un groupe : nombre de posts et date du plus
+ * récent (null si aucun post). Les posts masqués par la modération
+ * (`status` autre que `visible`) ne comptent pas.
+ */
+export function groupPostStats(
+  posts: CommunityPost[],
+  groupId: string,
+): { count: number; latestAt: string | null } {
+  const inGroup = posts.filter(
+    (post) =>
+      post.groupId === groupId &&
+      (post.status === undefined || post.status === 'visible'),
+  )
+  if (inGroup.length === 0) {
+    return { count: 0, latestAt: null }
+  }
+  const latestAt = inGroup
+    .map((post) => post.createdAt)
+    .sort((a, b) => b.localeCompare(a))[0]
+  return { count: inGroup.length, latestAt }
+}
+
+export interface DemoMemberProfile {
+  name: string
+  role: UserRole
+}
+
+/**
+ * Nom + rôle d'affichage d'un membre, depuis les personas démo.
+ * Limite connue (F3) : les personas étudiants A/B/C partagent l'id
+ * `demo-student`, donc le nom résolu est toujours « Étudiante Démo ».
+ * Un id inconnu (aucun persona démo) retourne `null` : l'appelant
+ * affiche alors un libellé générique, jamais l'id brut.
+ */
+export function lookupDemoProfile(userId: string): DemoMemberProfile | null {
+  const profile = Object.values(DEMO_USERS).find((p) => p.id === userId)
+  if (!profile) {
+    return null
+  }
+  return { name: profile.full_name, role: profile.role }
 }

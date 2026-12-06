@@ -12,6 +12,8 @@ import { PomodoroRing } from '../../components/demo/PomodoroRing'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { visiblePostsForUser } from '../../features/demo/groups'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import {
   pomodoroDurations,
   usePomodoro,
@@ -892,11 +894,23 @@ export function ClubsWidget() {
  * visible posts (hidden/removed posts never leak here), with an honest
  * empty state. No content is invented: the widget only lists what the
  * local demo store holds.
+ *
+ * Lot 3 (L3.1): posts of restricted groups the user is not a member
+ * of never leak here either — same `visiblePostsForUser` guard as
+ * the community feed and the sidebar badge.
  */
 export function RecentDiscussionsWidget() {
   const { language, copy } = useDemoCopy()
+  const { sessionProfileId } = useDemoIdentity()
   const posts = useDemoCollection('communityPosts')
-  const items = posts.items
+  const groups = useDemoCollection('communityGroups')
+  const memberships = useDemoCollection('groupMemberships')
+  const items = visiblePostsForUser(
+    posts.items,
+    groups.items,
+    memberships.items,
+    sessionProfileId,
+  )
     .filter((post) => post.status === undefined || post.status === 'visible')
     .sort((a, b) => {
       if ((b.pinned ?? false) !== (a.pinned ?? false))

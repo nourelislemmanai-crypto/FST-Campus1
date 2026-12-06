@@ -585,6 +585,73 @@ export interface DemoTranslation {
     rateLimit: string
     duplicateWarning: string
     notFound: string
+    myGroups: string
+    myGroupsSearch: string
+    myGroupsEmpty: string
+    myGroupsEmptyText: string
+    otherGroups: string
+    noOtherGroups: string
+    discussion: string
+    membersTab: string
+    createHint: string
+    fieldName: string
+    fieldType: string
+    fieldVisibility: string
+    fieldSubject: string
+    fieldSession: string
+    fieldEndsAt: string
+    subjectPlaceholder: string
+    subjectRequired: string
+    endsAtRequired: string
+    groupNameHint: string
+    groupFilterLabel: string
+    filterAll: string
+    filterNone: string
+    noGroup: string
+    joinRequested: string
+    requestPending: string
+    requestWithdraw: string
+    inviteOnly: string
+    inviteOnlyNote: string
+    joined: string
+    leftGroup: string
+    soleManagerLeave: string
+    removeMember: string
+    memberRemoved: string
+    requestApproved: string
+    requestRefused: string
+    pendingRequests: string
+    noPendingRequests: string
+    joinedLabel: string
+    createdBy: string
+    createdOn: string
+    endsOn: string
+    sessionEndedOn: string
+    archivePropose: string
+    archiveConfirmTitle: string
+    archiveConfirmText: string
+    archiveDone: string
+    archiveAvailableNote: string
+    notFoundTitle: string
+    notFoundText: string
+    accessDeniedTitle: string
+    accessDeniedText: string
+    accessDeniedVisitor: string
+    noPostsInGroup: string
+    postInGroupTitle: string
+    recentActivity: string
+    lastPost: string
+    noActivity: string
+    createSuccess: string
+    createSuccessOpen: string
+    unknownMember: string
+    backToCommunity: string
+    cannotPostInGroup: string
+    invitationReceived: string
+    acceptInvitation: string
+    invitationAccepted: string
+    discoverGroups: string
+    openGroup: string
   }
   moderation: {
     title: string
@@ -1661,6 +1728,84 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       duplicateWarning:
         'Une publication identique (même titre et même contenu) a déjà été publiée il y a moins d’une heure.',
       notFound: 'Groupe introuvable.',
+      myGroups: 'Mes groupes',
+      myGroupsSearch: 'Rechercher un groupe par son nom…',
+      myGroupsEmpty: 'Aucun groupe pour le moment.',
+      myGroupsEmptyText:
+        'Rejoignez un groupe public ci-dessous, ou créez votre groupe de révision.',
+      otherGroups: 'Autres groupes',
+      noOtherGroups: 'Aucun autre groupe visible.',
+      discussion: 'Discussion',
+      membersTab: 'Membres',
+      createHint:
+        'Les groupes académiques sont créés depuis la structure de démonstration et étiquetés « Démo ». Les groupes de révision sont créés par les étudiants (5 maximum par utilisateur).',
+      fieldName: 'Nom du groupe',
+      fieldType: 'Type de groupe',
+      fieldVisibility: 'Visibilité',
+      fieldSubject: 'Matière (démo)',
+      fieldSession: 'Session',
+      fieldEndsAt: 'Date de fin',
+      subjectPlaceholder: 'Choisir une matière…',
+      subjectRequired: 'Choisissez une matière de démonstration.',
+      endsAtRequired: 'Indiquez une date de fin.',
+      groupNameHint:
+        'Les groupes académiques sont automatiquement étiquetés « Démo ».',
+      groupFilterLabel: 'Groupe',
+      filterAll: 'Tous les groupes',
+      filterNone: 'Sans groupe (public)',
+      noGroup: 'Aucun groupe / public',
+      joinRequested:
+        'Demande envoyée. Un responsable du groupe l’examinera.',
+      requestPending: 'Demande en attente',
+      requestWithdraw: 'Annuler la demande',
+      inviteOnly: 'Sur invitation uniquement',
+      inviteOnlyNote:
+        'Ce groupe n’accepte que les membres invités. L’envoi d’invitations arrivera avec l’annuaire (Lot 3.4).',
+      joined: 'Vous avez rejoint le groupe.',
+      leftGroup: 'Vous avez quitté le groupe.',
+      soleManagerLeave:
+        'Vous êtes le seul responsable de ce groupe : vous ne pouvez pas le quitter pour le moment. La désignation d’un autre responsable arrivera avec l’annuaire (Lot 3.4).',
+      removeMember: 'Retirer',
+      memberRemoved: 'Membre retiré du groupe.',
+      requestApproved: 'Demande approuvée.',
+      requestRefused: 'Demande refusée.',
+      pendingRequests: 'Demandes en attente',
+      noPendingRequests: 'Aucune demande en attente.',
+      joinedLabel: 'Membre depuis',
+      createdBy: 'Créé par',
+      createdOn: 'Créé le',
+      endsOn: 'Se termine le',
+      sessionEndedOn: 'Session terminée le',
+      archivePropose: 'Proposer l’archivage',
+      archiveConfirmTitle: 'Archiver ce groupe ?',
+      archiveConfirmText:
+        'Le groupe passera en lecture seule : plus aucune publication ni aucun commentaire ne sera possible. Dans la démo, l’archivage est définitif (aucune réouverture prévue).',
+      archiveDone: 'Groupe archivé : il est désormais en lecture seule.',
+      archiveAvailableNote:
+        'La session est terminée : le responsable peut proposer l’archivage du groupe.',
+      notFoundTitle: 'Groupe introuvable',
+      notFoundText:
+        'Ce groupe n’existe pas (ou plus) dans la démonstration. Revenez à la communauté pour voir les groupes disponibles.',
+      accessDeniedTitle: 'Groupe restreint',
+      accessDeniedText:
+        'Ce groupe est restreint : seuls ses membres peuvent voir ses publications. Rejoignez-le (ou demandez à le rejoindre) pour y accéder.',
+      accessDeniedVisitor:
+        'Connectez-vous pour demander à rejoindre ce groupe.',
+      noPostsInGroup: 'Aucune publication dans ce groupe pour le moment.',
+      postInGroupTitle: 'Publier dans ce groupe',
+      recentActivity: '{count} publication(s)',
+      lastPost: 'Dernière publication : {date}',
+      noActivity: 'Aucune publication',
+      createSuccess: 'Groupe créé. Vous en êtes le responsable.',
+      createSuccessOpen: 'Ouvrir le groupe',
+      unknownMember: 'Membre démo',
+      backToCommunity: 'Retour à la communauté',
+      cannotPostInGroup: 'Vous n’êtes pas membre de ce groupe.',
+      invitationReceived: 'Invitation reçue',
+      acceptInvitation: 'Accepter l’invitation',
+      invitationAccepted: 'Invitation acceptée : vous êtes membre du groupe.',
+      discoverGroups: 'Groupes publics à découvrir',
+      openGroup: 'Voir le groupe',
     },
     moderation: {
       title: 'Modération',
@@ -2792,6 +2937,81 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       duplicateWarning:
         'تم نشر منشور مماثل (نفس العنوان ونفس المحتوى) قبل أقل من ساعة.',
       notFound: 'المجموعة غير موجودة.',
+      myGroups: 'مجموعاتي',
+      myGroupsSearch: 'ابحث عن مجموعة بالاسم…',
+      myGroupsEmpty: 'لا توجد مجموعات بعد.',
+      myGroupsEmptyText:
+        'انضم إلى مجموعة عامة أدناه، أو أنشئ مجموعة مراجعة خاصة بك.',
+      otherGroups: 'مجموعات أخرى',
+      noOtherGroups: 'لا توجد مجموعات أخرى ظاهرة.',
+      discussion: 'نقاش',
+      membersTab: 'الأعضاء',
+      createHint:
+        'تُنشأ المجموعات الأكاديمية من البنية التجريبية وتُوسم بـ«تجريبي». مجموعات المراجعة ينشئها الطلاب (5 كحدّ أقصى لكل مستخدم).',
+      fieldName: 'اسم المجموعة',
+      fieldType: 'نوع المجموعة',
+      fieldVisibility: 'الظهور',
+      fieldSubject: 'المادة (تجريبي)',
+      fieldSession: 'الدورة',
+      fieldEndsAt: 'تاريخ الانتهاء',
+      subjectPlaceholder: 'اختر مادة…',
+      subjectRequired: 'اختر مادة تجريبية.',
+      endsAtRequired: 'حدّد تاريخ انتهاء.',
+      groupNameHint: 'تُوسم المجموعات الأكاديمية تلقائيًا بـ«تجريبي».',
+      groupFilterLabel: 'المجموعة',
+      filterAll: 'كل المجموعات',
+      filterNone: 'بدون مجموعة (عام)',
+      noGroup: 'بدون مجموعة / عام',
+      joinRequested: 'تم إرسال الطلب. سيراجعه مسؤول المجموعة.',
+      requestPending: 'الطلب قيد الانتظار',
+      requestWithdraw: 'إلغاء الطلب',
+      inviteOnly: 'بالدعوة فقط',
+      inviteOnlyNote:
+        'هذه المجموعة تقبل الأعضاء المدعوين فقط. سيصل إرسال الدعوات مع الدليل (المرحلة 3.4).',
+      joined: 'انضممت إلى المجموعة.',
+      leftGroup: 'غادرت المجموعة.',
+      soleManagerLeave:
+        'أنت المسؤول الوحيد عن هذه المجموعة: لا يمكنك مغادرتها الآن. سيصل تعيين مسؤول آخر مع الدليل (المرحلة 3.4).',
+      removeMember: 'إزالة',
+      memberRemoved: 'تمت إزالة العضو من المجموعة.',
+      requestApproved: 'تم قبول الطلب.',
+      requestRefused: 'تم رفض الطلب.',
+      pendingRequests: 'طلبات قيد الانتظار',
+      noPendingRequests: 'لا توجد طلبات قيد الانتظار.',
+      joinedLabel: 'عضو منذ',
+      createdBy: 'أنشأها',
+      createdOn: 'أُنشئت في',
+      endsOn: 'تنتهي في',
+      sessionEndedOn: 'انتهت الدورة في',
+      archivePropose: 'اقتراح الأرشفة',
+      archiveConfirmTitle: 'أرشفة هذه المجموعة؟',
+      archiveConfirmText:
+        'ستصبح المجموعة للقراءة فقط: لن يكون بالإمكان نشر أي منشور أو تعليق. في العرض، الأرشفة نهائية (لا إعادة فتح مخططة).',
+      archiveDone: 'تمت أرشفة المجموعة: أصبحت للقراءة فقط.',
+      archiveAvailableNote:
+        'انتهت الدورة: يمكن للمسؤول اقتراح أرشفة المجموعة.',
+      notFoundTitle: 'المجموعة غير موجودة',
+      notFoundText:
+        'هذه المجموعة غير موجودة (أو لم تعد موجودة) في العرض. عُد إلى المجتمع لرؤية المجموعات المتاحة.',
+      accessDeniedTitle: 'مجموعة مقيّدة',
+      accessDeniedText:
+        'هذه المجموعة مقيّدة: يمكن لأعضائها فقط رؤية منشوراتها. انضم إليها (أو اطلب الانضمام) للوصول إليها.',
+      accessDeniedVisitor: 'سجّل الدخول لطلب الانضمام إلى هذه المجموعة.',
+      noPostsInGroup: 'لا توجد منشورات في هذه المجموعة بعد.',
+      postInGroupTitle: 'النشر في هذه المجموعة',
+      recentActivity: '{count} منشور(ات)',
+      lastPost: 'آخر منشور: {date}',
+      noActivity: 'لا توجد منشورات',
+      createSuccess: 'تم إنشاء المجموعة. أنت مسؤول عنها.',
+      createSuccessOpen: 'فتح المجموعة',
+      unknownMember: 'عضو تجريبي',
+      backToCommunity: 'العودة إلى المجتمع',
+      cannotPostInGroup: 'لست عضوًا في هذه المجموعة.',
+      invitationReceived: 'دعوة واردة',
+      acceptInvitation: 'قبول الدعوة',
+      invitationAccepted: 'تم قبول الدعوة: أنت عضو في المجموعة.',
+      discoverGroups: 'مجموعات عامة للاكتشاف',
+      openGroup: 'عرض المجموعة',
     },
     moderation: {
       title: 'الإشراف',

@@ -61,6 +61,7 @@ const StudyPlannerPage = lazy(
   () => import('./pages/modules/StudyPlannerPage'),
 )
 const CommunityPage = lazy(() => import('./pages/modules/CommunityPage'))
+const GroupPage = lazy(() => import('./pages/modules/GroupPage'))
 const ModerationPage = lazy(() => import('./pages/modules/ModerationPage'))
 const MessagesPage = lazy(() => import('./pages/modules/MessagesPage'))
 const NotificationsPage = lazy(
@@ -126,6 +127,10 @@ function App() {
           <Route path="modules/assistant" element={<AssistantPage />} />
           <Route path="modules/planner" element={<StudyPlannerPage />} />
           <Route path="modules/community" element={<CommunityPage />} />
+          <Route
+            path="modules/community/groupes/:id"
+            element={<GroupPage />}
+          />
           <Route path="modules/messages" element={<MessagesPage />} />
           <Route
             path="modules/notifications"

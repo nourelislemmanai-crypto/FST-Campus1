@@ -10,6 +10,8 @@ import { formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { visiblePostsForUser } from '../../features/demo/groups'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type { Favourite, FavouriteItemType } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
@@ -22,6 +24,7 @@ interface ResolvedFavourite {
 
 export default function FavouritesPage() {
   const { language, copy } = useDemoCopy()
+  const { sessionProfileId } = useDemoIdentity()
   const favourites = useFavourites()
   const exams = useDemoCollection('exams')
   const resources = useDemoCollection('resources')
@@ -29,6 +32,8 @@ export default function FavouritesPage() {
   const clubs = useDemoCollection('clubs')
   const events = useDemoCollection('events')
   const posts = useDemoCollection('communityPosts')
+  const groups = useDemoCollection('communityGroups')
+  const memberships = useDemoCollection('groupMemberships')
 
   const [search, setSearch] = useState('')
   const [type, setType] = useState<FavouriteItemType | 'all'>('all')
@@ -96,9 +101,15 @@ export default function FavouritesPage() {
           }
         }
         case 'post': {
-          const item = posts.items.find(
-            (entry) => entry.id === favourite.itemId,
-          )
+          // Lot 3 (L3.1): a favourited post of a restricted group the
+          // user is no longer a member of must not keep showing its
+          // title — it resolves as unavailable, like a deleted item.
+          const item = visiblePostsForUser(
+            posts.items,
+            groups.items,
+            memberships.items,
+            sessionProfileId,
+          ).find((entry) => entry.id === favourite.itemId)
           if (!item) return null
           return {
             favourite,
@@ -126,6 +137,9 @@ export default function FavouritesPage() {
     clubs.items,
     events.items,
     posts.items,
+    groups.items,
+    memberships.items,
+    sessionProfileId,
     language,
     copy,
   ])
@@ -149,7 +163,9 @@ export default function FavouritesPage() {
     documents.loading ||
     clubs.loading ||
     events.loading ||
-    posts.loading
+    posts.loading ||
+    groups.loading ||
+    memberships.loading
   const error =
     favourites.error ||
     exams.error ||
@@ -157,7 +173,9 @@ export default function FavouritesPage() {
     documents.error ||
     clubs.error ||
     events.error ||
-    posts.error
+    posts.error ||
+    groups.error ||
+    memberships.error
   const reload = () => {
     favourites.reload()
     exams.reload()
@@ -166,6 +184,8 @@ export default function FavouritesPage() {
     clubs.reload()
     events.reload()
     posts.reload()
+    groups.reload()
+    memberships.reload()
   }
 
   return (

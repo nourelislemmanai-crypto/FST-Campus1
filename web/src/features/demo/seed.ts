@@ -1837,7 +1837,8 @@ export const seedDatabase: DemoDatabase = {
     },
   ],
   // Lot 3 — seeded memberships, 'active' only. demo-student is a member
-  // of all four groups; demo-teacher manages the subject and official
+  // of all four groups (manager of the exam_revision group she
+  // created); demo-teacher manages the subject and official
   // groups and is a member of the class group; demo-admin manages the
   // class group.
   groupMemberships: [
@@ -1869,7 +1870,11 @@ export const seedDatabase: DemoDatabase = {
       id: 'gm-s4',
       groupId: 'cgroup-sub-web-revision',
       userId: 'demo-student',
-      role: 'member',
+      // Creator of the seeded exam_revision group: manager, per the
+      // lot rule « le créateur devient manager » — otherwise nobody
+      // could propose archiving it. (Browsers already seeded keep
+      // the stored 'member' row until a demo reset.)
+      role: 'manager',
       status: 'active',
       createdAt: '2026-12-06',
     },

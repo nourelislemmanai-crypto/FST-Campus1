@@ -244,6 +244,7 @@ export default function ModerationPage() {
   const posts = useDemoCollection('communityPosts')
   const comments = useDemoCollection('communityComments')
   const blocks = useDemoCollection('userBlocks')
+  const preferences = useDemoCollection('notificationPreferences')
   const [notice, setNotice] = useState('')
 
   usePageTitle(copy.moderation.title)
@@ -344,6 +345,10 @@ export default function ModerationPage() {
       targetId: report.targetId,
       actorId: sessionProfileId,
       blocks: blocks.items,
+      // Already-loaded preferences: no extra store read in the
+      // decision chain, so the reporter notification (written
+      // last) is not delayed further (BUG-L3-02 hardening).
+      preferences: preferences.loading || preferences.error ? undefined : preferences.items,
     })
     if (report.reporterId !== authorId) {
       await notifyLocal({
@@ -354,6 +359,7 @@ export default function ModerationPage() {
         targetType: 'community',
         actorId: sessionProfileId,
         blocks: blocks.items,
+        preferences: preferences.loading || preferences.error ? undefined : preferences.items,
       })
     }
     setNotice(copy.moderation.actionDone)

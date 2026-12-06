@@ -134,7 +134,10 @@ export default function FavouritesPage() {
                 ? copy.community.removedNote
                 : item.title,
             detail: copy.community.groups[item.group] ?? item.group,
-            path: '/modules/community',
+            // Deep link to the post detail (L3.7 guard applies):
+            // for a removed post this opens the placeholder +
+            // surviving comments, never a silent feed landing.
+            path: `/modules/community?post=${item.id}`,
           }
         }
         default:

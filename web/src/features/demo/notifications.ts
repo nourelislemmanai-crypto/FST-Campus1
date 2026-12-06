@@ -92,6 +92,13 @@ export interface NotifyLocalInput {
   actorId?: string | null
   /** Current `userBlocks` rows, for the both-directions block check. */
   blocks?: UserBlock[]
+  /**
+   * Current `notificationPreferences` rows, when the caller already
+   * has them loaded (ModerationPage): skips the extra store read so
+   * a chained decision (author + reporter) is not delayed by two
+   * more latency round-trips. Undefined = read them here.
+   */
+  preferences?: NotificationPreference[]
 }
 
 /**
@@ -110,7 +117,8 @@ export async function notifyLocal(input: NotifyLocalInput): Promise<boolean> {
   ) {
     return false
   }
-  const preferences = await listCollection('notificationPreferences')
+  const preferences =
+    input.preferences ?? (await listCollection('notificationPreferences'))
   if (!notificationPreferenceEnabled(preferences, userId, type)) {
     return false
   }

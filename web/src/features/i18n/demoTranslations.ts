@@ -297,7 +297,6 @@ export interface DemoTranslation {
     legend: string
     workflow: {
       demoRole: string
-      demoRoleNote: string
       roles: Record<'student' | 'teacher' | 'admin', string>
       statuses: Record<
         'draft' | 'submitted' | 'under_review' | 'published' | 'rejected',
@@ -334,12 +333,10 @@ export interface DemoTranslation {
       type: string
       pages: string
       specialty: string
-      correctionLabel: string
       chapter: string
       semester: string
     }
     correctionBadge: string
-    correctionNote: string
     emptyTitle: string
     emptyText: string
     downloadNote: string
@@ -379,13 +376,10 @@ export interface DemoTranslation {
       remote: string
       domain: string
       apply: string
-      applicationTitle: string
       applicantName: string
       applicantEmail: string
       message: string
       submitApplication: string
-      applicationSent: string
-      applicationNote: string
     }
     remote: string
     onsite: string
@@ -452,7 +446,6 @@ export interface DemoTranslation {
     disclaimer: string
     suggestions: string[]
     suggestionsTitle: string
-    online: string
     fallback: string
     answers: Record<string, string>
   }
@@ -484,6 +477,7 @@ export interface DemoTranslation {
     reset: string
     timerDone: string
     sessionsTitle: string
+    noTask: string
     totalMinutes: string
     kinds: Record<'pomodoro' | 'revision', string>
     markDone: string
@@ -504,7 +498,6 @@ export interface DemoTranslation {
     fields: {
       title: string
       body: string
-      group: string
       anonymous: string
     }
     groups: Record<string, string>
@@ -621,7 +614,6 @@ export interface DemoTranslation {
     noExamScheduled: string
     myCalendar: string
     quickResources: string
-    videoTutorials: string
     clubsWidget: string
     noClubs: string
     heroGreeting: string
@@ -769,12 +761,9 @@ export interface DemoTranslation {
     }
     adminText: string
     calendarText: string
-    contactsText: string
     libraryText: string
     guidanceText: string
     faqItems: { question: string; answer: string }[]
-    contactPlaceholder: string
-    placeholderNote: string
     officialContactTitle: string
     officialContactIntro: string
     decreeText: string
@@ -1129,8 +1118,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Moyenne = contrôle continu 40 % + examen 60 % ; validé ≥ 10, compensé ≥ 9. Ces règles sont des exemples configurables pour la démonstration : elles ne représentent aucune règle officielle de la FST, et les notes affichées sont fictives.',
       workflow: {
         demoRole: 'Rôle démo',
-        demoRoleNote:
-          'Sélecteur local uniquement : il change l’affichage de cette page de démonstration, ce n’est pas une authentification.',
         roles: {
           student: 'Étudiant',
           teacher: 'Enseignant',
@@ -1181,8 +1168,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         tp: 'TP',
       },
       correctionBadge: 'Correction (démo)',
-      correctionNote:
-        'Correction d’exemple fournie dans la démo : ce n’est pas un document officiel vérifié.',
       fields: {
         subject: 'Matière',
         level: 'Niveau',
@@ -1191,7 +1176,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         type: 'Type',
         pages: 'Pages',
         specialty: 'Spécialité',
-        correctionLabel: 'Libellé de la correction (démo)',
         chapter: 'Chapitre',
         semester: 'Semestre',
       },
@@ -1259,15 +1243,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         remote: 'Télétravail',
         domain: 'Domaine',
         apply: 'Postuler (démo)',
-        applicationTitle: 'Candidature de démonstration',
         applicantName: 'Nom',
         applicantEmail: 'Email',
         message: 'Message',
         submitApplication: 'Envoyer la candidature fictive',
-        applicationSent:
-          'Candidature simulée. Aucune donnée n’a été envoyée à une entreprise.',
-        applicationNote:
-          'Cette candidature reste dans votre navigateur et n’est transmise à personne.',
       },
       remote: 'Télétravail possible',
       onsite: 'Sur site',
@@ -1356,7 +1335,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Comment trouver un stage ?',
       ],
       suggestionsTitle: 'Questions suggérées',
-      online: 'En ligne',
       fallback:
         'Je n’ai pas de réponse vérifiée pour cette question dans la démo. Je ne peux pas inventer de dates, d’horaires, de salles ou de notes : essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources, planificateur, communauté, messages, notifications, favoris, notes, flashcards, calendrier ou services.',
       answers: {
@@ -1442,6 +1420,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       reset: 'Réinitialiser',
       timerDone: 'Session terminée et enregistrée localement.',
       sessionsTitle: 'Sessions enregistrées',
+      noTask: 'Sans tâche',
       totalMinutes: '{minutes} min de travail',
       kinds: {
         pomodoro: 'Pomodoro',
@@ -1467,7 +1446,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       fields: {
         title: 'Titre',
         body: 'Contenu',
-        group: 'Groupe',
         anonymous: 'Publier anonymement',
       },
       groups: {
@@ -1613,7 +1591,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       noExamScheduled: 'Aucun examen programmé',
       myCalendar: 'Mon calendrier',
       quickResources: 'Ressources rapides',
-      videoTutorials: 'Vidéos tutoriels',
       clubsWidget: 'Clubs & associations',
       noClubs: 'Aucun club pour le moment.',
       heroGreeting: 'Bonjour, {name} !',
@@ -1785,8 +1762,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Exemple de présentation des démarches administratives (inscription, attestations, relevés) : les étapes réelles dépendent des services officiels de la faculté et ne sont pas décrites ici.',
       calendarText:
         'Exemple de structure d’un calendrier académique (semestres, sessions d’examens, vacances) : les dates réelles sont publiées par la faculté. Aucune date affichée ici n’est officielle.',
-      contactsText:
-        'Les contacts ci-dessous sont des exemples fictifs, sauf le bloc « Contact officiel » ci-dessus. Remplacez les exemples par les coordonnées officielles avant toute publication.',
       libraryText:
         'Exemple de présentation d’une bibliothèque de campus : espaces de travail, prêt de documents et règles d’usage sont décrits à titre d’exemple uniquement.',
       guidanceText:
@@ -1808,9 +1783,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
             'Utilisez le bloc « Contact officiel » de cette page : adresse, téléphone et fax vérifiés de la faculté. Les autres contacts affichés sont des exemples fictifs.',
         },
       ],
-      contactPlaceholder: 'Contact démo — à remplacer par les coordonnées officielles',
-      placeholderNote:
-        'Exemple (démo) — aucune coordonnée réelle n’est affichée.',
       officialContactTitle: 'Contact officiel',
       officialContactIntro:
         'Coordonnées officielles vérifiées de la Faculté des Sciences et Techniques de Sidi Bouzid.',
@@ -2162,8 +2134,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'المعدل = المراقبة المستمرة 40٪ + الامتحان 60٪؛ مستوفى ≥ 10، تعويض ≥ 9. هذه القواعد أمثلة قابلة للإعداد للعرض التجريبي: لا تمثل أي قاعدة رسمية للكلية، والدرجات المعروضة افتراضية.',
       workflow: {
         demoRole: 'دور تجريبي',
-        demoRoleNote:
-          'محدد محلي فقط: يغيّر عرض هذه الصفحة التجريبية، وليس مصادقة.',
         roles: {
           student: 'طالب',
           teacher: 'أستاذ',
@@ -2214,8 +2184,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         tp: 'أعمال تطبيقية',
       },
       correctionBadge: 'تصحيح (تجريبي)',
-      correctionNote:
-        'تصحيح نموذجي مقدم في العرض: ليس وثيقة رسمية تم التحقق منها.',
       fields: {
         subject: 'المادة',
         level: 'المستوى',
@@ -2224,7 +2192,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         type: 'النوع',
         pages: 'الصفحات',
         specialty: 'التخصص',
-        correctionLabel: 'تسمية التصحيح (تجريبي)',
         chapter: 'الفصل',
         semester: 'السداسي',
       },
@@ -2291,15 +2258,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         remote: 'العمل عن بعد',
         domain: 'المجال',
         apply: 'ترشح (تجريبي)',
-        applicationTitle: 'ترشيح تجريبي',
         applicantName: 'الاسم',
         applicantEmail: 'البريد الإلكتروني',
         message: 'الرسالة',
         submitApplication: 'إرسال الترشيح التجريبي',
-        applicationSent:
-          'تمت محاكاة الترشيح. لم تُرسل أي بيانات إلى أي شركة.',
-        applicationNote:
-          'يبقى هذا الترشيح في متصفحك ولا يُرسل إلى أي جهة.',
       },
       remote: 'إمكانية العمل عن بعد',
       onsite: 'حضوري',
@@ -2389,7 +2351,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'كيفاش نشوف الامتحانات؟',
       ],
       suggestionsTitle: 'أسئلة مقترحة',
-      online: 'متصل',
       fallback:
         'لا توجد إجابة تم التحقق منها لهذا السؤال في العرض. لا يمكنني اختراع تواريخ أو مواعيد أو قاعات أو درجات: جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد، المخطط، المجتمع، الرسائل، الإشعارات، المفضلة، الملاحظات، البطاقات، الرزنامة أو الخدمات.',
       answers: {
@@ -2475,6 +2436,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       reset: 'إعادة تعيين',
       timerDone: 'انتهت الجلسة وسُجّلت محليًا.',
       sessionsTitle: 'الجلسات المسجلة',
+      noTask: 'بدون مهمة',
       totalMinutes: '{minutes} دقيقة عمل',
       kinds: {
         pomodoro: 'بومودورو',
@@ -2499,7 +2461,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       fields: {
         title: 'العنوان',
         body: 'المحتوى',
-        group: 'المجموعة',
         anonymous: 'النشر دون اسم',
       },
       groups: {
@@ -2642,7 +2603,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       noExamScheduled: 'لا يوجد امتحان مبرمج',
       myCalendar: 'رزنامتي',
       quickResources: 'موارد سريعة',
-      videoTutorials: 'دروس الفيديو',
       clubsWidget: 'النوادي والجمعيات',
       noClubs: 'لا توجد نوادٍ حاليًا.',
       heroGreeting: 'مرحبًا، {name} !',
@@ -2814,8 +2774,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'مثال على عرض الإجراءات الإدارية (التسجيل والشهادات وكشوف الدرجات): الخطوات الحقيقية تعتمد على الخدمات الرسمية للكلية ولا تُوصف هنا.',
       calendarText:
         'مثال على بنية رزنامة أكاديمية (السداسيات ودورات الامتحانات والعطل): التواريخ الحقيقية تنشرها الكلية. لا يوجد أي تاريخ معروض هنا رسميًا.',
-      contactsText:
-        'جهات الاتصال أدناه أمثلة افتراضية، باستثناء قسم «الاتصال الرسمي» أعلاه. استبدل الأمثلة ببيانات الاتصال الرسمية قبل أي نشر.',
       libraryText:
         'مثال على عرض مكتبة جامعية: فضاءات العمل وإعارة الوثائق وقواعد الاستعمال موصوفة على سبيل المثال فقط.',
       guidanceText:
@@ -2837,8 +2795,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
             'استخدم قسم «الاتصال الرسمي» في هذه الصفحة: العنوان والهاتف والفاكس الموثّقة للكلية. جهات الاتصال الأخرى المعروضة أمثلة افتراضية.',
         },
       ],
-      contactPlaceholder: 'جهة اتصال تجريبية — تُستبدل ببيانات الاتصال الرسمية',
-      placeholderNote: 'مثال (تجريبي) — لا تُعرض أي بيانات اتصال حقيقية.',
       officialContactTitle: 'الاتصال الرسمي',
       officialContactIntro:
         'بيانات الاتصال الرسمية الموثّقة لكلية العلوم والتقنيات بسيدي بوزيد.',

@@ -6,6 +6,7 @@ import {
   BellIcon,
   BookOpenIcon,
   CalendarIcon,
+  ChatIcon,
   CloseIcon,
   FileTextIcon,
   GraduationCapIcon,
@@ -14,12 +15,18 @@ import {
   MailIcon,
   MegaphoneIcon,
   MenuIcon,
+  ShieldCheckIcon,
   SparklesIcon,
   type IconProps,
 } from '../components/ui/icons'
 import { useAuth } from '../features/auth'
 import { useLanguage } from '../features/i18n'
 import { useDemoCopy } from '../features/demo/useDemoCopy'
+import { useDemoCollection } from '../features/demo/useDemoCollection'
+import {
+  SEEN_POSTS_KEY,
+  loadSeenPostIds,
+} from '../features/demo/communitySeen'
 import { cn } from '../utils/cn'
 import type { UserRole } from '../types/database'
 
@@ -27,6 +34,8 @@ interface NavEntry {
   to: string
   label: string
   icon: ComponentType<IconProps>
+  /** Optional "new items" count badge (Lot 2, L2.6). */
+  badge?: number
 }
 
 /**
@@ -67,6 +76,26 @@ export function RoleLayout({
         ? '/espace/enseignant'
         : '/espace/administration'
 
+  // Lot 2 (L2.6): "new discussions" badge — posts created since the
+  // member last opened the community. No badge before the first visit
+  // (no seen-set key yet): nothing is "new" then.
+  const communityPosts = useDemoCollection('communityPosts')
+  const newCommunityCount = (() => {
+    try {
+      if (localStorage.getItem(SEEN_POSTS_KEY) === null) return 0
+    } catch {
+      return 0
+    }
+    const seen = loadSeenPostIds()
+    return communityPosts.items.filter((post) => !seen.has(post.id)).length
+  })()
+  const communityEntry: NavEntry = {
+    to: '/modules/community',
+    label: copy.community.title,
+    icon: ChatIcon,
+    badge: newCommunityCount > 0 ? newCommunityCount : undefined,
+  }
+
   const nav: NavEntry[] =
     role === 'student'
       ? [
@@ -80,6 +109,7 @@ export function RoleLayout({
           { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
           { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
           { to: '/modules/favoris', label: copy.favourites.title, icon: HeartIcon },
+          communityEntry,
           { to: '/annonces', label: copy.announcements.title, icon: MegaphoneIcon },
           { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
         ]
@@ -92,6 +122,7 @@ export function RoleLayout({
             { to: '/modules/resources', label: copy.resources.title, icon: BookOpenIcon },
             { to: '/modules/timetable', label: copy.timetable.title, icon: CalendarIcon },
             { to: '/modules/structure', label: copy.structure.title, icon: BookOpenIcon },
+            communityEntry,
             { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
             { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
@@ -103,6 +134,8 @@ export function RoleLayout({
             { to: '/modules/results', label: copy.results.title, icon: GraduationCapIcon },
             { to: '/modules/announcements', label: copy.announcements.title, icon: MegaphoneIcon },
             { to: '/modules/documents', label: copy.documents.title, icon: FileTextIcon },
+            communityEntry,
+            { to: '/espace/administration/moderation', label: copy.moderation.title, icon: ShieldCheckIcon },
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
             { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
             { to: '/modules', label: copy.nav, icon: SparklesIcon },
@@ -134,6 +167,11 @@ export function RoleLayout({
           >
             <Icon className="size-4" />
             <span className="min-w-0 truncate">{entry.label}</span>
+            {entry.badge !== undefined ? (
+              <span className="ms-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-campus-accent text-[11px] font-bold text-white">
+                {entry.badge}
+              </span>
+            ) : null}
           </NavLink>
         )
       })}

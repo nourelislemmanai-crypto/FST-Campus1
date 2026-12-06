@@ -1,3 +1,5 @@
+import type { UserRole } from '../../types/database'
+
 export interface LocalizedText {
   fr: string
   ar: string
@@ -307,6 +309,10 @@ export interface StudySession {
   kind: StudySessionKind
 }
 
+export type CommunityPostKind = 'discussion' | 'question'
+
+export type CommunityContentStatus = 'visible' | 'hidden_pending' | 'removed'
+
 export interface CommunityPost {
   id: string
   title: string
@@ -319,10 +325,40 @@ export interface CommunityPost {
    * New posts store the creating session's profile id (D14/D17).
    */
   authorId?: string | null
+  /**
+   * Role of the author at creation time, shown as a role badge next
+   * to the name (Lot 2, community requirement 4). Seeded posts carry
+   * 'student' (their author label is "Étudiant démo"). Hidden when
+   * the post is anonymous: a role badge would partly de-anonymise.
+   * Never derived from the display name — it is stored at creation.
+   */
+  authorRole?: UserRole | null
   group: string
   createdAt: string
   likes: number
   anonymous: boolean
+  /**
+   * Lot 2 (L2.2): 'question' posts can have one accepted answer.
+   * Defaults to 'discussion' for legacy/seeded rows.
+   */
+  kind?: CommunityPostKind
+  /**
+   * Lot 2 (L2.4): optional demo subject link. Always undefined until
+   * the real academic structure (T1.D2) is entered — never an
+   * invented subject.
+   */
+  subjectId?: string
+  /** Lot 2 (L2.5): pinned posts sort first and carry a badge. */
+  pinned?: boolean
+  pinnedBy?: string | null
+  pinnedAt?: string | null
+  /**
+   * Lot 2 (moderation lite): 'visible' by default. 'hidden_pending'
+   * = hidden from readers while a report is reviewed; 'removed' =
+   * removed by moderation, shown as a placeholder, never silently
+   * deleted. Seeded ownerless content is never moderated (D14).
+   */
+  status?: CommunityContentStatus
 }
 
 export interface CommunityComment {
@@ -335,7 +371,84 @@ export interface CommunityComment {
    * ones.
    */
   authorId?: string | null
+  /** Role badge, same convention as CommunityPost.authorRole. */
+  authorRole?: UserRole | null
   body: string
+  createdAt: string
+  /**
+   * Lot 2 (L2.1): id of the parent comment for a reply; null/undefined
+   * = top-level comment. Replies are one level deep: a reply to a
+   * reply attaches to the top-level ancestor.
+   */
+  parentId?: string | null
+  /** Lot 2 (L2.2): the accepted answer of a question post (at most one). */
+  isAccepted?: boolean
+  /** Lot 2 (L2.1): set when the author edits their own comment. */
+  editedAt?: string | null
+  /**
+   * Lot 2 (L2.1, Q4 default): soft delete. A deleted comment keeps
+   * its replies and renders as "Commentaire supprimé" — no silent
+   * disappearance of a thread.
+   */
+  deletedAt?: string | null
+  /** Lot 2 (moderation lite): same values as CommunityPost.status. */
+  status?: CommunityContentStatus
+}
+
+/** Lot 2 (L2.3): one reaction per user per post (see CommunityPage). */
+export type PostReactionKind = 'like' | 'love' | 'idea' | 'thanks'
+
+export interface PostReaction {
+  id: string
+  postId: string
+  /** Demo profile id of the reacting session (never a visitor). */
+  authorId: string
+  reaction: PostReactionKind
+  createdAt: string
+}
+
+export type ReportTargetType = 'post' | 'comment'
+export type ReportReason =
+  | 'spam'
+  | 'inappropriate'
+  | 'harassment'
+  | 'misinformation'
+  | 'other'
+export type ReportStatus = 'open' | 'reviewed'
+
+/**
+ * Lot 2 (moderation lite, community requirement 5): a report filed by
+ * a logged-in demo member. The reporter is never revealed to the
+ * author. Reports on seeded ownerless content can be filed but no
+ * moderation action is ever taken on them (D14).
+ */
+export interface CommunityReport {
+  id: string
+  targetType: ReportTargetType
+  targetId: string
+  reporterId: string
+  reason: ReportReason
+  detail?: string
+  status: ReportStatus
+  createdAt: string
+}
+
+/** Lot 2 (moderation lite): every moderation decision is traced. */
+export type ModerationActionKind =
+  | 'kept'
+  | 'hidden'
+  | 'removed'
+  | 'restored'
+  | 'pinned'
+  | 'unpinned'
+
+export interface ModerationAction {
+  id: string
+  targetType: ReportTargetType | 'post'
+  targetId: string
+  action: ModerationActionKind
+  actorId: string
+  reason: string
   createdAt: string
 }
 
@@ -468,6 +581,9 @@ export interface DemoDatabase {
   studySessions: StudySession[]
   communityPosts: CommunityPost[]
   communityComments: CommunityComment[]
+  postReactions: PostReaction[]
+  communityReports: CommunityReport[]
+  moderationActions: ModerationAction[]
   conversations: Conversation[]
   messages: Message[]
   notifications: NotificationItem[]

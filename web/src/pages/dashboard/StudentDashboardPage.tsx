@@ -27,6 +27,7 @@ import {
   ProgressWidget,
   QuickResourcesWidget,
   QuoteWidget,
+  RecentDiscussionsWidget,
   TasksWidget,
   UpcomingEventsWidget,
   UpcomingExamsWidget,
@@ -316,6 +317,7 @@ export default function StudentDashboardPage() {
             <QuickResourcesWidget />
             <ProgressWidget />
             <ClubsWidget />
+            <RecentDiscussionsWidget />
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

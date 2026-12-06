@@ -886,3 +886,51 @@ export function ClubsWidget() {
     </WidgetCard>
   )
 }
+
+/**
+ * Lot 2 (L2.6) — recent discussions on the dashboards. The 3 latest
+ * visible posts (hidden/removed posts never leak here), with an honest
+ * empty state. No content is invented: the widget only lists what the
+ * local demo store holds.
+ */
+export function RecentDiscussionsWidget() {
+  const { language, copy } = useDemoCopy()
+  const posts = useDemoCollection('communityPosts')
+  const items = posts.items
+    .filter((post) => post.status === undefined || post.status === 'visible')
+    .sort((a, b) => {
+      if ((b.pinned ?? false) !== (a.pinned ?? false))
+        return Number(b.pinned ?? false) - Number(a.pinned ?? false)
+      return b.createdAt.localeCompare(a.createdAt)
+    })
+    .slice(0, 3)
+
+  return (
+    <WidgetCard
+      title={copy.community.widgetTitle}
+      to="/modules/community"
+      linkLabel={copy.community.widgetOpen}
+      empty={copy.community.widgetEmpty}
+      isEmpty={items.length === 0}
+    >
+      <ul className="space-y-3">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link
+              to="/modules/community"
+              className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
+            >
+              {item.pinned ? `📌 ${item.title}` : item.title}
+              <span className="mt-0.5 block text-xs font-normal text-campus-navy/50">
+                {item.anonymous
+                  ? copy.community.anonymousLabel
+                  : item.author}{' '}
+                · {formatDate(item.createdAt, language)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </WidgetCard>
+  )
+}

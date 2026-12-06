@@ -512,6 +512,69 @@ export interface DemoTranslation {
     authorYou: string
     noComments: string
     deleteComment: string
+    roles: Record<'student' | 'teacher' | 'admin', string>
+    kindDiscussion: string
+    kindQuestion: string
+    kindLabel: string
+    unansweredOnly: string
+    sortLabel: string
+    sortRecent: string
+    sortDiscussed: string
+    sortLiked: string
+    pinnedLabel: string
+    pin: string
+    unpin: string
+    resolvedLabel: string
+    markAccepted: string
+    acceptedAnswer: string
+    reply: string
+    replyPlaceholder: string
+    editComment: string
+    deletedComment: string
+    editedLabel: string
+    replyToDeleted: string
+    reactions: Record<'like' | 'love' | 'idea' | 'thanks', string>
+    report: string
+    reportTitle: string
+    reportReasonLabel: string
+    reportReasons: Record<
+      'spam' | 'inappropriate' | 'harassment' | 'misinformation' | 'other',
+      string
+    >
+    reportDetailLabel: string
+    reportDetailPlaceholder: string
+    reportSent: string
+    reportAlreadyFiled: string
+    reportNote: string
+    hiddenPendingNote: string
+    removedNote: string
+    moderationLink: string
+    demoNote: string
+    widgetTitle: string
+    widgetEmpty: string
+    widgetOpen: string
+    newSinceVisit: string
+  }
+  moderation: {
+    title: string
+    description: string
+    queueTitle: string
+    queueEmpty: string
+    auditTitle: string
+    auditEmpty: string
+    targetPost: string
+    targetComment: string
+    reporterHidden: string
+    ownerlessNote: string
+    keep: string
+    hide: string
+    remove: string
+    restore: string
+    actionReasonLabel: string
+    actionReasonPlaceholder: string
+    actionDone: string
+    openCount: string
+    byActor: string
   }
   messages: {
     title: string
@@ -1460,6 +1523,86 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       authorYou: 'Vous',
       noComments: 'Aucun commentaire pour le moment.',
       deleteComment: 'Supprimer le commentaire',
+      roles: {
+        student: 'Étudiant',
+        teacher: 'Enseignant',
+        admin: 'Administrateur',
+      },
+      kindDiscussion: 'Discussion',
+      kindQuestion: 'Question',
+      kindLabel: 'Type de publication',
+      unansweredOnly: 'Questions sans réponse',
+      sortLabel: 'Trier',
+      sortRecent: 'Plus récentes',
+      sortDiscussed: 'Plus discutées',
+      sortLiked: 'Plus aimées',
+      pinnedLabel: 'Épinglé',
+      pin: 'Épingler',
+      unpin: 'Désépingler',
+      resolvedLabel: 'Résolue',
+      markAccepted: 'Marquer comme réponse',
+      acceptedAnswer: 'Réponse acceptée',
+      reply: 'Répondre',
+      replyPlaceholder: 'Écrire une réponse…',
+      editComment: 'Modifier le commentaire',
+      deletedComment: 'Commentaire supprimé',
+      editedLabel: 'Modifié',
+      replyToDeleted:
+        'Ce commentaire a été supprimé : il n’est plus possible d’y répondre.',
+      reactions: {
+        like: 'J’aime',
+        love: 'J’adore',
+        idea: 'Bonne idée',
+        thanks: 'Merci',
+      },
+      report: 'Signaler',
+      reportTitle: 'Signaler ce contenu',
+      reportReasonLabel: 'Motif',
+      reportReasons: {
+        spam: 'Contenu indésirable (spam)',
+        inappropriate: 'Contenu inapproprié',
+        harassment: 'Harcèlement',
+        misinformation: 'Fausse information',
+        other: 'Autre',
+      },
+      reportDetailLabel: 'Précision (facultatif)',
+      reportDetailPlaceholder: 'Décrivez le problème en quelques mots…',
+      reportSent: 'Signalement envoyé. Un administrateur démo l’examinera.',
+      reportAlreadyFiled: 'Vous avez déjà signalé ce contenu.',
+      reportNote: 'Le signalement est anonyme pour l’auteur du contenu.',
+      hiddenPendingNote:
+        'Contenu masqué pendant l’examen d’un signalement.',
+      removedNote: 'Contenu supprimé par la modération.',
+      moderationLink: 'File de modération',
+      demoNote:
+        'Fonctionnalité de démonstration — données simulées, visibles dans ce navigateur uniquement. La version réelle (comptes, groupes et messages partagés) arrivera avec la bascule Supabase.',
+      widgetTitle: 'Discussions récentes',
+      widgetEmpty: 'Aucune discussion pour le moment.',
+      widgetOpen: 'Ouvrir la communauté',
+      newSinceVisit: '{count} nouvelle(s) depuis votre dernière visite',
+    },
+    moderation: {
+      title: 'Modération',
+      description:
+        'File de signalements et journal des actions de modération (démo). Le contenu de démonstration sans propriétaire reste en lecture seule : aucune action n’est possible sur lui.',
+      queueTitle: 'Signalements à examiner',
+      queueEmpty: 'Aucun signalement en attente.',
+      auditTitle: 'Journal des actions',
+      auditEmpty: 'Aucune action de modération pour le moment.',
+      targetPost: 'Publication',
+      targetComment: 'Commentaire',
+      reporterHidden: 'Signalé par un membre (identité non révélée)',
+      ownerlessNote:
+        'Contenu de démonstration sans propriétaire — lecture seule, aucune action possible.',
+      keep: 'Conserver',
+      hide: 'Masquer',
+      remove: 'Supprimer',
+      restore: 'Restaurer',
+      actionReasonLabel: 'Motif de la décision',
+      actionReasonPlaceholder: 'Ex. : contenu hors sujet, confirmé…',
+      actionDone: 'Action enregistrée dans le journal.',
+      openCount: '{count} signalement(s) en attente',
+      byActor: 'par {actor}',
     },
     messages: {
       title: 'Messages',
@@ -2469,6 +2612,84 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       authorYou: 'أنت',
       noComments: 'لا توجد تعليقات بعد.',
       deleteComment: 'حذف التعليق',
+      roles: {
+        student: 'طالب',
+        teacher: 'أستاذ',
+        admin: 'مسؤول',
+      },
+      kindDiscussion: 'نقاش',
+      kindQuestion: 'سؤال',
+      kindLabel: 'نوع المنشور',
+      unansweredOnly: 'أسئلة بلا إجابة',
+      sortLabel: 'ترتيب',
+      sortRecent: 'الأحدث',
+      sortDiscussed: 'الأكثر مناقشة',
+      sortLiked: 'الأكثر إعجابًا',
+      pinnedLabel: 'مثبّت',
+      pin: 'تثبيت',
+      unpin: 'إلغاء التثبيت',
+      resolvedLabel: 'تمت الإجابة',
+      markAccepted: 'وضع علامة كإجابة',
+      acceptedAnswer: 'إجابة مقبولة',
+      reply: 'ردّ',
+      replyPlaceholder: 'اكتب ردًا…',
+      editComment: 'تعديل التعليق',
+      deletedComment: 'تم حذف التعليق',
+      editedLabel: 'معدَّل',
+      replyToDeleted: 'تم حذف هذا التعليق: لم يعد بالإمكان الرد عليه.',
+      reactions: {
+        like: 'أعجبني',
+        love: 'أحببته',
+        idea: 'فكرة جيدة',
+        thanks: 'شكرًا',
+      },
+      report: 'إبلاغ',
+      reportTitle: 'الإبلاغ عن هذا المحتوى',
+      reportReasonLabel: 'السبب',
+      reportReasons: {
+        spam: 'محتوى غير مرغوب فيه',
+        inappropriate: 'محتوى غير لائق',
+        harassment: 'مضايقة',
+        misinformation: 'معلومة خاطئة',
+        other: 'أخرى',
+      },
+      reportDetailLabel: 'توضيح (اختياري)',
+      reportDetailPlaceholder: 'صِف المشكلة في بضع كلمات…',
+      reportSent: 'تم إرسال البلاغ. سيراجعه مسؤول تجريبي.',
+      reportAlreadyFiled: 'لقد أبلغت عن هذا المحتوى من قبل.',
+      reportNote: 'البلاغ مجهول بالنسبة لصاحب المحتوى.',
+      hiddenPendingNote: 'تم إخفاء المحتوى أثناء مراجعة البلاغ.',
+      removedNote: 'تم حذف المحتوى من قِبل الإشراف.',
+      moderationLink: 'قائمة الإشراف',
+      demoNote:
+        'ميزة تجريبية — بيانات محاكاة، ظاهرة في هذا المتصفح فقط. النسخة الحقيقية (حسابات ومجموعات ورسائل مشتركة) ستصل مع الانتقال إلى Supabase.',
+      widgetTitle: 'نقاشات حديثة',
+      widgetEmpty: 'لا توجد نقاشات بعد.',
+      widgetOpen: 'فتح المجتمع',
+      newSinceVisit: '{count} جديدة منذ زيارتك الأخيرة',
+    },
+    moderation: {
+      title: 'الإشراف',
+      description:
+        'قائمة البلاغات وسجل إجراءات الإشراف (تجريبي). المحتوى التجريبي بلا مالك يبقى للقراءة فقط: لا يمكن اتخاذ أي إجراء بشأنه.',
+      queueTitle: 'بلاغات قيد المراجعة',
+      queueEmpty: 'لا توجد بلاغات قيد الانتظار.',
+      auditTitle: 'سجل الإجراءات',
+      auditEmpty: 'لا توجد إجراءات إشراف بعد.',
+      targetPost: 'منشور',
+      targetComment: 'تعليق',
+      reporterHidden: 'أبلغ عنه عضو (الهوية غير مكشوفة)',
+      ownerlessNote:
+        'محتوى تجريبي بلا مالك — للقراءة فقط، لا يمكن اتخاذ إجراء.',
+      keep: 'الإبقاء',
+      hide: 'إخفاء',
+      remove: 'حذف',
+      restore: 'استعادة',
+      actionReasonLabel: 'سبب القرار',
+      actionReasonPlaceholder: 'مثال: محتوى خارج الموضوع، مؤكد…',
+      actionDone: 'تم تسجيل الإجراء في السجل.',
+      openCount: '{count} بلاغًا قيد الانتظار',
+      byActor: 'بواسطة {actor}',
     },
     messages: {
       title: 'الرسائل',

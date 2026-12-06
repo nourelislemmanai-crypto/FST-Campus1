@@ -10,6 +10,7 @@ import {
   NotesWidget,
   PomodoroWidget,
   QuoteWidget,
+  RecentDiscussionsWidget,
   TasksWidget,
   UpcomingEventsWidget,
 } from './DashboardWorkspaceWidgets'
@@ -96,6 +97,7 @@ export default function TeacherDashboardPage() {
               <UpcomingEventsWidget />
               <NotesWidget />
               <FlashcardsWidget />
+              <RecentDiscussionsWidget />
             </div>
           </div>
 

@@ -1,5 +1,10 @@
 import { lazy } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import {
+  BrowserRouter,
+  HashRouter,
+  Route,
+  Routes,
+} from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { RequireSupabase } from './routes/RequireSupabase'
@@ -56,6 +61,7 @@ const StudyPlannerPage = lazy(
   () => import('./pages/modules/StudyPlannerPage'),
 )
 const CommunityPage = lazy(() => import('./pages/modules/CommunityPage'))
+const ModerationPage = lazy(() => import('./pages/modules/ModerationPage'))
 const MessagesPage = lazy(() => import('./pages/modules/MessagesPage'))
 const NotificationsPage = lazy(
   () => import('./pages/modules/NotificationsPage'),
@@ -72,8 +78,14 @@ const AdminAnnouncementsPage = lazy(
 )
 
 function App() {
+  // Demo APK (Capacitor shell, demo only): the app is served from local
+  // files with no server, so a reload on a deep route would 404 under
+  // BrowserRouter. HashRouter keeps navigation working there. The web
+  // build (VITE_DEMO_APK unset) keeps BrowserRouter and its URLs.
+  const Router =
+    import.meta.env.VITE_DEMO_APK === 'true' ? HashRouter : BrowserRouter
   return (
-    <BrowserRouter>
+    <Router>
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
@@ -190,6 +202,10 @@ function App() {
                 path="espace/administration/annonces"
                 element={<AdminAnnouncementsPage />}
               />
+              <Route
+                path="espace/administration/moderation"
+                element={<ModerationPage />}
+              />
             </Route>
           </Route>
 
@@ -197,7 +213,7 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </Router>
   )
 }
 

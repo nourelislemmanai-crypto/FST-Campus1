@@ -7,7 +7,6 @@ import {
   BookOpenIcon,
   FileTextIcon,
   GraduationCapIcon,
-  PlayIcon,
 } from '../../components/ui/icons'
 import { PomodoroRing } from '../../components/demo/PomodoroRing'
 import { createId, formatDate, pick } from '../../features/demo/utils'
@@ -160,13 +159,16 @@ export function UpcomingEventsWidget() {
 /**
  * Compact Pomodoro widget: the same shared timer hook as the Study
  * Planner page (features/demo/usePomodoro.ts). A completed session is
- * recorded against the first pending task, when one exists.
+ * recorded only against the task explicitly selected in the dropdown
+ * below — with no task selected, no session is recorded (no silent
+ * fallback to an arbitrary task; see StudyPlannerPage, D5).
  */
 export function PomodoroWidget() {
   const { copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const sessions = useDemoCollection('studySessions')
   const [today] = useState(() => todayIso())
+  const [timerTaskId, setTimerTaskId] = useState('')
   const {
     timerDuration,
     timerSeconds,
@@ -177,11 +179,10 @@ export function PomodoroWidget() {
     resetTimer,
     toggleTimer,
   } = usePomodoro((minutes) => {
-    const taskId = tasks.items.find((task) => !task.done)?.id
-    if (!taskId) return
+    if (!timerTaskId) return
     void sessions.create({
       id: createId('sess'),
-      taskId,
+      taskId: timerTaskId,
       minutes,
       date: todayIso(),
       kind: 'pomodoro',
@@ -250,6 +251,27 @@ export function PomodoroWidget() {
             {copy.planner.reset}
           </Button>
         </div>
+        <div className="mt-3 w-full">
+          <label
+            htmlFor="widget-timer-task"
+            className="block text-xs font-bold text-campus-navy/60"
+          >
+            {copy.planner.timerTask}
+          </label>
+          <select
+            id="widget-timer-task"
+            value={timerTaskId}
+            onChange={(event) => setTimerTaskId(event.target.value)}
+            className="mt-1.5 w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+          >
+            <option value="">{copy.common.none}</option>
+            {tasks.items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </div>
         {timerDone ? (
           <p
             role="status"
@@ -272,10 +294,16 @@ export function TasksWidget() {
     const item = subjects.items.find((entry) => entry.id === id)
     return item ? pick(item.name, language) : copy.common.notSpecified
   }
-  const due = tasks.items
-    .filter((task) => !task.done)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, 4)
+  // Next tasks first (undone, by due date), then the most recently due
+  // done tasks — so the checkbox can both mark done AND unmark (D11).
+  // Previously the list showed undone tasks only, with a hardcoded
+  // checked={false} that could never display or reverse a done state.
+  const byDueDate = (a: { dueDate: string }, b: { dueDate: string }) =>
+    a.dueDate.localeCompare(b.dueDate)
+  const shown = [
+    ...tasks.items.filter((task) => !task.done).sort(byDueDate),
+    ...tasks.items.filter((task) => task.done).sort(byDueDate),
+  ].slice(0, 4)
 
   return (
     <WidgetCard
@@ -283,7 +311,7 @@ export function TasksWidget() {
       to="/modules/planner"
       linkLabel={copy.dashboards.viewAll}
     >
-      {due.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState
           message={copy.dashboards.noTasks}
           actionLabel={copy.planner.add}
@@ -291,7 +319,7 @@ export function TasksWidget() {
         />
       ) : (
         <ul className="space-y-2">
-        {due.map((task) => (
+        {shown.map((task) => (
           <li
             key={task.id}
             className="rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
@@ -299,12 +327,22 @@ export function TasksWidget() {
             <div className="flex items-start gap-3">
               <input
                 type="checkbox"
-                checked={false}
-                aria-label={copy.planner.markDone}
-                onChange={() => void tasks.update(task.id, { done: true })}
+                checked={task.done}
+                aria-label={
+                  task.done ? copy.planner.markUndone : copy.planner.markDone
+                }
+                onChange={() =>
+                  void tasks.update(task.id, { done: !task.done })
+                }
                 className="mt-0.5 size-4 shrink-0 accent-campus-teal"
               />
-              <span className="min-w-0 flex-1 font-semibold leading-5 text-campus-navy">
+              <span
+                className={
+                  task.done
+                    ? 'min-w-0 flex-1 font-semibold leading-5 text-campus-navy/45 line-through'
+                    : 'min-w-0 flex-1 font-semibold leading-5 text-campus-navy'
+                }
+              >
                 {task.title}
               </span>
             </div>
@@ -729,8 +767,11 @@ export function UpcomingExamsWidget() {
 }
 
 /**
- * Quick resource tiles (target layout): notes, flashcards, PDF
- * resources and video tutorials, each a real link to its module.
+ * Quick resource tiles (target layout): notes, flashcards and PDF
+ * resources, each a real link to its module. The former fourth tile,
+ * "Vidéos", was removed (D12): it linked to /cours, the resources
+ * list, while no video section exists — the only seeded "videos" were
+ * dead example.invalid links (D2).
  */
 export function QuickResourcesWidget() {
   const { copy } = useDemoCopy()
@@ -752,12 +793,6 @@ export function QuickResourcesWidget() {
       label: copy.resources.title,
       Icon: BookOpenIcon,
       tone: 'bg-campus-navy/10 text-campus-navy',
-    },
-    {
-      to: '/cours',
-      label: copy.dashboards.videoTutorials,
-      Icon: PlayIcon,
-      tone: 'bg-amber-500/10 text-amber-600',
     },
   ]
   return (

@@ -78,16 +78,20 @@ export default function StudyPlannerPage() {
     resetTimer,
     toggleTimer,
   } = usePomodoro((minutes) => {
-    const taskId = timerTaskId || tasks.items[0]?.id
-    if (taskId) {
-      void createSession({
-        id: createId('sess'),
-        taskId,
-        minutes,
-        date: new Date().toISOString().slice(0, 10),
-        kind: 'pomodoro',
-      })
-    }
+    // Honesty (Phase 0, D5): a completed session is recorded ONLY against
+    // the task the user explicitly selected in the dropdown above. With
+    // no task selected there is no silent fallback to an arbitrary task
+    // (previously tasks.items[0]) — no session is recorded at all.
+    // StudySession.taskId is a required field, so an unattributed
+    // session cannot be stored; the timer itself still works.
+    if (!timerTaskId) return
+    void createSession({
+      id: createId('sess'),
+      taskId: timerTaskId,
+      minutes,
+      date: new Date().toISOString().slice(0, 10),
+      kind: 'pomodoro',
+    })
   })
 
   usePageTitle(copy.planner.title)

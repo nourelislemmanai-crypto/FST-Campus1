@@ -1,6 +1,6 @@
 # FSTSBZ Campus — Architecture frontend (démo)
 
-Dernière mise à jour : 5 décembre 2026. État : **Étape 6 — modules frontend
+Dernière mise à jour : 6 décembre 2026. État : **Étape 6 — modules frontend
 démo**. Aucun module métier n’est branché sur Supabase ; tout fonctionne sur
 des données de démonstration locales. Voir `docs/mock-data.md` et
 `docs/future-supabase-integration.md`.
@@ -22,6 +22,11 @@ ou ressemble à une clé secrète, le client est un Proxy qui lève une exceptio
 tenter une connexion. Seule une clé **publishable**
 (`VITE_SUPABASE_PUBLISHABLE_KEY`, `sb_publishable_...`) est acceptée dans le
 navigateur. Une clé secrète ne doit jamais être préfixée par `VITE_`.
+
+Le **Mode Démo** explicite (`VITE_DEMO_MODE`, voir §10) permet
+d’explorer l’application sans Supabase : connexion démo à 3 rôles avec
+profils fictifs, sans jamais toucher le client Supabase. Il n’est actif
+que sur le serveur de développement, jamais dans un build de production.
 
 ## 2. Arborescence `web/src/`
 
@@ -65,8 +70,10 @@ web/src/
 
 Toutes les routes vivent sous `PublicLayout`. Les routes d’authentification
 sont enveloppées par `RequireSupabase` (écran de configuration si Supabase
-non configuré) ; les espaces de rôle sont enveloppés par `ProtectedRoute`
-(session obligatoire) puis `RoleRoute` (rôle autorisé).
+non configuré ; en Mode Démo, notice « indisponible en démo » pour
+l’inscription et la réinitialisation du mot de passe) ; les espaces de rôle
+sont enveloppés par `ProtectedRoute` (session obligatoire — réelle ou
+démo) puis `RoleRoute` (rôle autorisé).
 
 ### Routes publiques
 
@@ -104,9 +111,11 @@ La démo est un magasin local, sans appel réseau :
 | Fichier | Rôle |
 |---|---|
 | `seed.ts` | Données fictives initiales (34 collections, voir `docs/mock-data.md`) |
-| `store.ts` | Magasin `localStorage` (clé `fst-campus-demo-db-v1`), latence simulée 220 ms, `resetDemoData()` |
+| `store.ts` | Magasin `localStorage` (clé `fst-campus-demo-db-v1`), latence simulée 220 ms, `resetDemoData()` ; publie chaque écriture (`subscribeCollection`) pour synchroniser toutes les instances d’une collection |
 | `types.ts` | Types démo + `DemoDatabase` (34 collections) |
-| `useDemoCollection.ts` | Hook de lecture/écriture d’une collection |
+| `useDemoCollection.ts` | Hook de lecture/écriture d’une collection ; re-liste à chaque notification du magasin, sans toucher l’état de chargement |
+| `demoMode.ts` | Interrupteur du Mode Démo (`VITE_DEMO_MODE` + dev + Supabase absent) |
+| `demoUsers.ts` | Profils fictifs des 3 rôles démo (`DEMO_USERS`, permissions admin) — dans `features/auth/` |
 | `useFavourites.ts` | Hook des favoris (collection `favourites`) |
 | `usePomodoro.ts` | Minuteur Pomodoro partagé (page Planificateur + widget des tableaux de bord) |
 | `calendarUtils.ts` | Fusion des événements du calendrier (événements manuels, échéances des tâches, événements de clubs) |
@@ -126,12 +135,24 @@ la collection locale.
   footer bilingue.
 - `RoleLayout` : coquille commune des trois espaces ; `StudentLayout`,
   `TeacherLayout` et `AdminLayout` l’étendent avec leur navigation propre.
+  L’espace étudiant utilise la sidebar navy du layout cible (élément
+  actif bleu, badge « Mode Démo — Données simulées » en bas quand une
+  session démo est active) ; les espaces enseignant et administration
+  gardent la sidebar claire.
 - Chaque rôle a son tableau de bord dédié :
   `StudentDashboardPage`, `TeacherDashboardPage`, `AdminDashboardPage`
   (Batch C). L’ancienne page générique `pages/dashboard/RoleDashboardPage.tsx`
   (dépréciée, non routée) a été supprimée lors du nettoyage de finalisation
   du 5 décembre 2026, avec les tables de copie `moduleTranslations` /
   `modulePhaseTranslations` qu’elle seule utilisait.
+- Le tableau de bord étudiant suit le layout cible de la maquette de
+  référence (6 décembre 2026) : Hero avec l’affiche FST Campus, 4 cartes
+  statistiques calculées depuis le magasin démo, cartes matières avec
+  progression et chips Cours / TD / TP / Examens / PDF, calendrier
+  mensuel compact, examens à venir, Pomodoro, tâches, ressources rapides,
+  progression, clubs, annonces récentes, citation, notes, flashcards et
+  accès rapides. Les données de la maquette (noms, pourcentages, dates)
+  ne sont **pas** reprises : chaque valeur vient du magasin démo.
 - Chaque tableau de bord contient un « espace de travail du jour »
   (`pages/dashboard/DashboardWorkspaceWidgets.tsx`) : minuteur Pomodoro
   (même hook que le Planificateur), tâches du jour, calendrier à venir,
@@ -216,3 +237,37 @@ ne transite par la démo.
 - **Utilisateurs** : Étudiant, Enseignant, Administrateur. **Langues** :
   français et arabe.
 - **Projet propre** : inspiré de projets open source existants, pas un fork.
+
+## 10. Mode Démo (explicite, 6 décembre 2026)
+
+Plan : `docs/demo-mode-plan.md`. Commande locale :
+`VITE_DEMO_MODE=true npm run dev` → http://localhost:5173.
+
+| Règle | Comportement |
+|---|---|
+| Activation | `VITE_DEMO_MODE === 'true'` **et** `import.meta.env.DEV` **et** `supabaseConfigError === 'missing'` |
+| Production | Jamais actif : `vite build` fige `DEV === false`, donc un build de production ne propose jamais la connexion démo, même construit avec la variable activée |
+| Supabase configuré | L’authentification réelle prime ; la démo n’est pas proposée |
+| Erreur `secret_key` | La démo n’est pas proposée ; l’avertissement de clé secrète n’est jamais masqué |
+
+- **Interrupteur** : `features/auth/demoMode.ts` (`demoModeEnabled`).
+- **Profils fictifs** : `features/auth/demoUsers.ts` (`DEMO_USERS`) —
+  Étudiante Démo, Enseignant Démo, Administrateur Démo (5 permissions
+  admin), emails `demo.<role>@demo.fstsbz-campus`, noms en français
+  uniquement. Aucun faux utilisateur Supabase : `user` reste `null`.
+- **Session démo** : `features/auth/demoSession.ts`, clé
+  `fst-campus-demo-session` ; `AuthProvider` ne touche jamais le client
+  Supabase en Mode Démo et efface une session démo enregistrée quand le
+  Mode Démo est désactivé.
+- **Gardes** : `RequireSupabase` → `DemoAuthNoticePage` (inscription /
+  mot de passe oublié / réinitialisation) en Mode Démo, `ConfigErrorPage`
+  sinon ; `ProtectedRoute` accepte la session démo ; `RoleRoute` limite
+  chaque session démo à son propre espace (`/acces-refuse` sinon).
+- **Page compte** : profil fictif en lecture seule, permissions admin
+  affichées, réinitialisation du mot de passe désactivée, email de
+  vérification masqué.
+- **Limites** : Mode Démo = serveur de développement uniquement ;
+  données en `localStorage` uniquement ; inscription, réinitialisation
+  du mot de passe et modification du profil sans équivalent démo ;
+  vérification complète de l’authentification réelle exige un vrai
+  projet Supabase (hors périmètre).

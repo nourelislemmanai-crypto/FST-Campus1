@@ -1,6 +1,6 @@
 # Suivi du développement — FSTSBZ Campus
 
-Dernière mise à jour : 5 décembre 2026
+Dernière mise à jour : 6 décembre 2026
 
 ## Avancement global
 
@@ -13,7 +13,7 @@ Dernière mise à jour : 5 décembre 2026
 | 5. Supabase | 🟡 Préparée | Intégration, schéma, RLS et auth prêts ; opérations base suspendues, migrations non appliquées |
 | 6. Modules principaux | ✅ Démo terminée | 21 modules en démo frontend (localStorage) : 12 modules de la feuille de route + 5 transverses + 4 nouveaux (Notes, Flashcards, Calendrier, Services) ; 34 collections, 39 routes (+ 404) ; aucun module branché sur Supabase, opérations base suspendues |
 | 6b. Documentation | ✅ Terminée | `docs/architecture.md`, `docs/mock-data.md`, `docs/testing.md`, `docs/future-supabase-integration.md` ; registre des modules et feuille de route mis à jour |
-| 7. Tests | ⏳ En attente | Auth, rôles, permissions, uploads, responsive |
+| 7. Tests | 🟡 Partielle | QA navigateur Mode Démo (5 scénarios) et tableau de bord étudiant (15 vérifications + re-vérification 11/11) terminées le 6 décembre 2026, 0 bug restant ; auth réelle et uploads non testés |
 | 8. Déploiement web | ⏳ En attente | Préparation et mise en ligne |
 | 9. Android natif | ⏳ En attente | Projet Java + XML, écrans, navigation, Supabase |
 
@@ -585,6 +585,111 @@ Rapport `~/workspace/fst-campus-qa/post-fix/verify-final/REPORT.md` :
       pendant cette vérification a été corrigé par `737639c` (voir
       ci-dessus).
 
+## Étape 6g — Mode Démo explicite et refonte du tableau de bord étudiant (6 décembre 2026)
+
+Commits `822c5e7` → `7ccb9ee` (4 commits), branche
+`feat/frontend-demo-12-modules`, HEAD `7ccb9ee`.
+
+### Mode Démo explicite (`822c5e7`, `359007e`)
+
+- [x] Plan d’implémentation écrit et commité avant toute modification
+      (`docs/demo-mode-plan.md`, `822c5e7`).
+- [x] Interrupteur explicite `VITE_DEMO_MODE`
+      (`web/src/features/auth/demoMode.ts`) : le Mode Démo n’est actif
+      que si `VITE_DEMO_MODE=true` **et** serveur de développement
+      (`import.meta.env.DEV`) **et** aucune configuration Supabase
+      (`supabaseConfigError === 'missing'`). Un build de production ne
+      propose jamais la connexion démo, même construit avec la variable
+      activée ; si Supabase est configuré, l’authentification réelle
+      prime ; si l’erreur est `secret_key`, la démo n’est pas proposée
+      (l’avertissement de clé secrète n’est jamais masqué).
+- [x] Utilisateurs fictifs (`web/src/features/auth/demoUsers.ts`) :
+      Étudiante Démo (`demo.etudiant@demo.fstsbz-campus`), Enseignant
+      Démo (`demo.enseignant@demo.fstsbz-campus`), Administrateur Démo
+      (`demo.admin@demo.fstsbz-campus`), avec les 5 permissions admin
+      pour le rôle admin ; aucun faux utilisateur Supabase fabriqué
+      (`user` reste `null` en Mode Démo). Les noms sont en français
+      uniquement (limitation documentée dans le code).
+- [x] Chemin d’authentification démo dans `AuthProvider` : la session
+      démo ne touche jamais le client Supabase ; une session démo
+      enregistrée est effacée quand le Mode Démo est désactivé.
+- [x] Gardes : `RequireSupabase` affiche la notice démo
+      (`DemoAuthNoticePage`) pour inscription / mot de passe oublié /
+      réinitialisation en Mode Démo, `ConfigErrorPage` sinon ;
+      `ProtectedRoute` accepte la session démo ; `RoleRoute` limite
+      chaque session démo à son propre espace.
+- [x] Page compte sécurisée en démo (`AccountPage`) : profil fictif en
+      lecture seule (champs désactivés), permissions admin affichées,
+      réinitialisation du mot de passe désactivée avec notice démo,
+      ligne de vérification d’email masquée.
+- [x] Intégration Supabase et authentification réelle **intouchées**
+      (`integrations/supabase/*`, `services/announcements.ts`,
+      `main.tsx` inchangés) ; aucune migration, aucun contenu, aucune
+      règle de sécurité modifiés (diff `supabase/` vide).
+- [x] `web/.env.example` documente `VITE_DEMO_MODE` et la règle exacte
+      (commenté par défaut).
+
+### Tableau de bord étudiant — layout cible de la maquette (`01eacda`)
+
+Maquette de référence fournie par l’utilisateur (tableau de bord
+étudiant, thème clair, sidebar navy) : structure reprise, données de la
+maquette **non reprises** (pas de « Jane Doe », pas de
+Programmation / Mathématiques / Réseaux / Génie logiciel à 72 % / 65 % /
+80 % / 68 %, pas de dates décembre 2025) — toutes les valeurs affichées
+viennent du magasin démo existant, avec la logique de date courante.
+
+- [x] Hero avec l’affiche FST Campus (dégradé navy, salutation avec le
+      nom du profil démo, bouton « Voir mon profil », badge
+      « FSTSBZ Sidi Bouzid »).
+- [x] 4 cartes statistiques calculées : 6 matières, prochain examen
+      (date du calendrier démo), tâches en cours, progression (% tâches
+      terminées + minutes d’étude).
+- [x] « Mes matières » : 4 cartes (ordre semestre/code) avec chips
+      Cours / TD / TP / Examens / PDF comptées depuis les données démo
+      et barre de progression (`subjectCompletion`, « aucune donnée »
+      sinon) ; clic → `/cours/:subjectId`.
+- [x] Nouveaux widgets (`DashboardWorkspaceWidgets.tsx`) : calendrier
+      mensuel compact (mois courant, aujourd’hui surligné, pastilles
+      sur les jours avec événements, mois précédent/suivant),
+      examens à venir (événements de calendrier de type `exam`, à
+      partir d’aujourd’hui), ressources rapides (Notes, Flashcards,
+      Ressources PDF, Vidéos tutoriels — liens réels), clubs
+      (2 premiers clubs, bascule Rejoindre/Quitter avec compteurs
+      de membres ±1, même logique que le module Clubs).
+- [x] Sidebar étudiant navy (`RoleLayout`, rôle étudiant uniquement) :
+      élément actif bleu, badge « Mode Démo — Données simulées » en bas
+      quand une session démo est active ; sidebars enseignant/admin
+      inchangées (claires).
+- [x] Widgets existants réutilisés (Pomodoro, Tâches, Progression,
+      Citation, Notes, Flashcards, Événements à venir, Annonces,
+      Accès rapides) ; FR/AR + RTL conservés ; 18 nouvelles clés de
+      traduction FR/AR (`dashboards.*`).
+
+### Correctifs B1/B2 du tableau de bord (`7ccb9ee`)
+
+- [x] **B1 — synchronisation inter-instances du magasin démo** :
+      chaque `useDemoCollection` gardait son propre état local ;
+      `update()` ne rafraîchissait que l’instance appelante, donc la
+      carte « Tâches en cours » et le widget « Progression » ne
+      voyaient pas une tâche cochée dans « Tâches du jour » sans
+      rechargement. `store.ts` publie désormais chaque écriture
+      (`subscribeCollection` / notification sur create/update/delete/
+      replace/reset) et `useDemoCollection` re-liste à la notification,
+      sans toucher l’état de chargement. Le correctif vaut pour toute
+      l’application, pas seulement pour le tableau de bord.
+- [x] **B2 — titres de tâches invisibles à 1440 px** : la ligne
+      mono-ligne (`truncate` + bloc matière·date `shrink-0`) écrasait
+      le titre à 0 px dans la colonne étroite. La ligne est désormais
+      sur deux lignes (case + titre enveloppé, matière·date dessous).
+
+| Vérification | Résultat |
+|---|---|
+| `npm run lint` (HEAD `7ccb9ee`) | ✅ 0 avertissement, 0 erreur |
+| `npm run build` (HEAD `7ccb9ee`) | ✅ TypeScript + Vite OK |
+| QA Mode Démo (5 scénarios) | ✅ Tous PASS, 0 bug (voir `docs/testing.md` §6) |
+| QA tableau de bord étudiant | ✅ 14/15 PASS ; B1/B2 trouvés puis corrigés (voir `docs/testing.md` §7) |
+| Re-vérification B1/B2 | ✅ 11/11 PASS, 0 bug restant (voir `docs/testing.md` §7) |
+
 ## Ce qui n’est pas encore fait
 
 - Opérations Supabase suspendues par décision : aucune migration, aucune table,
@@ -613,17 +718,21 @@ Rapport `~/workspace/fst-campus-qa/post-fix/verify-final/REPORT.md` :
 - Affiche FST Campus intégrée comme image Hero de l'accueil (WebP
   optimisé) ; aucun logo officiel intégré (le logo existant n'a pas été
   remplacé), aucun PDF ni plan de campus intégré.
-- 31 commits sur la branche locale `feat/frontend-demo-12-modules`
-  (base `6046ac97`, HEAD `737639c`) ; rien n’a été poussé vers GitHub,
+- 36 commits sur la branche locale `feat/frontend-demo-12-modules`
+  (base `6046ac97`, HEAD `7ccb9ee`) ; rien n’a été poussé vers GitHub,
   rien n’a été fusionné dans `main`.
+- QA navigateur Mode Démo et tableau de bord étudiant terminées le
+  6 décembre 2026 (voir `docs/testing.md` §6–§7) : 0 bug restant dans
+  ces périmètres.
 - L’ancienne clé secrète doit toujours être réinitialisée manuellement dans le
   tableau de bord Supabase, puis retirée de `web/.env.local`.
 
 ## Prochaine étape
 
-1. Faire valider le rapport final par l'utilisateur (ce lot post-QA est
-   terminé : correctifs, nouveaux modules, informations officielles
-   vérifiées, QA navigateur complète — voir §6f).
+1. Faire valider le rapport final par l’utilisateur (lots post-QA,
+   Mode Démo et tableau de bord étudiant terminés : correctifs, nouveaux
+   modules, informations officielles vérifiées, QA navigateur complète —
+   voir §6f–§6g).
 2. Ne reprendre les opérations Supabase (migrations, comptes, RLS active)
    que sur autorisation explicite.
 3. Après autorisation seulement : appliquer les migrations, créer le premier

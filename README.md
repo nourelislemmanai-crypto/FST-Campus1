@@ -17,9 +17,19 @@ site web, application Android native et backend Supabase partagé.
 > suspendues. QA post-correctifs terminée le 6 décembre 2026 :
 > B1/B2/B3 confirmés corrigés, 39 routes + 404, CRUD 15/15, 0 erreur
 > console ; 5 débordements 390 px corrigés et vérifiés ; 12 liens
-> officiels vérifiés actifs. Voir [`docs/ROADMAP.md`](docs/ROADMAP.md),
-> [`docs/architecture.md`](docs/architecture.md) et
-> [`docs/mock-data.md`](docs/mock-data.md).
+> officiels vérifiés actifs. Mode Démo explicite (`VITE_DEMO_MODE`,
+> serveur de développement uniquement, jamais en production) :
+> connexion démo pour les 3 rôles, profils fictifs, page compte en
+> lecture seule. Tableau de bord étudiant refondu selon la maquette de
+> référence (Hero affiche, 4 statistiques, cartes matières, calendrier
+> mensuel, examens à venir, clubs). QA Mode Démo (5 scénarios) et QA
+> tableau de bord (15 vérifications, 2 bugs corrigés et re-vérifiés)
+> terminées le 6 décembre 2026 : 0 bug restant. Voir
+> [`docs/demo-mode-plan.md`](docs/demo-mode-plan.md),
+> [`docs/ROADMAP.md`](docs/ROADMAP.md),
+> [`docs/architecture.md`](docs/architecture.md),
+> [`docs/mock-data.md`](docs/mock-data.md) et
+> [`docs/testing.md`](docs/testing.md).
 
 ## Stack technique
 
@@ -80,6 +90,30 @@ Ouvrir ensuite : **http://localhost:5173**
 
 Si la clé publishable est absente ou ressemble à une clé secrète, l’application
 affiche un écran de configuration et ne tente aucune connexion Supabase.
+
+### Mode Démo (sans Supabase)
+
+Pour explorer l’application localement sans projet Supabase :
+
+```bash
+cd web
+VITE_DEMO_MODE=true npm run dev
+```
+
+Ouvrir ensuite : **http://localhost:5173**, puis « Connexion démo » et
+choisir un rôle (Étudiant, Enseignant, Administrateur). Le Mode Démo
+n’est actif que si **les trois conditions** sont réunies : la variable
+`VITE_DEMO_MODE=true`, le serveur de développement (`import.meta.env.DEV`)
+et aucune configuration Supabase (`supabaseConfigError === 'missing'`).
+Un build de production ne propose donc jamais la connexion démo, même
+construit avec la variable activée. En Mode Démo, l’authentification
+réelle est remplacée par des profils fictifs clairement identifiés
+(`demo.etudiant@demo.fstsbz-campus`, `demo.enseignant@…`,
+`demo.admin@…`) ; les actions démo n’écrivent que dans le magasin local
+(`localStorage`, clé `fst-campus-demo-db-v1`). L’inscription, la
+réinitialisation du mot de passe et la modification du profil affichent
+une notice « indisponible en démo » au lieu d’un formulaire réel. Voir
+[`docs/demo-mode-plan.md`](docs/demo-mode-plan.md).
 
 ### Vérifier le build de production
 
@@ -167,6 +201,12 @@ l’amorçage manuel du premier administrateur.
   attribué manuellement par SQL après validation.
 - Les erreurs Supabase sont converties en clés de traduction FR/AR ; aucun
   message brut du fournisseur n’est affiché.
+
+En **Mode Démo** (voir ci-dessus), `/auth/login` propose une connexion
+démo à 3 rôles au lieu du formulaire réel ; `/auth/register`,
+`/auth/forgot-password` et `/auth/reset-password` affichent une notice
+d’indisponibilité ; `/compte` est accessible en lecture seule avec le
+profil fictif du rôle choisi.
 
 ## Feuille de route des modules
 

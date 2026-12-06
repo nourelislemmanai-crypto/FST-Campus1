@@ -1,6 +1,6 @@
 # FSTSBZ Campus — Données de démonstration
 
-Dernière mise à jour : 5 décembre 2026. Toutes les données décrites ici sont
+Dernière mise à jour : 6 décembre 2026. Toutes les données décrites ici sont
 **fictives** : elles servent uniquement à tester l’interface. Aucune ne
 représente une information officielle de la FST Sidi Bouzid (ni horaires,
 salles, notes, examens, étudiants ou enseignants réels).
@@ -15,11 +15,20 @@ salles, notes, examens, étudiants ou enseignants réels).
 | Clé `localStorage` | `fst-campus-demo-db-v1` |
 | Latence simulée | 220 ms par opération (`LATENCY_MS` dans `store.ts`) |
 | Accès | `useDemoCollection` (`useDemoCollection.ts`), `useFavourites` (`useFavourites.ts`) |
+| Synchronisation | `subscribeCollection` (`store.ts`) : chaque écriture notifie toutes les instances de la collection, qui re-listent sans rechargement |
+| Profils fictifs (Mode Démo) | `web/src/features/auth/demoUsers.ts` (`DEMO_USERS` : Étudiante / Enseignant / Administrateur Démo) |
+| Session démo | `localStorage`, clé `fst-campus-demo-session` |
 
 Au premier chargement, le magasin copie le seed dans `localStorage`. Les
 modifications faites dans l’interface (création, favori, tâche, message, …)
 sont persistées dans le navigateur uniquement : rien n’est envoyé à un
-serveur, et rien n’est partagé entre navigateurs ou appareils.
+serveur, et rien n’est partagé entre navigateurs ou appareils. Depuis le
+6 décembre 2026, toutes les instances d’une même collection restent
+synchronisées : une écriture faite par un composant (par exemple cocher
+une tâche) est visible immédiatement par les autres composants qui
+lisent la même collection (statistiques, widgets), sans rechargement de
+page. La réinitialisation (`resetDemoData()`) notifie toutes les
+collections.
 
 ## 2. Collections et volumes du seed
 
@@ -94,6 +103,34 @@ notes, flashcards, calendrier, services » (5 décembre 2026).
   motivation de démonstration (`dashboards.dailyQuotes`, FR/AR), tournante
   par jour de l’année ; elle ne cite aucun auteur réel.
 
+### Sources du tableau de bord étudiant
+
+Le tableau de bord étudiant (`/espace/etudiant`, layout cible de la
+maquette de référence, 6 décembre 2026) n’affiche que des valeurs
+calculées depuis le magasin démo, avec la logique de date courante :
+
+- Hero : affiche FST Campus + nom du profil (démo ou réel).
+- Statistiques : nombre de matières (`subjects`), prochain examen
+  (événement de calendrier de type `exam`, à partir d’aujourd’hui),
+  tâches en cours (`studyTasks` non terminées), progression
+  (`studyTasks` terminées / total + minutes de `studySessions`).
+- Cartes matières : 4 premières matières (semestre, code) ; chips
+  Cours / TD / TP comptées dans `resources` par type, Examens comptés
+  dans `exams`, PDF comptés dans `resources` (`fileType === 'PDF'`) ;
+  progression via `subjectCompletion` (tâches + flashcards connues).
+- Calendrier mensuel : mois courant, aujourd’hui surligné, pastilles
+  sur les jours avec un élément fusionné (`calendarUtils`) ;
+  examens à venir : mêmes éléments, type `exam` uniquement.
+- Clubs : 2 premiers clubs, membres (`clubs.members`), bascule
+  Rejoindre/Quitter (±1 membre, comme le module Clubs).
+
+**Règle maquette** : la maquette de référence ne fournit que la
+structure et la mise en page. Ses données illustratives (« Jane Doe »,
+matières Programmation / Mathématiques / Réseaux / Génie logiciel,
+72 % / 65 % / 80 % / 68 %, dates décembre 2025, +243 membres) ne sont
+reprises nulle part et ne doivent jamais être présentées comme des
+données de la faculté.
+
 ## 3. Règles de calcul des notes (exemples, non officielles)
 
 `web/src/features/demo/gradingRules.ts` centralise les règles utilisées par
@@ -115,7 +152,8 @@ backend) : toutes les moyennes et tous les badges de statut suivent.
   (`features/demo/store.ts`).
 - `resetDemoData()` efface la clé `fst-campus-demo-db-v1` et recharge le seed
   initial. Les modifications locales sont perdues ; c’est le comportement
-  attendu.
+  attendu. La réinitialisation notifie toutes les collections : chaque
+  composant qui lit le magasin se met à jour sans rechargement.
 - Autre méthode : effacer les données du site dans le navigateur (la clé
   `localStorage` ci-dessus).
 

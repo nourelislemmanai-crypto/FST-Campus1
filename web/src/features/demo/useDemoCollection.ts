@@ -3,6 +3,7 @@ import {
   createRecord,
   deleteRecord,
   listCollection,
+  subscribeCollection,
   updateRecord,
 } from './store'
 import type { DemoCollection, DemoDatabase } from './types'
@@ -54,6 +55,16 @@ export function useDemoCollection<K extends DemoCollection>(
       cancelled = true
     }
   }, [collection, reloadKey])
+
+  // Cross-instance sync: when any hook (this one or another section
+  // of the same page) writes this collection, re-list so the displayed
+  // data stays current without a page reload. Loading is left untouched
+  // so other sections do not flash a loading state.
+  useEffect(() => {
+    return subscribeCollection(collection, () => {
+      setReloadKey((key) => key + 1)
+    })
+  }, [collection])
 
   const reload = useCallback(() => {
     setLoading(true)

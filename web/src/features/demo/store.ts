@@ -36,6 +36,40 @@ function writeDatabase(database: DemoDatabase): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(database))
 }
 
+type CollectionListener = () => void
+const collectionListeners = new Map<DemoCollection, Set<CollectionListener>>()
+
+/**
+ * Subscribe to writes on one collection. Every mutation goes through
+ * the store functions below, so all `useDemoCollection` instances for
+ * that collection are notified — no instance keeps stale data after
+ * another instance (or another section of the same page) writes.
+ */
+export function subscribeCollection(
+  collection: DemoCollection,
+  listener: CollectionListener,
+): () => void {
+  let listeners = collectionListeners.get(collection)
+  if (!listeners) {
+    listeners = new Set()
+    collectionListeners.set(collection, listeners)
+  }
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function notifyCollection(collection: DemoCollection): void {
+  collectionListeners.get(collection)?.forEach((listener) => listener())
+}
+
+function notifyAllCollections(): void {
+  collectionListeners.forEach((listeners) => {
+    listeners.forEach((listener) => listener())
+  })
+}
+
 export async function listCollection<K extends DemoCollection>(
   collection: K,
 ): Promise<DemoDatabase[K]> {
@@ -52,6 +86,7 @@ export async function createRecord<K extends DemoCollection>(
   const records = database[collection] as unknown as ItemOf<K>[]
   records.unshift(item)
   writeDatabase(database)
+  notifyCollection(collection)
   return clone(database[collection])
 }
 
@@ -70,6 +105,7 @@ export async function updateRecord<K extends DemoCollection>(
   )
   database[collection] = next as unknown as DemoDatabase[K]
   writeDatabase(database)
+  notifyCollection(collection)
   return clone(database[collection])
 }
 
@@ -84,6 +120,7 @@ export async function deleteRecord<K extends DemoCollection>(
     (record) => (record as { id: string }).id !== id,
   ) as unknown as DemoDatabase[K]
   writeDatabase(database)
+  notifyCollection(collection)
   return clone(database[collection])
 }
 
@@ -95,12 +132,14 @@ export async function replaceCollection<K extends DemoCollection>(
   const database = readDatabase()
   database[collection] = items
   writeDatabase(database)
+  notifyCollection(collection)
   return clone(database[collection])
 }
 
 export async function resetDemoData(): Promise<void> {
   await delay()
   window.localStorage.removeItem(STORAGE_KEY)
+  notifyAllCollections()
 }
 
 export function hasLocalDemoChanges(): boolean {

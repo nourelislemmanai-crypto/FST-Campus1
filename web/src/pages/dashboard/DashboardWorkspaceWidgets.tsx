@@ -294,21 +294,24 @@ export function TasksWidget() {
         {due.map((task) => (
           <li
             key={task.id}
-            className="flex items-center gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+            className="rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
           >
-            <input
-              type="checkbox"
-              checked={false}
-              aria-label={copy.planner.markDone}
-              onChange={() => void tasks.update(task.id, { done: true })}
-              className="size-4 shrink-0 accent-campus-teal"
-            />
-            <span className="min-w-0 flex-1 truncate font-semibold text-campus-navy">
-              {task.title}
-            </span>
-            <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
-              {subjectName(task.subjectId)} · {formatDate(task.dueDate, language)}
-            </span>
+            <div className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={false}
+                aria-label={copy.planner.markDone}
+                onChange={() => void tasks.update(task.id, { done: true })}
+                className="mt-0.5 size-4 shrink-0 accent-campus-teal"
+              />
+              <span className="min-w-0 flex-1 font-semibold leading-5 text-campus-navy">
+                {task.title}
+              </span>
+            </div>
+            <p className="mt-1 ps-7 text-xs font-semibold text-campus-navy/55">
+              {subjectName(task.subjectId)} ·{' '}
+              {formatDate(task.dueDate, language)}
+            </p>
           </li>
         ))}
         </ul>

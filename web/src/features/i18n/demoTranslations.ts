@@ -765,6 +765,7 @@ export interface DemoTranslation {
       | 'community_reply'
       | 'community_reaction'
       | 'group_post'
+      | 'group_membership'
       | 'moderation'
       | 'message',
       string
@@ -776,6 +777,40 @@ export interface DemoTranslation {
     emptyTitle: string
     emptyText: string
     allRead: string
+    /** L3.7: honest local-only note shown on the page. */
+    localNote: string
+    /** L3.7: deep-link label on a notification with a target. */
+    open: string
+    /** L3.7: deep link landed on content no longer visible. */
+    contentUnavailable: string
+    contentUnavailableText: string
+    /** L3.7: per-type preferences section. */
+    preferencesTitle: string
+    preferencesNote: string
+    preferencesLogin: string
+    preferenceMessageNote: string
+    /** L3.7 producer wording (generic titles/bodies, no private content). */
+    producer: {
+      replyToPostTitle: string
+      replyToPostBody: string
+      replyToCommentTitle: string
+      replyToCommentBody: string
+      reactionTitle: string
+      reactionBody: string
+      groupPostTitle: string
+      groupPostBody: string
+      moderationAuthorTitle: string
+      moderationAuthorBody: string
+      moderationDecisions: Record<'kept' | 'hidden' | 'removed' | 'warned', string>
+      moderationReporterTitle: string
+      moderationReporterBody: string
+      groupInviteTitle: string
+      groupInviteBody: string
+      groupApprovedTitle: string
+      groupApprovedBody: string
+      groupRefusedTitle: string
+      groupRefusedBody: string
+    }
   }
   favourites: {
     title: string
@@ -2016,6 +2051,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         community_reply: 'Réponse dans la communauté',
         community_reaction: 'Réaction dans la communauté',
         group_post: 'Publication de groupe',
+        group_membership: 'Adhésion à un groupe',
         moderation: 'Modération',
         message: 'Message',
       },
@@ -2026,6 +2062,53 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'Aucune notification',
       emptyText: 'Aucune notification ne correspond au filtre.',
       allRead: 'Toutes les notifications sont lues.',
+      localNote:
+        'Notifications locales de démonstration : elles restent dans ce navigateur uniquement, sans envoi réel ni notification push.',
+      open: 'Ouvrir',
+      contentUnavailable: 'Contenu indisponible',
+      contentUnavailableText:
+        'Le contenu lié à cette notification n’est plus visible pour vous (supprimé, masqué ou accès restreint).',
+      preferencesTitle: 'Préférences de notification (démo)',
+      preferencesNote:
+        'Un type désactivé ne produit aucune notification locale. L’enregistrement est immédiat, dans ce navigateur uniquement.',
+      preferencesLogin:
+        'Connectez-vous avec un compte de démonstration pour régler vos préférences de notification.',
+      preferenceMessageNote:
+        'Prêt pour la messagerie (Lot 4) : aucun producteur de ce type pour le moment.',
+      producer: {
+        replyToPostTitle: 'Nouvelle réponse à votre publication',
+        replyToPostBody:
+          'Un membre a commenté votre publication. Ouvrez-la pour lire la réponse.',
+        replyToCommentTitle: 'Nouvelle réponse à votre commentaire',
+        replyToCommentBody:
+          'Un membre a répondu à votre commentaire. Ouvrez la publication pour lire la réponse.',
+        reactionTitle: 'Nouvelle réaction à votre publication',
+        reactionBody:
+          'Un membre a réagi à votre publication. Ouvrez-la pour la voir.',
+        groupPostTitle: 'Nouvelle publication dans le groupe {group}',
+        groupPostBody:
+          'Un membre du groupe a publié. Ouvrez la publication pour la lire.',
+        moderationAuthorTitle: 'Décision de modération vous concernant',
+        moderationAuthorBody: '{decision} — Motif : {reason}',
+        moderationDecisions: {
+          kept: 'Votre contenu a été examiné et maintenu.',
+          hidden: 'Votre contenu a été masqué.',
+          removed: 'Votre contenu a été supprimé.',
+          warned: 'Vous avez reçu un avertissement de modération.',
+        },
+        moderationReporterTitle: 'Votre signalement a été examiné',
+        moderationReporterBody:
+          'La modération a examiné votre signalement. Merci de votre contribution.',
+        groupInviteTitle: 'Invitation à rejoindre un groupe',
+        groupInviteBody:
+          'Vous êtes invité(e) à rejoindre le groupe {group}. Ouvrez le groupe pour accepter ou refuser.',
+        groupApprovedTitle: 'Demande d’adhésion approuvée',
+        groupApprovedBody:
+          'Votre demande pour rejoindre le groupe {group} a été approuvée.',
+        groupRefusedTitle: 'Demande d’adhésion refusée',
+        groupRefusedBody:
+          'Votre demande pour rejoindre le groupe {group} a été refusée.',
+      },
     },
     favourites: {
       title: 'Favoris',
@@ -3311,6 +3394,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         community_reply: 'ردّ في المجتمع',
         community_reaction: 'تفاعل في المجتمع',
         group_post: 'منشور مجموعة',
+        group_membership: 'الانضمام إلى مجموعة',
         moderation: 'إشراف',
         message: 'رسالة',
       },
@@ -3321,6 +3405,47 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'لا توجد إشعارات',
       emptyText: 'لا يوجد إشعار مطابق للتصفية.',
       allRead: 'كل الإشعارات مقروءة.',
+      localNote:
+        'إشعارات تجريبية محلية: تبقى في هذا المتصفح فقط، دون إرسال حقيقي أو إشعارات دفع.',
+      open: 'فتح',
+      contentUnavailable: 'المحتوى غير متاح',
+      contentUnavailableText:
+        'المحتوى المرتبط بهذا الإشعار لم يعد ظاهرًا لك (حُذف أو أُخفي أو الوصول إليه مقيّد).',
+      preferencesTitle: 'تفضيلات الإشعارات (تجريبي)',
+      preferencesNote:
+        'النوع المعطّل لا ينتج أي إشعار محلي. الحفظ فوري، في هذا المتصفح فقط.',
+      preferencesLogin:
+        'سجّل الدخول بحساب تجريبي لضبط تفضيلات الإشعارات الخاصة بك.',
+      preferenceMessageNote:
+        'جاهز للمراسلة (الدفعة 4): لا يوجد منتج لهذا النوع حاليًا.',
+      producer: {
+        replyToPostTitle: 'ردّ جديد على منشورك',
+        replyToPostBody: 'علّق أحد الأعضاء على منشورك. افتحه لقراءة الردّ.',
+        replyToCommentTitle: 'ردّ جديد على تعليقك',
+        replyToCommentBody:
+          'ردّ أحد الأعضاء على تعليقك. افتح المنشور لقراءة الردّ.',
+        reactionTitle: 'تفاعل جديد على منشورك',
+        reactionBody: 'تفاعل أحد الأعضاء مع منشورك. افتحه لعرضه.',
+        groupPostTitle: 'منشور جديد في مجموعة {group}',
+        groupPostBody: 'نشر أحد أعضاء المجموعة منشورًا. افتحه لقراءته.',
+        moderationAuthorTitle: 'قرار إشراف يخصّك',
+        moderationAuthorBody: '{decision} — السبب: {reason}',
+        moderationDecisions: {
+          kept: 'تم فحص المحتوى الخاص بك والإبقاء عليه.',
+          hidden: 'تم إخفاء المحتوى الخاص بك.',
+          removed: 'تم حذف المحتوى الخاص بك.',
+          warned: 'تلقيت تنبيهًا من الإشراف.',
+        },
+        moderationReporterTitle: 'تم فحص بلاغك',
+        moderationReporterBody: 'فحص الإشراف بلاغك. شكرًا لمساهمتك.',
+        groupInviteTitle: 'دعوة للانضمام إلى مجموعة',
+        groupInviteBody:
+          'أنت مدعو للانضمام إلى مجموعة {group}. افتح المجموعة للقبول أو الرفض.',
+        groupApprovedTitle: 'تمت الموافقة على طلب الانضمام',
+        groupApprovedBody: 'تمت الموافقة على طلبك للانضمام إلى مجموعة {group}.',
+        groupRefusedTitle: 'تم رفض طلب الانضمام',
+        groupRefusedBody: 'تم رفض طلبك للانضمام إلى مجموعة {group}.',
+      },
     },
     favourites: {
       title: 'المفضلة',

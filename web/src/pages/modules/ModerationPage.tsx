@@ -9,6 +9,7 @@ import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate } from '../../features/demo/utils'
 import { lookupDemoProfile } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { notifyLocal } from '../../features/demo/notifications'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type {
@@ -242,6 +243,7 @@ export default function ModerationPage() {
   const moderation = useDemoCollection('moderationActions')
   const posts = useDemoCollection('communityPosts')
   const comments = useDemoCollection('communityComments')
+  const blocks = useDemoCollection('userBlocks')
   const [notice, setNotice] = useState('')
 
   usePageTitle(copy.moderation.title)
@@ -302,13 +304,58 @@ export default function ModerationPage() {
       reason: finalReason,
       createdAt: new Date().toISOString(),
     })
-    // L3.7 notification hook — SINGLE branch point for the local
-    // notifications to the parties. The L3.7 agent writes them HERE
-    // (and only here): notify the author (post/comment authorId, or
-    // report.targetId for a 'user' target) of the decision + reason,
-    // and the reporter (report.reporterId) that their report was
-    // reviewed — NEVER revealing the reporter to the author. No
-    // notification is written by L3.5 itself.
+    // L3.7 local notifications to the parties, written HERE and only
+    // here. Author: the decision + its reason (the reason is shown
+    // to the author — it is the reason for the decision on THEIR
+    // content), with a deep link to the content (or their profile
+    // for a 'user' target). The reporter is NEVER named or hinted at
+    // in the author's notification. Seeded ownerless content has no
+    // authorId, so nobody is notified for it (D14). Reporter: only
+    // that their report was reviewed, generic wording, link to
+    // Community — nothing about the author or the decision that is
+    // not already public. `notifyLocal` drops self-notifications,
+    // cross-block notifications (both directions) and disabled
+    // preferences. If author and reporter were the same person, only
+    // the author notification is sent (no duplicate).
+    const authorId =
+      report.targetType === 'user'
+        ? report.targetId
+        : report.targetType === 'post'
+          ? posts.items.find((item) => item.id === report.targetId)
+              ?.authorId
+          : comments.items.find((item) => item.id === report.targetId)
+              ?.authorId
+    await notifyLocal({
+      userId: authorId,
+      type: 'moderation',
+      title: copy.notifications.producer.moderationAuthorTitle,
+      body: copy.notifications.producer.moderationAuthorBody
+        .replace(
+          '{decision}',
+          copy.notifications.producer.moderationDecisions[action],
+        )
+        .replace('{reason}', finalReason),
+      targetType:
+        report.targetType === 'user'
+          ? 'profile'
+          : report.targetType === 'post'
+            ? 'post'
+            : 'comment',
+      targetId: report.targetId,
+      actorId: sessionProfileId,
+      blocks: blocks.items,
+    })
+    if (report.reporterId !== authorId) {
+      await notifyLocal({
+        userId: report.reporterId,
+        type: 'moderation',
+        title: copy.notifications.producer.moderationReporterTitle,
+        body: copy.notifications.producer.moderationReporterBody,
+        targetType: 'community',
+        actorId: sessionProfileId,
+        blocks: blocks.items,
+      })
+    }
     setNotice(copy.moderation.actionDone)
   }
 
@@ -332,9 +379,17 @@ export default function ModerationPage() {
   }
 
   const loading =
-    reports.loading || moderation.loading || posts.loading || comments.loading
+    reports.loading ||
+    moderation.loading ||
+    posts.loading ||
+    comments.loading ||
+    blocks.loading
   const error =
-    reports.error || moderation.error || posts.error || comments.error
+    reports.error ||
+    moderation.error ||
+    posts.error ||
+    comments.error ||
+    blocks.error
 
   if (!isDemoAdmin) {
     return (
@@ -378,6 +433,7 @@ export default function ModerationPage() {
             moderation.reload()
             posts.reload()
             comments.reload()
+            blocks.reload()
           }}
         />
       ) : (

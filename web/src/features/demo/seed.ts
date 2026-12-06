@@ -1952,6 +1952,7 @@ export const seedDatabase: DemoDatabase = {
       type: 'group_post',
       enabled: true,
     },
+    { id: 'npref-student-group_membership', userId: 'demo-student', type: 'group_membership', enabled: true },
     {
       id: 'npref-student-moderation',
       userId: 'demo-student',
@@ -1982,6 +1983,7 @@ export const seedDatabase: DemoDatabase = {
       type: 'group_post',
       enabled: true,
     },
+    { id: 'npref-teacher-group_membership', userId: 'demo-teacher', type: 'group_membership', enabled: true },
     {
       id: 'npref-teacher-moderation',
       userId: 'demo-teacher',
@@ -2012,6 +2014,7 @@ export const seedDatabase: DemoDatabase = {
       type: 'group_post',
       enabled: true,
     },
+    { id: 'npref-admin-group_membership', userId: 'demo-admin', type: 'group_membership', enabled: true },
     {
       id: 'npref-admin-moderation',
       userId: 'demo-admin',

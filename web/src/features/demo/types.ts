@@ -571,6 +571,10 @@ export type NotificationPreferenceType =
   | 'community_reply'
   | 'community_reaction'
   | 'group_post'
+  // L3.7 extension (documented): invitation / approval / refusal of a
+  // group membership is a producer of its own, so it needs its own
+  // preference type — without it, it could not be turned off.
+  | 'group_membership'
   | 'moderation'
   | 'message'
 
@@ -604,9 +608,10 @@ export interface Message {
 }
 
 /**
- * Lot 3 (L3.7): the three legacy types plus the five community /
- * messaging types (PLAN.md §11). The demo notification store only ever
- * holds local in-app notifications — never email, never push.
+ * Lot 3 (L3.7): the three legacy types plus the community /
+ * messaging types (PLAN.md §11, extended with `group_membership` —
+ * see NotificationPreferenceType). The demo notification store only
+ * ever holds local in-app notifications — never email, never push.
  */
 export type NotificationType =
   | 'system'
@@ -615,11 +620,20 @@ export type NotificationType =
   | 'community_reply'
   | 'community_reaction'
   | 'group_post'
+  | 'group_membership'
   | 'moderation'
   | 'message'
 
 export interface NotificationItem {
   id: string
+  /**
+   * L3.7 recipient (documented minimal change): the profile id this
+   * notification is addressed to. `undefined` = seeded GLOBAL
+   * notification, visible to everyone (legacy behaviour, unchanged).
+   * Local producers always write a `userId`; NotificationsPage shows
+   * the globals plus the current session's own rows only.
+   */
+  userId?: string
   type: NotificationType
   title: string
   /**
@@ -634,8 +648,11 @@ export interface NotificationItem {
    * Lot 3 (L3.7): deep-link target. `targetType` says what the link
    * opens (post, comment, group, profile, report); `targetId` is its
    * id. Both optional: legacy notifications have no target.
+   * `community` (documented extension) links to the Community page
+   * itself — used when there is no content to open for the recipient
+   * (report reviewed, membership refused) without revealing anything.
    */
-  targetType?: 'post' | 'comment' | 'group' | 'profile' | 'report'
+  targetType?: 'post' | 'comment' | 'group' | 'profile' | 'report' | 'community'
   targetId?: string
   createdAt: string
   read: boolean

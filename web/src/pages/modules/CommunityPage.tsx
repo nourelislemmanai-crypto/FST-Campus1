@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -18,6 +18,7 @@ import {
   countRevisionGroupsCreatedBy,
   creatableGroupTypes,
   findDuplicatePost,
+  groupActiveMemberships,
   groupMemberCount,
   groupPostStats,
   isAcademicGroupType,
@@ -31,6 +32,7 @@ import {
   visiblePostsForUser,
 } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { notifyLocal } from '../../features/demo/notifications'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
@@ -161,6 +163,14 @@ export default function CommunityPage() {
   const [sort, setSort] = useState<SortKey>('recent')
   const [unansweredOnly, setUnansweredOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // L3.7 deep link (`?post=<id>` from a notification): derived
+  // below once the collections load; `dismissedDeepLinkId` records
+  // the user going back to the list so the link does not reopen.
+  const [searchParams] = useSearchParams()
+  const deepLinkPostId = searchParams.get('post')
+  const [dismissedDeepLinkId, setDismissedDeepLinkId] = useState<
+    string | null
+  >(null)
   const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(loadLikedPostIds)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<CommunityPost | null>(null)
@@ -237,7 +247,6 @@ export default function CommunityPage() {
     }
   }, [posts.loading, posts.items, groups.loading, groups.items, memberships.loading, memberships.items, sessionProfileId])
 
-  const selected = posts.items.find((item) => item.id === selectedId) ?? null
 
   /**
    * L3.5 visibility: `hidden_pending` content is invisible to
@@ -263,6 +272,38 @@ export default function CommunityPage() {
       comment.status === 'visible' ||
       comment.status === 'removed' ||
       isDemoAdmin)
+
+  // L3.7 deep link: a notification's `?post=<id>` opens the detail
+  // ONLY if the post is visible to this visitor — group membership
+  // (`visiblePostsForUser`), moderation status and blocking
+  // (`canSeePost`) all apply. Otherwise an honest « contenu
+  // indisponible » notice, with zero title leaked. Derived at
+  // render (no effect): while collections load, nothing opens.
+  const deepLinkReady =
+    deepLinkPostId !== null &&
+    dismissedDeepLinkId !== deepLinkPostId &&
+    !posts.loading &&
+    !groups.loading &&
+    !memberships.loading &&
+    !blocks.loading
+  const deepLinkPost = deepLinkReady
+    ? posts.items.find((item) => item.id === deepLinkPostId)
+    : undefined
+  const deepLinkVisible =
+    deepLinkPost !== undefined &&
+    canSeePost(deepLinkPost) &&
+    visiblePostsForUser(
+      posts.items,
+      groups.items,
+      memberships.items,
+      sessionProfileId,
+    ).some((item) => item.id === deepLinkPost.id)
+  const deepLinkUnavailable =
+    deepLinkReady && !deepLinkVisible && selectedId === null
+  const effectiveSelectedId =
+    selectedId ?? (deepLinkVisible ? deepLinkPostId : null)
+  const selected =
+    posts.items.find((item) => item.id === effectiveSelectedId) ?? null
 
   const acceptedCommentFor = (postId: string) =>
     comments.items.find(
@@ -355,7 +396,7 @@ export default function CommunityPage() {
   const selectedComments = useMemo(
     () =>
       comments.items
-        .filter((item) => item.postId === selectedId && canSeeComment(item))
+        .filter((item) => item.postId === effectiveSelectedId && canSeeComment(item))
         .sort((left, right) => {
           // The accepted answer sorts first (L2.2), then chronology.
           if ((right.isAccepted ?? false) !== (left.isAccepted ?? false))
@@ -363,7 +404,7 @@ export default function CommunityPage() {
           return left.createdAt.localeCompare(right.createdAt)
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [comments.items, blocks.items, selectedId, isDemoAdmin, sessionProfileId],
+    [comments.items, blocks.items, effectiveSelectedId, isDemoAdmin, sessionProfileId],
   )
 
   const topLevelComments = useMemo(
@@ -459,6 +500,65 @@ export default function CommunityPage() {
       : 'La lecture est libre, mais publier ou commenter nécessite une session connectée.'
   const loginLabel = language === 'ar' ? 'تسجيل الدخول' : 'Se connecter'
 
+  // --- Local notification producers (Lot 3, L3.7) ------------------------
+  // Every producer goes through `notifyLocal` (single writer): it
+  // drops self-notifications, cross-block notifications (both
+  // directions) and types disabled in the recipient's preferences.
+  // Titles/bodies are generic — never a comment text, never a
+  // restricted-group post title. Seeded ownerless content has no
+  // authorId, so nobody is notified for it (D14). Wording is written
+  // in the actor's language (documented demo limit).
+  const notifyPostAuthor = async (
+    post: CommunityPost,
+    type: 'community_reply' | 'community_reaction',
+    title: string,
+    body: string,
+  ) => {
+    await notifyLocal({
+      userId: post.authorId,
+      type,
+      title,
+      body,
+      targetType: 'post',
+      targetId: post.id,
+      actorId: sessionProfileId,
+      blocks: blocks.items,
+    })
+  }
+
+  /** New group post → every active member except the author. */
+  const notifyGroupMembers = async (
+    group: CommunityGroup,
+    postId: string,
+  ) => {
+    const recipientIds = [
+      ...new Set(
+        groupActiveMemberships(memberships.items, group.id).map(
+          (row) => row.userId,
+        ),
+      ),
+    ]
+    await Promise.all(
+      recipientIds.map((userId) =>
+        notifyLocal({
+          userId,
+          type: 'group_post',
+          // The recipient is a member: the group name is visible to
+          // them. The post title is never included.
+          title: copy.notifications.producer.groupPostTitle.replace(
+            '{group}',
+            group.name,
+          ),
+          body: copy.notifications.producer.groupPostBody,
+          targetType: 'post',
+          targetId: postId,
+          actorId: sessionProfileId,
+          blocks: blocks.items,
+        }),
+      ),
+    )
+  }
+
   // --- Reactions (L2.3) -------------------------------------------------
   // One reaction per user per post. The legacy like (👍) is still the
   // `likes` counter on the post plus the `likedIds` localStorage set —
@@ -526,6 +626,17 @@ export default function CommunityPage() {
         reaction: kind,
         createdAt: new Date().toISOString().slice(0, 10),
       })
+    // L3.7: a reaction ADDED notifies the post author; removing one
+    // never does, and switching kind does not re-notify (the author
+    // was already told). Visitor likes stay unattributed and silent.
+    if (current === null) {
+      await notifyPostAuthor(
+        post,
+        'community_reaction',
+        copy.notifications.producer.reactionTitle,
+        copy.notifications.producer.reactionBody,
+      )
+    }
   }
 
   const toggleLike = (item: CommunityPost) => {
@@ -649,9 +760,10 @@ export default function CommunityPage() {
       kind: draft.kind,
     }
     if (editing) await posts.update(editing.id, payload)
-    else
+    else {
+      const newPostId = createId('post')
       await posts.create({
-        id: createId('post'),
+        id: newPostId,
         ...payload,
         author: displayName,
         authorId: sessionProfileId,
@@ -662,6 +774,10 @@ export default function CommunityPage() {
         createdAt: new Date().toISOString(),
         likes: 0,
       })
+      // L3.7: a NEW post in a group notifies its active members
+      // (never on edit, never for a public post without a group).
+      if (targetGroup) await notifyGroupMembers(targetGroup, newPostId)
+    }
     setEditorOpen(false)
     setDuplicatePending(false)
     setSaved(true)
@@ -815,6 +931,13 @@ export default function CommunityPage() {
       body: commentBody.trim(),
       createdAt: new Date().toISOString().slice(0, 10),
     })
+    // L3.7: a top-level comment notifies the post author.
+    await notifyPostAuthor(
+      selected,
+      'community_reply',
+      copy.notifications.producer.replyToPostTitle,
+      copy.notifications.producer.replyToPostBody,
+    )
     setCommentBody('')
     setCommentError('')
     setSaved(true)
@@ -846,6 +969,27 @@ export default function CommunityPage() {
       body: replyBody.trim(),
       createdAt: new Date().toISOString().slice(0, 10),
     })
+    // L3.7: a reply notifies the parent comment's author, and the
+    // post author too when that is a different person — never the
+    // same person twice, never oneself (notifyLocal guard).
+    await notifyLocal({
+      userId: parent.authorId,
+      type: 'community_reply',
+      title: copy.notifications.producer.replyToCommentTitle,
+      body: copy.notifications.producer.replyToCommentBody,
+      targetType: 'post',
+      targetId: selected.id,
+      actorId: sessionProfileId,
+      blocks: blocks.items,
+    })
+    if (selected.authorId && selected.authorId !== parent.authorId) {
+      await notifyPostAuthor(
+        selected,
+        'community_reply',
+        copy.notifications.producer.replyToPostTitle,
+        copy.notifications.producer.replyToPostBody,
+      )
+    }
     setReplyBody('')
     setReplyError('')
     setReplyToId(null)
@@ -1395,10 +1539,26 @@ export default function CommunityPage() {
           ) : null}
         </p>
       ) : null}
+      {deepLinkUnavailable ? (
+        <p
+          role="note"
+          className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm leading-6 text-amber-900"
+        >
+          <strong>{copy.notifications.contentUnavailable}</strong> —{' '}
+          {copy.notifications.contentUnavailableText}
+        </p>
+      ) : null}
       {selected ? (
         selectedVisible ? (
           <div>
-            <Button variant="outline" size="sm" onClick={() => setSelectedId(null)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedId(null)
+                setDismissedDeepLinkId(deepLinkPostId)
+              }}
+            >
               ← {copy.community.backToPosts}
             </Button>
             <Card className="mt-4 p-5 sm:p-6">
@@ -2169,7 +2329,10 @@ export default function CommunityPage() {
           // `favourites` collection (shown as « Élément supprimé de la
           // démo » on /modules/favoris).
           void favourites.removeByItem('post', postId)
-          if (selectedId === postId) setSelectedId(null)
+          if (effectiveSelectedId === postId) {
+            setSelectedId(null)
+            setDismissedDeepLinkId(deepLinkPostId)
+          }
           setDeleting(null)
         }}
       />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -27,11 +27,13 @@ import {
   lookupDemoProfile,
 } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { notifyLocal } from '../../features/demo/notifications'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type {
   CommunityComment,
+  CommunityGroup,
   CommunityPost,
   PostReactionKind,
   ReportReason,
@@ -173,6 +175,14 @@ export default function GroupPage() {
 
   const [tab, setTab] = useState<'discussion' | 'members'>('discussion')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // L3.7 deep link (`?post=<id>` from a notification): derived
+  // below once the collections load; `dismissedDeepLinkId` records
+  // the user going back to the list so the link does not reopen.
+  const [searchParams] = useSearchParams()
+  const deepLinkPostId = searchParams.get('post')
+  const [dismissedDeepLinkId, setDismissedDeepLinkId] = useState<
+    string | null
+  >(null)
   const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(loadLikedPostIds)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<CommunityPost | null>(null)
@@ -246,13 +256,6 @@ export default function GroupPage() {
     subjects.reload()
   }
 
-  const selected =
-    group === null
-      ? null
-      : posts.items.find(
-          (item) => item.id === selectedId && item.groupId === group.id,
-        ) ?? null
-
   /**
    * L3.5/L3.6 visibility (same as CommunityPage): hidden_pending is
    * admin-only, removed stays as a placeholder for everyone, and
@@ -278,6 +281,41 @@ export default function GroupPage() {
     isOwnAuthorId(post.authorId)
   const canManageComment = (comment: CommunityComment) =>
     isOwnAuthorId(comment.authorId)
+
+  // L3.7 deep link: `?post=<id>` (from a notification) opens the
+  // post detail ONLY if the post belongs to this group, the group
+  // is viewable by this visitor (`canView`) and the post itself is
+  // visible (moderation status + blocking, `canSeePost`). Otherwise
+  // an honest « contenu indisponible » notice — or, for a restricted
+  // group, the existing access-denied screen — with zero title
+  // leaked. Derived at render (no effect): while collections load,
+  // nothing opens.
+  const deepLinkReady =
+    deepLinkPostId !== null &&
+    dismissedDeepLinkId !== deepLinkPostId &&
+    !loading
+  const deepLinkPost =
+    deepLinkReady && group !== null
+      ? posts.items.find(
+          (item) => item.id === deepLinkPostId && item.groupId === group.id,
+        )
+      : undefined
+  const deepLinkVisible =
+    deepLinkPost !== undefined && canView && canSeePost(deepLinkPost)
+  const deepLinkUnavailable =
+    deepLinkReady && !deepLinkVisible && selectedId === null
+  const effectiveSelectedId =
+    selectedId ?? (deepLinkVisible ? deepLinkPostId : null)
+  // A deep link lands on the Discussion tab even if Members was open.
+  const effectiveTab =
+    deepLinkVisible && selectedId === null ? 'discussion' : tab
+  const selected =
+    group === null
+      ? null
+      : posts.items.find(
+          (item) =>
+            item.id === effectiveSelectedId && item.groupId === group.id,
+        ) ?? null
 
   const groupPosts = useMemo(() => {
     if (group === null) return []
@@ -385,6 +423,63 @@ export default function GroupPage() {
     return profile ? copy.community.roles[profile.role] : null
   }
 
+  // --- Local notification producers (Lot 3, L3.7) ------------------------
+  // Same rules as CommunityPage: single writer (`notifyLocal`), no
+  // self-notification, no cross-block notification (both directions),
+  // disabled preference = silence, generic wording in the actor's
+  // language, never private content. Seeded ownerless content has
+  // no authorId, so nobody is notified for it (D14).
+  const notifyPostAuthor = async (
+    post: CommunityPost,
+    type: 'community_reply' | 'community_reaction',
+    title: string,
+    body: string,
+  ) => {
+    await notifyLocal({
+      userId: post.authorId,
+      type,
+      title,
+      body,
+      targetType: 'post',
+      targetId: post.id,
+      actorId: sessionProfileId,
+      blocks: blocks.items,
+    })
+  }
+
+  /** New post in this group → every active member except the author. */
+  const notifyGroupMembers = async (
+    targetGroup: CommunityGroup,
+    postId: string,
+  ) => {
+    const recipientIds = [
+      ...new Set(
+        groupActiveMemberships(memberships.items, targetGroup.id).map(
+          (row) => row.userId,
+        ),
+      ),
+    ]
+    await Promise.all(
+      recipientIds.map((userId) =>
+        notifyLocal({
+          userId,
+          type: 'group_post',
+          // The recipient is a member: the group name is visible to
+          // them. The post title is never included.
+          title: copy.notifications.producer.groupPostTitle.replace(
+            '{group}',
+            targetGroup.name,
+          ),
+          body: copy.notifications.producer.groupPostBody,
+          targetType: 'post',
+          targetId: postId,
+          actorId: sessionProfileId,
+          blocks: blocks.items,
+        }),
+      ),
+    )
+  }
+
   // --- Membership actions (L3.2) ------------------------------------------
   const handleJoinGroup = async () => {
     if (!canWrite || sessionProfileId === null || group === null) return
@@ -418,14 +513,49 @@ export default function GroupPage() {
   }
 
   const handleApproveRequest = async (membershipId: string) => {
-    if (!isManager) return
+    if (!isManager || group === null) return
+    const row = memberships.items.find((item) => item.id === membershipId)
     await memberships.update(membershipId, { status: 'active' })
+    // L3.7: the requester is notified, with a deep link to the group
+    // they can now open.
+    if (row) {
+      await notifyLocal({
+        userId: row.userId,
+        type: 'group_membership',
+        title: copy.notifications.producer.groupApprovedTitle,
+        body: copy.notifications.producer.groupApprovedBody.replace(
+          '{group}',
+          group.name,
+        ),
+        targetType: 'group',
+        targetId: group.id,
+        actorId: sessionProfileId,
+        blocks: blocks.items,
+      })
+    }
     setMemberNotice(copy.groups.requestApproved)
   }
 
   const handleRefuseRequest = async (membershipId: string) => {
-    if (!isManager) return
+    if (!isManager || group === null) return
+    const row = memberships.items.find((item) => item.id === membershipId)
     await memberships.remove(membershipId)
+    // L3.7: the requester is notified; the link goes to Community
+    // (they have no access to the group to open).
+    if (row) {
+      await notifyLocal({
+        userId: row.userId,
+        type: 'group_membership',
+        title: copy.notifications.producer.groupRefusedTitle,
+        body: copy.notifications.producer.groupRefusedBody.replace(
+          '{group}',
+          group.name,
+        ),
+        targetType: 'community',
+        actorId: sessionProfileId,
+        blocks: blocks.items,
+      })
+    }
     setMemberNotice(copy.groups.requestRefused)
   }
 
@@ -552,6 +682,16 @@ export default function GroupPage() {
         reaction: kind,
         createdAt: today,
       })
+    // L3.7: a reaction ADDED notifies the post author; removing one
+    // never does, and switching kind does not re-notify.
+    if (current === null) {
+      await notifyPostAuthor(
+        post,
+        'community_reaction',
+        copy.notifications.producer.reactionTitle,
+        copy.notifications.producer.reactionBody,
+      )
+    }
   }
 
   const toggleLike = (item: CommunityPost) => {
@@ -658,9 +798,10 @@ export default function GroupPage() {
       kind: draft.kind,
     }
     if (editing) await posts.update(editing.id, payload)
-    else
+    else {
+      const newPostId = createId('post')
       await posts.create({
-        id: createId('post'),
+        id: newPostId,
         ...payload,
         author: displayName,
         authorId: sessionProfileId,
@@ -670,6 +811,10 @@ export default function GroupPage() {
         createdAt: new Date().toISOString(),
         likes: 0,
       })
+      // L3.7: a NEW post in this group notifies its active members
+      // (never on edit).
+      await notifyGroupMembers(group, newPostId)
+    }
     setEditorOpen(false)
     setDuplicatePending(false)
     setSaved(true)
@@ -731,6 +876,13 @@ export default function GroupPage() {
       body: commentBody.trim(),
       createdAt: today,
     })
+    // L3.7: a top-level comment notifies the post author.
+    await notifyPostAuthor(
+      selected,
+      'community_reply',
+      copy.notifications.producer.replyToPostTitle,
+      copy.notifications.producer.replyToPostBody,
+    )
     setCommentBody('')
     setCommentError('')
     setSaved(true)
@@ -757,6 +909,27 @@ export default function GroupPage() {
       body: replyBody.trim(),
       createdAt: today,
     })
+    // L3.7: a reply notifies the parent comment's author, and the
+    // post author too when that is a different person — never the
+    // same person twice, never oneself (notifyLocal guard).
+    await notifyLocal({
+      userId: parent.authorId,
+      type: 'community_reply',
+      title: copy.notifications.producer.replyToCommentTitle,
+      body: copy.notifications.producer.replyToCommentBody,
+      targetType: 'post',
+      targetId: selected.id,
+      actorId: sessionProfileId,
+      blocks: blocks.items,
+    })
+    if (selected.authorId && selected.authorId !== parent.authorId) {
+      await notifyPostAuthor(
+        selected,
+        'community_reply',
+        copy.notifications.producer.replyToPostTitle,
+        copy.notifications.producer.replyToPostBody,
+      )
+    }
     setReplyBody('')
     setReplyError('')
     setReplyToId(null)
@@ -836,14 +1009,14 @@ export default function GroupPage() {
   const selectedComments = useMemo(
     () =>
       comments.items
-        .filter((item) => item.postId === selectedId && canSeeComment(item))
+        .filter((item) => item.postId === effectiveSelectedId && canSeeComment(item))
         .sort((left, right) => {
           if ((right.isAccepted ?? false) !== (left.isAccepted ?? false))
             return Number(right.isAccepted ?? false) - Number(left.isAccepted ?? false)
           return left.createdAt.localeCompare(right.createdAt)
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [comments.items, blocks.items, selectedId, isDemoAdmin, sessionProfileId],
+    [comments.items, blocks.items, effectiveSelectedId, isDemoAdmin, sessionProfileId],
   )
 
   const topLevelComments = useMemo(
@@ -1380,10 +1553,10 @@ export default function GroupPage() {
             <button
               type="button"
               role="tab"
-              aria-selected={tab === 'discussion'}
+              aria-selected={effectiveTab === 'discussion'}
               onClick={() => setTab('discussion')}
               className={
-                tab === 'discussion'
+                effectiveTab === 'discussion'
                   ? 'border-b-2 border-campus-blue px-3 py-2 text-sm font-bold text-campus-blue'
                   : 'px-3 py-2 text-sm font-semibold text-campus-navy/55 hover:text-campus-navy'
               }
@@ -1393,10 +1566,10 @@ export default function GroupPage() {
             <button
               type="button"
               role="tab"
-              aria-selected={tab === 'members'}
+              aria-selected={effectiveTab === 'members'}
               onClick={() => setTab('members')}
               className={
-                tab === 'members'
+                effectiveTab === 'members'
                   ? 'border-b-2 border-campus-blue px-3 py-2 text-sm font-bold text-campus-blue'
                   : 'px-3 py-2 text-sm font-semibold text-campus-navy/55 hover:text-campus-navy'
               }
@@ -1405,15 +1578,27 @@ export default function GroupPage() {
             </button>
           </div>
 
-          {tab === 'discussion' ? (
+          {effectiveTab === 'discussion' ? (
             <div className="mt-5">
+              {deepLinkUnavailable ? (
+                <p
+                  role="note"
+                  className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm leading-6 text-amber-900"
+                >
+                  <strong>{copy.notifications.contentUnavailable}</strong> —{' '}
+                  {copy.notifications.contentUnavailableText}
+                </p>
+              ) : null}
               {selected ? (
                 canSeePost(selected) ? (
                   <div>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setSelectedId(null)}
+                      onClick={() => {
+                        setSelectedId(null)
+                        setDismissedDeepLinkId(deepLinkPostId)
+                      }}
                     >
                       ← {copy.community.backToPosts}
                     </Button>
@@ -2087,7 +2272,10 @@ export default function GroupPage() {
           })()
           forgetLiked(postId)
           void favourites.removeByItem('post', postId)
-          if (selectedId === postId) setSelectedId(null)
+          if (effectiveSelectedId === postId) {
+            setSelectedId(null)
+            setDismissedDeepLinkId(deepLinkPostId)
+          }
           setDeleting(null)
         }}
       />

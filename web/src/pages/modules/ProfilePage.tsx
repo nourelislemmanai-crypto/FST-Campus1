@@ -24,6 +24,7 @@ import {
   visiblePostsForUser,
 } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { notifyLocal } from '../../features/demo/notifications'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type {
@@ -496,6 +497,23 @@ export default function ProfilePage() {
       role: 'member',
       status: 'invited',
       createdAt: new Date().toISOString().slice(0, 10),
+    })
+    // L3.7: the invited person is notified locally, with a deep link
+    // to the group (where they can accept). If they blocked the
+    // inviter, notifyLocal drops it (block respected both ways) —
+    // the invitation row itself follows the existing L3.4 logic.
+    await notifyLocal({
+      userId: person.id,
+      type: 'group_membership',
+      title: copy.notifications.producer.groupInviteTitle,
+      body: copy.notifications.producer.groupInviteBody.replace(
+        '{group}',
+        group.name,
+      ),
+      targetType: 'group',
+      targetId: group.id,
+      actorId: sessionProfileId,
+      blocks: blocks.items,
     })
     setInviteGroupId('')
     setInviteNotice(

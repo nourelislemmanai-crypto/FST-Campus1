@@ -7,7 +7,9 @@ import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/ui/FormField'
 import { PasswordField } from '../../components/ui/PasswordField'
 import { useAuth, roleHome, type AuthErrorCode, type ValidationErrorKey } from '../../features/auth'
+import { demoModeEnabled } from '../../features/auth/demoMode'
 import { useLanguage } from '../../features/i18n'
+import ConfigErrorPage from '../ConfigErrorPage'
 import { supabaseConfigError } from '../../integrations/supabase/env'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import type { UserRole } from '../../types/database'
@@ -57,10 +59,12 @@ export default function LoginPage() {
   usePageTitle(t.auth.loginTitle)
 
   const from = (location.state as LoginLocationState | null)?.from
-  // Demo login is offered only while Supabase is not configured. When
-  // Supabase IS configured this is false and only the real form below
-  // renders — the real auth path is untouched.
-  const demoAvailable = supabaseConfigError !== null
+  // Demo login is offered only in Demo Mode (explicit `VITE_DEMO_MODE`
+  // flag + Vite dev server + no Supabase config). In real mode this is
+  // false and only the real form below renders — the real auth path is
+  // untouched. When Demo Mode is off and Supabase is not configured,
+  // the configuration error page renders instead (see below).
+  const demoAvailable = demoModeEnabled
 
   useEffect(() => {
     if (loading || pending) {
@@ -114,6 +118,13 @@ export default function LoginPage() {
     if (result.error) {
       setError(result.error)
     }
+  }
+
+  if (!demoAvailable && supabaseConfigError) {
+    // Demo Mode is off and there is no usable Supabase config: the
+    // real sign-in cannot work, so the configuration error page renders
+    // instead of a form that could never succeed.
+    return <ConfigErrorPage error={supabaseConfigError} />
   }
 
   if (demoAvailable) {

@@ -53,7 +53,7 @@ const projectIcons: Array<ComponentType<IconProps>> = [
 
 export default function HomePage() {
   const { t } = useLanguage()
-  const { session, profile } = useAuth()
+  const { session, profile, demoSession } = useAuth()
 
   usePageTitle(t.meta.title, false)
 
@@ -233,9 +233,9 @@ export default function HomePage() {
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-                {session ? (
+                {session || demoSession ? (
                   <Link
-                    to={roleHome(profile?.role)}
+                    to={roleHome(profile?.role ?? demoSession?.role)}
                     className={buttonStyles({ size: 'md' })}
                   >
                     {t.auth.mySpace}

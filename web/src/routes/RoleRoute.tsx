@@ -15,9 +15,10 @@ export function RoleRoute({ allow }: RoleRouteProps) {
     return <PageLoader />
   }
 
-  // Demo session (Supabase unconfigured only): it unlocks exactly one
-  // role space. A demo role that does not match is refused, never
-  // silently shown another role's dashboard.
+  // Demo session (Demo Mode only — the provider only ever sets one
+  // while Demo Mode is enabled): it unlocks exactly one role space. A
+  // demo role that does not match is refused, never silently shown
+  // another role's dashboard.
   if (demoSession) {
     if (demoSession.role !== allow) {
       return <Navigate to="/acces-refuse" replace />

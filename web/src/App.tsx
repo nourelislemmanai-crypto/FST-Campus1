@@ -113,10 +113,12 @@ function App() {
           <Route path="modules/favoris" element={<FavouritesPage />} />
 
           {/*
-            Login stays outside RequireSupabase: when Supabase is not
-            configured the page offers the clearly labelled demo login
-            instead of the real form. Register / password reset genuinely
-            need Supabase and stay behind the gate.
+            Login stays outside RequireSupabase: in Demo Mode the page
+            offers the clearly labelled demo login instead of the real
+            form; otherwise it shows the real form (or the configuration
+            error page when Supabase is not configured). Register /
+            password reset genuinely need Supabase and stay behind the
+            gate.
           */}
           <Route path="auth/login" element={<LoginPage />} />
 
@@ -139,9 +141,9 @@ function App() {
           {/*
             Role spaces sit outside ProtectedRoute on purpose: RoleRoute
             itself accepts either a real Supabase session or a demo
-            session (Supabase unconfigured only) and refuses a wrong
-            role. /compte stays behind ProtectedRoute because it needs a
-            real profile.
+            session (Demo Mode only) and refuses a wrong role. /compte
+            stays behind ProtectedRoute because it needs a profile
+            (real, or the mock profile in Demo Mode).
           */}
           <Route element={<RoleRoute allow="student" />}>
             <Route element={<StudentLayout />}>

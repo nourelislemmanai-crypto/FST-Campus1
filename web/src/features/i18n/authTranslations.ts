@@ -99,6 +99,10 @@ export interface AuthTranslation {
     note: string
     banner: string
     enter: string
+    noRealAuthTitle: string
+    noRealAuthText: string
+    profileReadOnly: string
+    noPasswordReset: string
   }
   validation: {
     required: string
@@ -238,6 +242,13 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       banner:
         'Session de démonstration — données fictives uniquement, aucune donnée réelle.',
       enter: 'Entrer en mode démo',
+      noRealAuthTitle: 'Création de compte indisponible en démo',
+      noRealAuthText:
+        'En mode démo, il n’y a pas de vrai compte : la création de compte et la réinitialisation du mot de passe nécessitent Supabase. Utilisez la connexion démo pour explorer les espaces.',
+      profileReadOnly:
+        'Profil de démonstration : ces informations fictives ne sont pas modifiables et ne sont enregistrées sur aucun serveur.',
+      noPasswordReset:
+        'La réinitialisation du mot de passe nécessite un vrai compte Supabase ; elle est désactivée en mode démo.',
     },
     validation: {
       required: 'Ce champ est obligatoire.',
@@ -381,6 +392,13 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       note: 'تُحفظ الجلسة في هذا المتصفح فقط. سجّل الخروج لمسحها. هذا ليس حسابًا حقيقيًا.',
       banner: 'جلسة تجريبية — بيانات افتراضية فقط، لا بيانات حقيقية.',
       enter: 'الدخول في الوضع التجريبي',
+      noRealAuthTitle: 'إنشاء الحساب غير متاح في الوضع التجريبي',
+      noRealAuthText:
+        'في الوضع التجريبي، لا يوجد حساب حقيقي: إنشاء الحساب وإعادة تعيين كلمة المرور يتطلبان Supabase. استخدم الدخول التجريبي لاستكشاف المساحات.',
+      profileReadOnly:
+        'ملف تعريفي تجريبي: هذه المعلومات الوهمية غير قابلة للتعديل ولا تُحفظ على أي خادم.',
+      noPasswordReset:
+        'تتطلب إعادة تعيين كلمة المرور حساب Supabase حقيقيًا؛ وهي معطّلة في الوضع التجريبي.',
     },
     validation: {
       required: 'هذا الحقل مطلوب.',

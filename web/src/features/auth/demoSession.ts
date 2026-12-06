@@ -1,14 +1,16 @@
 import type { UserRole } from '../../types/database'
 
 /**
- * Local demo session for the frontend demo, used ONLY while Supabase is
- * not configured (`supabaseConfigError` is set).
+ * Local demo session for the frontend demo, used ONLY while Demo Mode is
+ * enabled (`demoModeEnabled` in `./demoMode`: explicit `VITE_DEMO_MODE`
+ * flag + Vite dev server + no Supabase config).
  *
  * This is not authentication: it is a clearly labelled demo role stored
  * in this browser so the three role spaces (student / teacher / admin)
  * can be opened and tested without a backend. No real account, no real
- * data and no Supabase call are involved. When Supabase IS configured
- * this session is never read and never offered.
+ * data and no Supabase call are involved. The AuthProvider only ever
+ * reads or honours this session while Demo Mode is enabled; otherwise a
+ * stored session is cleared and ignored.
  */
 export const DEMO_SESSION_KEY = 'fst-campus-demo-session'
 

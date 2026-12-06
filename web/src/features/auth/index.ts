@@ -1,4 +1,5 @@
 export { AuthProvider } from './AuthProvider'
+export { demoModeEnabled } from './demoMode'
 export { useAuth } from './useAuth'
 export { roleHome } from './types'
 export { DEMO_SESSION_KEY } from './demoSession'

@@ -9,6 +9,7 @@ import { Container } from '../../components/ui/Container'
 import { FormField } from '../../components/ui/FormField'
 import { PageLoader } from '../../components/ui/PageLoader'
 import { useAuth, roleHome, type ValidationErrorKey } from '../../features/auth'
+import { DEMO_ADMIN_PERMISSIONS } from '../../features/auth/demoUsers'
 import { useLanguage, type Language } from '../../features/i18n'
 import { supabase } from '../../integrations/supabase'
 import type {
@@ -19,18 +20,26 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 
 function ProfileForm({ profile }: { profile: Profile }) {
   const { t, language, setLanguage } = useLanguage()
-  const { refreshProfile } = useAuth()
+  const { refreshProfile, demoSession } = useAuth()
   const [fullName, setFullName] = useState(profile.full_name)
   const [phone, setPhone] = useState(profile.phone ?? '')
   const [nameError, setNameError] = useState<ValidationErrorKey | undefined>()
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(false)
   const [saved, setSaved] = useState(false)
+  // Demo Mode: the mock profile is read-only.
+  const formDisabled = saving || Boolean(demoSession)
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSaved(false)
     setSaveError(false)
+
+    // Demo Mode: the mock profile is read-only. Never call Supabase
+    // from here — a demo save must not pretend to persist anywhere.
+    if (demoSession) {
+      return
+    }
 
     if (fullName.trim().length < 2) {
       setNameError('nameMin')
@@ -68,6 +77,11 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <p className="mt-2 text-sm leading-6 text-campus-navy/55">
         {t.auth.profileDescription}
       </p>
+      {demoSession ? (
+        <Alert tone="info" className="mt-4">
+          {t.auth.demo.profileReadOnly}
+        </Alert>
+      ) : null}
 
       <form className="mt-6 space-y-5" onSubmit={handleSave} noValidate>
         {saveError ? (
@@ -86,7 +100,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             setSaved(false)
           }}
           error={nameError ? t.auth.validation[nameError] : undefined}
-          disabled={saving}
+          disabled={formDisabled}
         />
 
         <FormField
@@ -112,7 +126,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             setPhone(event.target.value)
             setSaved(false)
           }}
-          disabled={saving}
+          disabled={formDisabled}
         />
 
         <div className="space-y-1.5">
@@ -129,7 +143,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
               setLanguage(event.target.value as Language)
               setSaved(false)
             }}
-            disabled={saving}
+            disabled={formDisabled}
             className="w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none transition-colors focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20 disabled:opacity-60"
           >
             <option value="fr">Français</option>
@@ -138,7 +152,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={formDisabled}>
             {saving ? t.auth.savingProfile : t.auth.saveProfile}
           </Button>
           <p className="text-xs leading-5 text-campus-navy/45">
@@ -152,15 +166,23 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
 export default function AccountPage() {
   const { t, language } = useLanguage()
-  const { profile, profileError, user } = useAuth()
-  const [permissions, setPermissions] = useState<AdminPermissionName[]>([])
+  const { profile, profileError, user, demoSession } = useAuth()
+  const [fetchedPermissions, setFetchedPermissions] = useState<
+    AdminPermissionName[]
+  >([])
   const [resetSent, setResetSent] = useState(false)
   const [resetError, setResetError] = useState(false)
+  // Demo Mode: no real `admin_permissions` rows exist — the fixed demo
+  // permission set is derived here, never fetched from Supabase.
+  const permissions =
+    demoSession && profile?.role === 'admin'
+      ? [...DEMO_ADMIN_PERMISSIONS]
+      : fetchedPermissions
 
   usePageTitle(t.auth.accountTitle)
 
   useEffect(() => {
-    if (profile?.role !== 'admin') {
+    if (profile?.role !== 'admin' || demoSession) {
       return
     }
 
@@ -172,14 +194,14 @@ export default function AccountPage() {
       .eq('user_id', profile.id)
       .then(({ data }) => {
         if (active) {
-          setPermissions((data ?? []).map((row) => row.permission))
+          setFetchedPermissions((data ?? []).map((row) => row.permission))
         }
       })
 
     return () => {
       active = false
     }
-  }, [profile])
+  }, [profile, demoSession])
 
   if (!profile && !profileError) {
     return <PageLoader />
@@ -216,10 +238,15 @@ export default function AccountPage() {
     { dateStyle: 'long' },
   ).format(new Date(profile.created_at))
 
-  const emailVerified = Boolean(user?.email_confirmed_at)
+  // Demo Mode has no real email to verify: `null` means "not
+  // applicable" and the row + notice below are hidden.
+  const emailVerified: boolean | null = demoSession
+    ? null
+    : Boolean(user?.email_confirmed_at)
 
   const handleResetPassword = async () => {
-    if (!user?.email) {
+    // Demo Mode: password reset needs a real Supabase account.
+    if (demoSession || !user?.email) {
       return
     }
 
@@ -263,6 +290,11 @@ export default function AccountPage() {
 
       <section className="bg-campus-surface py-12 lg:py-16">
         <Container>
+          {demoSession ? (
+            <Alert tone="info" className="mb-5">
+              {t.auth.demo.banner}
+            </Alert>
+          ) : null}
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
             <ProfileForm profile={profile} />
 
@@ -278,16 +310,18 @@ export default function AccountPage() {
                     </span>
                     <Badge tone="blue">{roleLabel}</Badge>
                   </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-campus-navy/55">
-                      {t.auth.accountStatus}
-                    </span>
-                    <Badge tone={emailVerified ? 'teal' : 'accent'}>
-                      {emailVerified
-                        ? t.auth.emailVerified
-                        : t.auth.emailNotVerified}
-                    </Badge>
-                  </div>
+                  {emailVerified !== null ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-campus-navy/55">
+                        {t.auth.accountStatus}
+                      </span>
+                      <Badge tone={emailVerified ? 'teal' : 'accent'}>
+                        {emailVerified
+                          ? t.auth.emailVerified
+                          : t.auth.emailNotVerified}
+                      </Badge>
+                    </div>
+                  ) : null}
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-campus-navy/55">
                       {t.auth.memberSince}
@@ -298,7 +332,7 @@ export default function AccountPage() {
                   </div>
                 </div>
 
-                {!emailVerified ? (
+                {emailVerified === false ? (
                   <Alert tone="info" className="mt-4">
                     {t.auth.emailVerificationNotice}
                   </Alert>
@@ -337,6 +371,11 @@ export default function AccountPage() {
                 <p className="mt-2 text-sm leading-6 text-campus-navy/55">
                   {t.auth.securityDescription}
                 </p>
+                {demoSession ? (
+                  <Alert tone="info" className="mt-4">
+                    {t.auth.demo.noPasswordReset}
+                  </Alert>
+                ) : null}
                 {resetSent ? (
                   <Alert tone="success" className="mt-4">
                     {t.auth.passwordLinkSent}
@@ -352,6 +391,7 @@ export default function AccountPage() {
                   variant="outline"
                   className="mt-4 w-full"
                   onClick={handleResetPassword}
+                  disabled={Boolean(demoSession)}
                 >
                   {t.auth.sendPasswordLink}
                 </Button>

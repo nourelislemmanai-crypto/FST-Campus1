@@ -18,6 +18,8 @@ import {
   saveDemoSession,
   type DemoSession,
 } from './demoSession'
+import { demoModeEnabled } from './demoMode'
+import { DEMO_USERS } from './demoUsers'
 import type {
   AuthErrorCode,
   AuthResult,
@@ -32,10 +34,19 @@ function getRedirectUrl(path: string) {
 /**
  * When Supabase is not configured, `supabase` is a Proxy that throws on
  * any property access. Nothing in this provider may touch it in that
- * case: the app runs as a self-contained demo with no session and no
- * profile, and every auth action fails safely instead of throwing.
+ * case: the app runs without a real session and every auth action fails
+ * safely instead of throwing. In Demo Mode (see `./demoMode`) a demo
+ * session unlocks a clearly labelled mock profile instead; otherwise
+ * there is no profile.
  */
 const authUnavailable = supabaseConfigError !== null
+
+/**
+ * Demo Mode (see `./demoMode`): explicit `VITE_DEMO_MODE` flag + Vite
+ * dev server + no Supabase config. When it is off, no demo session can
+ * exist — the provider never reads one and `signInDemo` is a no-op.
+ */
+const demoActive = demoModeEnabled
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -44,12 +55,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // to wait for, the demo renders immediately.
   const [loading, setLoading] = useState(!authUnavailable)
   const [profileError, setProfileError] = useState<AuthErrorCode | null>(null)
-  // Demo role session, only ever used while Supabase is unconfigured.
-  // It is read once from localStorage and kept in state so route guards
-  // and layouts react to login/logout without a reload.
+  // Demo role session, only ever set while Demo Mode is enabled (see
+  // `./demoMode`). It is read once from localStorage and kept in state
+  // so route guards and layouts react to login/logout without a reload.
   const [demoSession, setDemoSession] = useState<DemoSession | null>(() =>
-    authUnavailable ? readDemoSession() : null,
+    demoActive ? readDemoSession() : null,
   )
+
+  // A demo session stored by the old implicit-demo behaviour (or a
+  // previous dev run) must never unlock anything once Demo Mode is off:
+  // clear it from this browser.
+  useEffect(() => {
+    if (!demoActive) {
+      clearDemoSession()
+    }
+  }, [])
   const profileRequest = useRef(0)
   const userId = session?.user.id ?? null
 
@@ -196,10 +216,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signInDemo = useCallback((role: UserRole) => {
-    // Demo mode exists only while Supabase is unconfigured. When the
-    // backend is configured the real auth path applies and this is a
-    // no-op, so a demo role can never bypass real authentication.
-    if (!authUnavailable) {
+    // Demo Mode only. When it is off (production build, flag unset, or
+    // Supabase configured) this is a no-op, so a demo role can never
+    // bypass real authentication.
+    if (!demoActive) {
       return
     }
     setDemoSession(saveDemoSession(role))
@@ -245,12 +265,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, loadProfile])
 
+  // In Demo Mode the visitor is the mock profile of their demo role
+  // (see `./demoUsers`). Everywhere else the profile comes from
+  // Supabase (or stays null). No Supabase user is fabricated: `user`
+  // stays `null` in Demo Mode.
+  const effectiveProfile =
+    demoActive && demoSession ? DEMO_USERS[demoSession.role] : profile
+
   const value = useMemo(
     () => ({
       session,
       user: session?.user ?? null,
-      profile,
-      role: profile?.role ?? null,
+      profile: effectiveProfile,
+      role: effectiveProfile?.role ?? null,
       loading,
       profileError,
       demoSession,
@@ -264,7 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       session,
-      profile,
+      effectiveProfile,
       loading,
       profileError,
       demoSession,

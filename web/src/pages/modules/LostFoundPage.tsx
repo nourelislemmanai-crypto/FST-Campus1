@@ -33,6 +33,14 @@ interface LostFoundDraft {
   contact: string
 }
 
+/**
+ * Demo contact shown on seeded items and prefilled in the form: the
+ * `.invalid` address is unreachable by design. It is labelled as a
+ * demo contact in the card (D7) — there is no real reporter to reach
+ * and no mailto: is ever built from it.
+ */
+const DEMO_CONTACT = 'demo.objets@example.invalid'
+
 const emptyDraft = (): LostFoundDraft => ({
   titleFr: '',
   titleAr: '',
@@ -43,7 +51,7 @@ const emptyDraft = (): LostFoundDraft => ({
   location: '',
   reportedAt: new Date().toISOString().slice(0, 10),
   status: 'open',
-  contact: 'demo.objets@example.invalid',
+  contact: DEMO_CONTACT,
 })
 
 export default function LostFoundPage() {
@@ -265,6 +273,11 @@ export default function LostFoundPage() {
                     </dt>
                     <dd className="truncate font-semibold text-campus-navy/70">
                       {item.contact}
+                      {item.contact === DEMO_CONTACT ? (
+                        <span className="ms-1.5 rounded-full bg-campus-surface px-2 py-0.5 text-[10px] font-bold text-campus-navy/55">
+                          {copy.common.demoBadge}
+                        </span>
+                      ) : null}
                     </dd>
                   </div>
                 </dl>

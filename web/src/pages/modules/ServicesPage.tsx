@@ -155,11 +155,6 @@ export default function ServicesPage() {
                 source: copy.official.sourceUnivK,
               },
               {
-                url: OFFICIAL_URLS.newsArchive,
-                label: copy.official.links.newsArchive,
-                source: copy.official.sourceUnivK,
-              },
-              {
                 url: OFFICIAL_URLS.events,
                 label: copy.official.links.events,
                 source: copy.official.sourceUnivK,

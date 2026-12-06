@@ -13,6 +13,12 @@
  *   must be treated as NOT current)
  * - https://univ-k.rnu.tn/fr/university-establishments/2?name=faculte-des-sciences-et-techniques-de-sidi-bouzid
  *   (University of Kairouan faculty page, crawled fresh)
+ *
+ * Re-verified 6 December 2026: the University of Kairouan site was
+ * restructured — the old /fr/news, /fr/news/archive and /fr/events
+ * return 404. News now lives under /fr/categories/1/nouveautes and
+ * events under the events calendar; no archive replacement was found,
+ * so the archive link was removed rather than left dead.
  */
 
 /** Address published on the official faculty site. */
@@ -50,12 +56,11 @@ export const OFFICIAL_URLS = {
   /** Faculty page on the University of Kairouan site. */
   facultyPage:
     'https://univ-k.rnu.tn/fr/university-establishments/2?name=faculte-des-sciences-et-techniques-de-sidi-bouzid',
-  /** University of Kairouan news (whole university, not FSTSBZ only). */
-  news: 'https://univ-k.rnu.tn/fr/news',
-  /** University of Kairouan news archive. */
-  newsArchive: 'https://univ-k.rnu.tn/fr/news/archive',
-  /** University of Kairouan events. */
-  events: 'https://univ-k.rnu.tn/fr/events',
+  /** University of Kairouan news ("Nouveautés", whole university, not FSTSBZ only). Verified 2026-12-06; the old /fr/news returns 404. */
+  news: 'https://univ-k.rnu.tn/fr/categories/1/nouveautes',
+  /** University of Kairouan events calendar. Verified 2026-12-06; the old /fr/events returns 404. */
+  events:
+    'https://univ-k.rnu.tn/fr/events-calendar?event_types_ids%5B0%5D=1',
   /** Licences (University of Kairouan). */
   licences: 'https://univ-k.rnu.tn/fr/services/formations/licences',
   /** Masters (University of Kairouan). */

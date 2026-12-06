@@ -49,11 +49,6 @@ export default function PublicAnnouncementsPage() {
                 source={copy.official.sourceUnivK}
               />
               <OfficialLink
-                url={OFFICIAL_URLS.newsArchive}
-                label={copy.official.links.newsArchive}
-                source={copy.official.sourceUnivK}
-              />
-              <OfficialLink
                 url={OFFICIAL_URLS.events}
                 label={copy.official.links.events}
                 source={copy.official.sourceUnivK}

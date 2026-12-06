@@ -166,10 +166,13 @@ le reste reste une donnée démo étiquetée comme telle.
 | Secrétaire générale | Riadh lifi | Page de la faculté sur univ-k.rnu.tn (lecture fraîche) |
 
 Liens officiels intégrés (chaque lien ouvre sa vraie URL dans un nouvel
-onglet et affiche sa source) : actualités univ-k
-(`univ-k.rnu.tn/fr/news`), archives des actualités
-(`univ-k.rnu.tn/fr/news/archive`), événements
-(`univ-k.rnu.tn/fr/events`), licences et masters
+onglet et affiche sa source ; liens revérifiés le 6 décembre 2026 après
+la restructuration du site univ-k — les anciennes adresses
+`univ-k.rnu.tn/fr/news`, `/fr/news/archive` et `/fr/events` renvoient
+404 et ont été remplacées ou supprimées, sans équivalent d’archive
+trouvé) : actualités univ-k
+(`univ-k.rnu.tn/fr/categories/1/nouveautes`), événements
+(`univ-k.rnu.tn/fr/events-calendar?event_types_ids%5B0%5D=1`), licences et masters
 (`univ-k.rnu.tn/fr/services/formations/licences`,
 `univ-k.rnu.tn/fr/services/formations/masters`), clubs et associations
 (`univ-k.rnu.tn/fr/services/associations-et-club/presentation`), aide

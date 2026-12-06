@@ -69,7 +69,6 @@ export interface DemoTranslation {
     sourceOffice: string
     links: {
       news: string
-      newsArchive: string
       events: string
       licences: string
       masters: string
@@ -847,7 +846,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       sourceOffice: 'Microsoft Office 365',
       links: {
         news: 'Actualités de l’université',
-        newsArchive: 'Archives des actualités',
         events: 'Événements universitaires',
         licences: 'Licences',
         masters: 'Masters',
@@ -1866,7 +1864,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       sourceOffice: 'Microsoft Office 365',
       links: {
         news: 'أخبار الجامعة',
-        newsArchive: 'أرشيف الأخبار',
         events: 'الفعاليات الجامعية',
         licences: 'الإجازات',
         masters: 'الماجستير',

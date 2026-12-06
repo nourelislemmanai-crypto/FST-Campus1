@@ -19,6 +19,7 @@ import {
   groupMemberCount,
   groupPostStats,
   isAcademicGroupType,
+  isGroupDiscoverable,
   isGroupMember,
   MAX_REVISION_GROUPS_PER_USER,
   myGroupsForUser,
@@ -1117,20 +1118,34 @@ export default function CommunityPage() {
   const groupQuery = groupSearch.trim().toLowerCase()
   const matchesGroupSearch = (item: CommunityGroup) =>
     groupQuery === '' || item.name.toLowerCase().includes(groupQuery)
+  // L3.4 — discovery is wider than post access: `public` AND
+  // `request` groups are listed (name/type/members + join/request
+  // button) so the request flow is reachable, while their posts stay
+  // member-only (`canViewGroup`). `invite` groups stay invisible to
+  // non-members. See `isGroupDiscoverable` in groups.ts.
   const discoverableGroups = useMemo(
     () =>
-      visibleGroups.filter(
+      groups.items.filter(
         (item) =>
-          item.visibility === 'public' && !myMembership(item.id),
+          isGroupDiscoverable(item, memberships.items, sessionProfileId) &&
+          !myMembership(item.id),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [visibleGroups, memberships.items, sessionProfileId],
+    [groups.items, memberships.items, sessionProfileId],
   )
 
   const renderGroupCard = (item: CommunityGroup) => {
     const membership = myMembership(item.id)
     const stats = groupPostStats(posts.items, item.id)
     const memberCount = groupMemberCount(memberships.items, item.id)
+    // L3.4 — a discoverable-but-restricted group (`request`,
+    // non-member) shows name/type/member count only: no post stats,
+    // no subject line, never a post title.
+    const canViewPosts = canViewGroup(
+      item,
+      memberships.items,
+      sessionProfileId,
+    )
     return (
       <Card key={item.id} className="flex flex-col p-5">
         <div className="flex items-start gap-3">
@@ -1158,16 +1173,20 @@ export default function CommunityPage() {
         </div>
         <p className="mt-3 text-sm text-campus-navy/60">
           {memberCount} {copy.groups.members}
-          {item.subjectId ? ` · ${subjectLabel(item.subjectId)}` : ''}
+          {canViewPosts && item.subjectId
+            ? ` · ${subjectLabel(item.subjectId)}`
+            : ''}
         </p>
         <p className="mt-1 flex-1 text-sm text-campus-navy/60">
-          {stats.count > 0
-            ? `${copy.groups.recentActivity.replace('{count}', String(stats.count))}${
-                stats.latestAt
-                  ? ` · ${copy.groups.lastPost.replace('{date}', formatDate(stats.latestAt, language))}`
-                  : ''
-              }`
-            : copy.groups.noActivity}
+          {!canViewPosts
+            ? copy.groups.requestGroupPostsHidden
+            : stats.count > 0
+              ? `${copy.groups.recentActivity.replace('{count}', String(stats.count))}${
+                  stats.latestAt
+                    ? ` · ${copy.groups.lastPost.replace('{date}', formatDate(stats.latestAt, language))}`
+                    : ''
+                }`
+              : copy.groups.noActivity}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-campus-navy/10 pt-3">
           {membership?.status === 'active' ? (
@@ -1208,7 +1227,14 @@ export default function CommunityPage() {
                 ? copy.groups.join
                 : copy.groups.request}
             </Button>
-          ) : null}
+          ) : (
+            <Link
+              to="/auth/login"
+              className="inline-flex items-center rounded-xl border border-campus-navy/15 bg-campus-white px-4 py-2 text-sm font-semibold text-campus-navy hover:bg-campus-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              {loginLabel}
+            </Link>
+          )}
         </div>
       </Card>
     )

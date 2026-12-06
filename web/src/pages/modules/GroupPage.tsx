@@ -18,10 +18,10 @@ import {
   groupPostStats,
   isGroupArchived,
   isGroupManager,
+  isGroupDiscoverable,
   isGroupMember,
   isSoleManager,
   lookupDemoProfile,
-  visibleGroupsForUser,
 } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
@@ -189,9 +189,14 @@ export default function GroupPage() {
   const [leaving, setLeaving] = useState(false)
   const [archiving, setArchiving] = useState(false)
 
-  // Fail-closed: a restricted group's name never reaches the tab
-  // title for a non-member either.
-  usePageTitle(group && canView ? group.name : copy.groups.title)
+  // L3.4 — discoverability vs post access: a `request` group's name
+  // is discoverable (so the request flow is reachable) but its posts
+  // stay member-only; an `invite` group's name never reaches a
+  // non-member, tab title included (fail-closed).
+  const discoverable =
+    group !== null &&
+    isGroupDiscoverable(group, memberships.items, sessionProfileId)
+  usePageTitle(group && discoverable ? group.name : copy.groups.title)
 
   const loading =
     groups.loading ||
@@ -264,11 +269,11 @@ export default function GroupPage() {
     () =>
       group === null
         ? []
-        : visibleGroupsForUser(
-            groups.items,
-            memberships.items,
-            sessionProfileId,
-          ).filter((item) => item.id !== group.id),
+        : groups.items.filter(
+            (item) =>
+              item.id !== group.id &&
+              isGroupDiscoverable(item, memberships.items, sessionProfileId),
+          ),
     [groups.items, memberships.items, sessionProfileId, group],
   )
 
@@ -392,6 +397,34 @@ export default function GroupPage() {
     if (!isManager) return
     await memberships.remove(membershipId)
     setMemberNotice(copy.groups.requestRefused)
+  }
+
+  /**
+   * L3.4 — manager designation (closes the sole-manager dead end):
+   * a manager promotes an active member to manager, and may demote
+   * another manager back to member — never the last manager, never
+   * themselves (leaving is the self path, with its own guard).
+   */
+  const handlePromoteManager = async (membershipId: string) => {
+    if (!isManager || archived) return
+    const row = memberships.items.find((item) => item.id === membershipId)
+    if (!row || row.status !== 'active' || row.role !== 'member') return
+    await memberships.update(membershipId, { role: 'manager' })
+    setMemberNotice(copy.groups.promotedManager)
+  }
+
+  const handleDemoteManager = async (membershipId: string) => {
+    if (!isManager || archived || group === null || sessionProfileId === null)
+      return
+    const row = memberships.items.find((item) => item.id === membershipId)
+    if (!row || row.status !== 'active' || row.role !== 'manager') return
+    if (row.userId === sessionProfileId) return
+    if (isSoleManager(memberships.items, group.id, row.userId)) {
+      setMemberNotice(copy.groups.soleManagerDemote)
+      return
+    }
+    await memberships.update(membershipId, { role: 'member' })
+    setMemberNotice(copy.groups.demotedManager)
   }
 
   /** Remove a member (manager only). Removing oneself follows the
@@ -1015,25 +1048,45 @@ export default function GroupPage() {
     )
   }
 
-  // Restricted group, non-member: polite refusal. The group NAME is
-  // deliberately not shown here (fail-closed: a request/invite group
-  // reveals nothing to a non-member beyond the fact that the id
-  // exists), but the join/request action is offered so the flow
-  // stays reachable from a link shared by a member.
+  // Restricted group, non-member (L3.4): a `request` group is
+  // discoverable — name, type, member count and the request button
+  // are shown, posts stay hidden (no title ever leaks). An `invite`
+  // group keeps the fail-closed refusal: its name is deliberately
+  // not shown to a non-member, but an invited person can still
+  // accept from here.
   if (!canView) {
+    const requestDiscovery = group.visibility === 'request'
     return (
       <DemoPage
-        title={copy.groups.accessDeniedTitle}
+        title={requestDiscovery ? group.name : copy.groups.accessDeniedTitle}
         description={copy.groups.description}
       >
-        <DemoEmpty
-          title={copy.groups.accessDeniedTitle}
-          description={
-            isLoggedIn
-              ? copy.groups.accessDeniedText
-              : copy.groups.accessDeniedVisitor
-          }
-        />
+        {requestDiscovery ? (
+          <Card className="p-5">
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone="blue">{copy.groups.types[group.type]}</Badge>
+              <Badge tone="neutral">
+                {copy.groups.visibilities[group.visibility]}
+              </Badge>
+              <Badge tone="accent">{copy.groups.demoBadge}</Badge>
+            </div>
+            <p className="mt-3 text-sm text-campus-navy/60">
+              {memberCount} {copy.groups.members}
+            </p>
+            <p role="note" className="mt-2 text-sm leading-6 text-campus-navy/70">
+              {copy.groups.requestGroupPostsHidden}
+            </p>
+          </Card>
+        ) : (
+          <DemoEmpty
+            title={copy.groups.accessDeniedTitle}
+            description={
+              isLoggedIn
+                ? copy.groups.accessDeniedText
+                : copy.groups.accessDeniedVisitor
+            }
+          />
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {canWrite && myMembership?.status === 'pending' ? (
             <>
@@ -1613,20 +1666,56 @@ export default function GroupPage() {
                           {copy.groups.joinedLabel}{' '}
                           {formatDate(row.createdAt, language)}
                         </span>
-                        {isManager ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="ms-auto text-red-600 hover:bg-red-50"
-                            onClick={() => void handleRemoveMember(row.id)}
-                          >
-                            {copy.groups.removeMember}
-                          </Button>
+                        {isManager && !archived ? (
+                          <span className="ms-auto flex flex-wrap gap-2">
+                            {row.role === 'member' ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  void handlePromoteManager(row.id)
+                                }
+                              >
+                                {copy.groups.promoteManager}
+                              </Button>
+                            ) : row.userId !== sessionProfileId ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  void handleDemoteManager(row.id)
+                                }
+                              >
+                                {copy.groups.demoteManager}
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-600 hover:bg-red-50"
+                              onClick={() => void handleRemoveMember(row.id)}
+                            >
+                              {copy.groups.removeMember}
+                            </Button>
+                          </span>
                         ) : null}
                       </li>
                     )
                   })}
               </ul>
+              {isManager && !archived ? (
+                <div className="mt-6 rounded-2xl border border-campus-blue/20 bg-campus-blue/5 px-5 py-4">
+                  <p className="text-sm leading-6 text-campus-navy/70">
+                    {copy.groups.inviteFromDirectoryNote}
+                  </p>
+                  <Link
+                    to="/modules/annuaire"
+                    className="mt-2 inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                  >
+                    {copy.groups.inviteFromDirectory}
+                  </Link>
+                </div>
+              ) : null}
               {isManager ? (
                 <>
                   <h3 className="mt-8 text-lg font-bold text-campus-navy">

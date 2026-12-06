@@ -521,9 +521,69 @@ Commits `4d7ee44` → `52ddd43` (7 commits), branche
 
 | Vérification | Résultat |
 |---|---|
-| `npm run lint` | ✅ 0 avertissement, 0 erreur (vérifié sur HEAD `52ddd43`) |
-| `npm run build` | ✅ TypeScript + Vite OK (vérifié sur HEAD `52ddd43`) |
-| Vérification navigateur | ⏳ Vérification navigateur en cours (passe QA parallèle) ; résultats à consigner dans l'audit final |
+| `npm run lint` | ✅ 0 avertissement, 0 erreur (vérifié sur HEAD `737639c`) |
+| `npm run build` | ✅ TypeScript + Vite OK (vérifié sur HEAD `737639c`) |
+| Vérification navigateur | ✅ QA post-correctifs terminée (voir §6f) : 212 vérifications, B1/B2/B3 confirmés corrigés, 39/39 routes + 404, CRUD 15/15, 0 erreur console ; 5 débordements 390 px trouvés puis corrigés et vérifiés ; vérification finale ciblée 56 vérifications, 0 régression |
+
+## Étape 6f — QA post-correctifs, débordements 390 px, informations officielles (5–6 décembre 2026)
+
+Commits `74729b1` → `737639c` (4 commits), branche
+`feat/frontend-demo-12-modules`, HEAD `737639c`.
+
+### QA post-correctifs
+
+Rapport `~/workspace/fst-campus-qa/QA-REPORT-POST-FIX.md` (212 vérifications,
+captures `~/workspace/fst-campus-qa/post-fix/`) :
+
+- [x] **B1, B2, B3 confirmés corrigés** en navigateur réel (connexion démo
+      3 rôles avec bannière et gardes, planificateur 390/390, Pomodoro
+      « Démarrer » / « Pause » / « Reprendre »).
+- [x] **39/39 routes + 404**, CRUD 11/11 originaux + 4/4 nouveaux
+      (Notes, Flashcards, Calendrier, Services), flux notes de bout en
+      bout (enseignant → admin → étudiant, confidentialité vérifiée,
+      enseignant sans contrôle de publication), assistant FR/AR/darija,
+      favoris, notifications, persistance + réinitialisation, 0 erreur
+      console applicative, 0 requête applicative en échec.
+- [x] **5 nouveaux bugs de débordement horizontal à 390 px** trouvés
+      (1 majeur, 4 moyens), dont 3 pré-existants masqués par la méthode de
+      mesure initiale (`window.innerWidth` s'agrandit avec le contenu ;
+      référence correcte : `document.documentElement.clientWidth`, confirmée
+      en émulation bureau).
+
+### Correctifs débordement (`68b071d`)
+
+- [x] OVF-DASH (majeur, tableaux de bord 605–608 → 375), OVF-COURS
+      (417 → 375, dont 7 px résiduels à 768 px), OVF-EXAMS (417 → 375),
+      OVF-MSG (443 → 375), OVF-CAL (460 → 375) — tous vérifiés en Chrome
+      réel (émulation bureau, `clientWidth`), FR + AR à 390/768/1440, sans
+      régression (planificateur B2, accueil, résultats, matières).
+
+### Informations officielles vérifiées (`cf0d149`, `737639c`)
+
+- [x] Bloc contact officiel + liens officiels (Services, Annonces,
+      Calendrier, Clubs), valeurs vérifiées par lecture directe le
+      6 décembre 2026 (`docs/mock-data.md` §6 : adresse, téléphone
+      +216 76 636 260, fax avec étiquette de source, Doyen Krouma
+      Abdelmajid, Secrétaire générale Riadh lifi, décret 1645-2012) ;
+      email non vérifié omis ; annonces de l'application toujours
+      étiquetées démo, aucune ancienne actualité importée.
+- [x] LINK-404 : le site univ-k a été restructuré — `/fr/news`,
+      `/fr/news/archive` et `/fr/events` renvoient 404 ; actualités
+      remplacées par `/fr/categories/1/nouveautes`, événements par le
+      calendrier des événements ; archive supprimée (aucun équivalent
+      trouvé). Liens officiels : 12/12 actifs, vérifiés par lectures
+      directes le 6 décembre 2026.
+- [x] Correctif connexion 390 px FR (406 → 375) inclus dans `cf0d149`.
+
+### Vérification finale ciblée (HEAD `cf0d149`, 56 vérifications)
+
+Rapport `~/workspace/fst-campus-qa/post-fix/verify-final/REPORT.md` :
+
+- [x] Correctif connexion confirmé (375/375 FR + AR à 390 px) ;
+      blocs officiels OK ; hrefs exacts ; aucune régression OVF ;
+      0 erreur console ; lint 0 ; build OK. Le bug LINK-404 trouvé
+      pendant cette vérification a été corrigé par `737639c` (voir
+      ci-dessus).
 
 ## Ce qui n’est pas encore fait
 
@@ -539,25 +599,31 @@ Commits `4d7ee44` → `52ddd43` (7 commits), branche
   réel.
 - Les tableaux de bord par rôle sont des tableaux de bord démo avec modules
   `frontend-only`, pas des modules branchés sur Supabase.
-- Vérification navigateur en cours (nouvelle passe QA parallèle sur le lot
-  post-QA) : résultats à consigner dans l'audit final, pas encore connus —
-  voir `docs/testing.md` §3.
+- Vérification navigateur terminée : QA post-correctifs
+  (`~/workspace/fst-campus-qa/QA-REPORT-POST-FIX.md`, 212 vérifications),
+  correctifs des 5 débordements 390 px vérifiés en Chrome réel, et
+  vérification finale ciblée des informations officielles et du correctif
+  connexion (`~/workspace/fst-campus-qa/post-fix/verify-final/REPORT.md`,
+  56 vérifications). Rapports et captures conservés sous
+  `~/workspace/fst-campus-qa/` (originaux, post-correctifs, vérification
+  finale).
 - Aucun test automatisé n’existe dans le projet.
 - Aucun projet Android.
 - Aucune donnée officielle inventée.
 - Affiche FST Campus intégrée comme image Hero de l'accueil (WebP
   optimisé) ; aucun logo officiel intégré (le logo existant n'a pas été
   remplacé), aucun PDF ni plan de campus intégré.
-- Aucun commit Git créé : l’identité Git (`user.name` / `user.email`) n’est
-  toujours pas configurée sur ce Mac.
+- 31 commits sur la branche locale `feat/frontend-demo-12-modules`
+  (base `6046ac97`, HEAD `737639c`) ; rien n’a été poussé vers GitHub,
+  rien n’a été fusionné dans `main`.
 - L’ancienne clé secrète doit toujours être réinitialisée manuellement dans le
   tableau de bord Supabase, puis retirée de `web/.env.local`.
 
 ## Prochaine étape
 
-1. Effectuer la QA manuelle des lots A/B/C (checklist dans
-   `docs/testing.md` §3) : routes, tableaux de bord, FR/AR/RTL à 390 px et
-   1440 px, circuit des notes, assistant darija, favoris des clubs.
+1. Faire valider le rapport final par l'utilisateur (ce lot post-QA est
+   terminé : correctifs, nouveaux modules, informations officielles
+   vérifiées, QA navigateur complète — voir §6f).
 2. Ne reprendre les opérations Supabase (migrations, comptes, RLS active)
    que sur autorisation explicite.
 3. Après autorisation seulement : appliquer les migrations, créer le premier

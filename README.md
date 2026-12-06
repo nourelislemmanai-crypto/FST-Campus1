@@ -14,8 +14,10 @@ site web, application Android native et backend Supabase partagé.
 > **Tout est démo uniquement** : aucun module métier n’est branché sur
 > Supabase, aucune migration n’est appliquée, aucune donnée officielle
 > n’est inventée ou publiée. Les opérations base de données restent
-> suspendues. Vérification navigateur en cours (passe QA parallèle).
-> Voir [`docs/ROADMAP.md`](docs/ROADMAP.md),
+> suspendues. QA post-correctifs terminée le 6 décembre 2026 :
+> B1/B2/B3 confirmés corrigés, 39 routes + 404, CRUD 15/15, 0 erreur
+> console ; 5 débordements 390 px corrigés et vérifiés ; 12 liens
+> officiels vérifiés actifs. Voir [`docs/ROADMAP.md`](docs/ROADMAP.md),
 > [`docs/architecture.md`](docs/architecture.md) et
 > [`docs/mock-data.md`](docs/mock-data.md).
 

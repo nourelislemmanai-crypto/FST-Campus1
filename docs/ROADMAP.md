@@ -264,7 +264,12 @@ du 5 décembre 2026 : opérations base de données suspendues). Les 12 modules
 de la feuille de route existent en version démo sur les routes `/modules/*`
 (données fictives en `localStorage`, voir `docs/mock-data.md`), plus les
 routes réelles Annonces (`/annonces`, `/espace/enseignant/annonces`,
-`/espace/administration/annonces`).
+`/espace/administration/annonces`) — et, depuis le 5 décembre 2026, 9 modules
+supplémentaires : Planificateur, Communauté, Messagerie, Notifications,
+Favoris, Notes, Flashcards, Calendrier et Services aux étudiants, soit
+**21 modules** et 39 routes (+ 404), avec les espaces par matière
+(`/matieres`, `/cours/:subjectId`) et les tableaux de bord par rôle
+retravaillés en espaces de travail modulaires.
 
 Les modules **Communauté, Messagerie, Notifications et Planificateur
 d’étude**, absents de la carte initiale des modules, existent désormais en

@@ -77,11 +77,12 @@ export default function AdminDashboardPage() {
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
             />
+            {/* D19 — display-only card: no students page exists, so
+                the count must not link anywhere (it used to point at
+                /modules/structure, the wrong destination). */}
             <StatCard
               label={copy.dashboards.demoStudents}
               value={String(students.items.length)}
-              to="/modules/structure"
-              linkLabel={copy.dashboards.viewAll}
             />
             <StatCard
               label={copy.dashboards.demoAnnouncements}

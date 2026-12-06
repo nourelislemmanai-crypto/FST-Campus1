@@ -422,7 +422,7 @@ export default function DocumentsPage() {
                     size="sm"
                     onClick={() => download(item)}
                   >
-                    {copy.common.download}
+                    {copy.common.download} · {copy.common.demoBadge} (.txt)
                   </Button>
                   <Button
                     variant="ghost"
@@ -484,7 +484,7 @@ export default function DocumentsPage() {
                 {copy.common.close}
               </Button>
               <Button onClick={() => download(preview)}>
-                {copy.common.download}
+                {copy.common.download} · {copy.common.demoBadge} (.txt)
               </Button>
             </>
           ) : null

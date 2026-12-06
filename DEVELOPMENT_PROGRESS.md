@@ -11,7 +11,7 @@ Dernière mise à jour : 6 décembre 2026
 | 3. Initialisation du projet | ✅ Terminée | Structure, Vite + React + TS, Tailwind, React Router, Git, documentation |
 | 4. Socle UI | ✅ Terminée | Design system, layouts, accueil, navigation responsive, FR/AR + RTL |
 | 5. Supabase | 🟡 Préparée | Intégration, schéma, RLS et auth prêts ; opérations base suspendues, migrations non appliquées |
-| 6. Modules principaux | ✅ Démo terminée | 21 modules en démo frontend (localStorage) : 12 modules de la feuille de route + 5 transverses + 4 nouveaux (Notes, Flashcards, Calendrier, Services) ; 34 collections, 39 routes (+ 404) ; aucun module branché sur Supabase, opérations base suspendues |
+| 6. Modules principaux | ✅ Démo terminée | 21 modules en démo frontend (localStorage) : 12 modules de la feuille de route + 5 transverses + 4 nouveaux (Notes, Flashcards, Calendrier, Services) ; 33 collections, 39 routes (+ 404) ; aucun module branché sur Supabase, opérations base suspendues |
 | 6b. Documentation | ✅ Terminée | `docs/architecture.md`, `docs/mock-data.md`, `docs/testing.md`, `docs/future-supabase-integration.md` ; registre des modules et feuille de route mis à jour |
 | 7. Tests | 🟡 Partielle | QA navigateur Mode Démo (5 scénarios) et tableau de bord étudiant (15 vérifications + re-vérification 11/11) terminées le 6 décembre 2026, 0 bug restant ; auth réelle et uploads non testés |
 | 8. Déploiement web | ⏳ En attente | Préparation et mise en ligne |
@@ -365,7 +365,9 @@ Branche `feat/frontend-demo-12-modules`, commits `99d8332` → `2e9798b`
       (`8fa1a25`) ; initialisation du chargement auth et typage des lignes
       de service (`2e9798b`).
 - [x] Couche démo : `web/src/features/demo/` — `seed.ts` (données fictives),
-      `store.ts` (`localStorage`, clé `fst-campus-demo-db-v1`, latence 220 ms,
+      `store.ts` (`localStorage`, clé `fst-campus-demo-db-v2` — v1 → v2 en
+      Phase 0, 6 décembre 2026 : le changement de clé efface les données
+      démo locales existantes au premier chargement, latence 220 ms,
       `resetDemoData()`), `useDemoCollection`, `useFavourites`, `types.ts`.
 - [x] Hub des modules `/modules` avec les 17 pages démo `/modules/*` et
       bouton de réinitialisation des données démo.
@@ -516,7 +518,7 @@ Commits `4d7ee44` → `52ddd43` (7 commits), branche
       du jour, Pomodoro circulaire, tâches, notes, flashcards,
       calendrier, progression, événements à venir.
 - [x] Nouvelles collections démo : `studyNotes`, `flashcardDecks`,
-      `flashcards`, `calendarEvents` — 30 → **34 collections**,
+      `flashcards`, `calendarEvents` — 29 → **33 collections**,
       17 → **21 modules**, 33 → **39 routes** (+ 404).
 
 | Vérification | Résultat |

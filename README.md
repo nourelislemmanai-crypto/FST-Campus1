@@ -110,7 +110,9 @@ construit avec la variable activée. En Mode Démo, l’authentification
 réelle est remplacée par des profils fictifs clairement identifiés
 (`demo.etudiant@demo.fstsbz-campus`, `demo.enseignant@…`,
 `demo.admin@…`) ; les actions démo n’écrivent que dans le magasin local
-(`localStorage`, clé `fst-campus-demo-db-v1`). L’inscription, la
+(`localStorage`, clé `fst-campus-demo-db-v2` — v1 → v2 en Phase 0,
+6 décembre 2026 : le changement de clé efface les données démo locales
+existantes au premier chargement). L’inscription, la
 réinitialisation du mot de passe et la modification du profil affichent
 une notice « indisponible en démo » au lieu d’un formulaire réel. Voir
 [`docs/demo-mode-plan.md`](docs/demo-mode-plan.md).

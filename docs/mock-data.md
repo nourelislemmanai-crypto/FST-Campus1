@@ -12,14 +12,22 @@ salles, notes, examens, étudiants ou enseignants réels).
 | Données initiales (seed) | `web/src/features/demo/seed.ts` (`seedDatabase`) |
 | Types des collections | `web/src/features/demo/types.ts` (`DemoDatabase`, 33 collections) |
 | Magasin local | `web/src/features/demo/store.ts` |
-| Clé `localStorage` | `fst-campus-demo-db-v1` |
+| Clé `localStorage` | `fst-campus-demo-db-v2` (v1 → v2 en Phase 0, 6 décembre 2026 — voir ci-dessous) |
 | Latence simulée | 220 ms par opération (`LATENCY_MS` dans `store.ts`) |
 | Accès | `useDemoCollection` (`useDemoCollection.ts`), `useFavourites` (`useFavourites.ts`) |
 | Synchronisation | `subscribeCollection` (`store.ts`) : chaque écriture notifie toutes les instances de la collection, qui re-listent sans rechargement |
 | Profils fictifs (Mode Démo) | `web/src/features/auth/demoUsers.ts` (`DEMO_USERS` : Étudiante / Enseignant / Administrateur Démo) |
 | Session démo | `localStorage`, clé `fst-campus-demo-session` |
 
-Au premier chargement, le magasin copie le seed dans `localStorage`. Les
+Au premier chargement, le magasin copie le seed dans `localStorage`. Le
+6 décembre 2026 (Phase 0, commit `5626083`), la clé est passée de
+`fst-campus-demo-db-v1` à `fst-campus-demo-db-v2` : l’ancienne clé n’étant
+plus lue, les données démo locales existantes sont effacées et re-semées
+à partir du seed corrigé au premier chargement après le changement.
+C’est ce changement de clé qui permet aux corrections du seed de la
+Phase 0 d’atteindre les navigateurs déjà semés sous v1 (une simple
+correction du seed ne suffit pas : `readDatabase` fusionne les
+collections stockées par-dessus le seed frais). Les
 modifications faites dans l’interface (création, favori, tâche, message, …)
 sont persistées dans le navigateur uniquement : rien n’est envoyé à un
 serveur, et rien n’est partagé entre navigateurs ou appareils. Depuis le
@@ -76,6 +84,42 @@ Les collections `studyTasks`, `studySessions`, `communityPosts`,
 `chapters` et `gradeAudit` au lot C ; `studyNotes`, `flashcardDecks`,
 `flashcards` et `calendarEvents` lors de l’extension « espaces matières,
 notes, flashcards, calendrier, services » (5 décembre 2026).
+
+### Suppressions et corrections du seed — Phase 0 (6 décembre 2026)
+
+Les enregistrements seed suivants ont été supprimés ou vidés pendant la
+Phase 0 (commits `a2f29b7`, `be62d13`, `5626083`, `4f96cf6`). Les volumes
+du tableau ci-dessus sont ceux **après** ces suppressions :
+
+- **Messagerie (D15, `be62d13`)** — conversation `conv-3` (« Atelier
+  React — organisation », participants « Étudiant démo » /
+  « Club Démo Tech ») supprimée, avec ses 2 messages `msg-5` et `msg-6`.
+  Le seed passe de 3 à 2 conversations et de 6 à 4 messages. Il ne
+  subsiste donc plus aucune conversation adressée à un nom de club ;
+  seules `conv-1` et `conv-2` subsistent.
+- **Ressources (D2, `a2f29b7`)** — les 2 URL mortes
+  `https://example.invalid/demo/video-introduction-web` (`res-9`) et
+  `https://example.invalid/demo/lien-externe-react` (`res-10`) ont été
+  retirées du seed (champ `url` supprimé) ; aucune adresse
+  `example.invalid` ne subsiste dans le seed.
+- **Objets trouvés (D7, `5626083`)** — le contact des 6 objets seed
+  (`lf-1` à `lf-6`) a été vidé (`contact: ''`, ancienne valeur
+  `demo.objets@example.invalid`). Les objets s’affichent donc sans
+  contact par défaut ; le formulaire de déclaration avertit que le
+  contact saisi est public.
+- **Communauté et messagerie (D14/D17, `5626083`)** — `authorId: null`
+  ajouté aux 4 publications seed, aux 4 commentaires seed et aux
+  4 messages seed restants : ces contenus n’ont plus de propriétaire et
+  sont en lecture seule (la modification / suppression est réservée à
+  l’auteur, donc impossible pour le contenu seed). Le nom d’auteur
+  affiché (« Étudiant démo », « Étudiante démo », « Enseignant démo »)
+  reste un libellé de démonstration, pas une attribution à un compte.
+- **Corrigés d’examens (D9, `4f96cf6`)** — pas une suppression de seed :
+  le badge / libellé « Corrigé » a été retiré de l’affichage des cartes
+  d’examen et le drapeau corrigé retiré de l’éditeur. Les données
+  `hasCorrection` restent dans le seed (4 sujets sur 9, libellés
+  « Correction de démonstration — exemple, non officielle ») ; la
+  politique de visibilité des corrigés reste une décision ouverte.
 
 ### Organisation des documents et des ressources
 
@@ -150,7 +194,7 @@ backend) : toutes les moyennes et tous les badges de statut suivent.
 - Bouton de réinitialisation dans le hub des modules (`/modules`,
   `pages/modules/ModulesHubPage.tsx`), qui appelle `resetDemoData()`
   (`features/demo/store.ts`).
-- `resetDemoData()` efface la clé `fst-campus-demo-db-v1` et recharge le seed
+- `resetDemoData()` efface la clé `fst-campus-demo-db-v2` et recharge le seed
   initial. Les modifications locales sont perdues ; c’est le comportement
   attendu. La réinitialisation notifie toutes les collections : chaque
   composant qui lit le magasin se met à jour sans rechargement.

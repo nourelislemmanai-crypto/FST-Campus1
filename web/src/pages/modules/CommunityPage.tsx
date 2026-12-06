@@ -12,13 +12,29 @@ import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate } from '../../features/demo/utils'
 import { SEEN_POSTS_KEY } from '../../features/demo/communitySeen'
+import {
+  canViewGroup,
+  countRevisionGroupsCreatedBy,
+  creatableGroupTypes,
+  groupMemberCount,
+  groupPostStats,
+  isAcademicGroupType,
+  isGroupMember,
+  MAX_REVISION_GROUPS_PER_USER,
+  myGroupsForUser,
+  visibleGroupsForUser,
+  visiblePostsForUser,
+} from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type {
   CommunityComment,
+  CommunityGroup,
+  CommunityGroupType,
   CommunityPost,
+  ExamSession,
   PostReactionKind,
   ReportReason,
   ReportTargetType,
@@ -28,7 +44,10 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 interface PostDraft {
   title: string
   body: string
+  /** Legacy theme label (kept for the badge on seeded posts). */
   group: string
+  /** Real group id, '' = public post without a group. */
+  groupId: string
   anonymous: boolean
   kind: 'discussion' | 'question'
 }
@@ -36,9 +55,29 @@ interface PostDraft {
 const emptyDraft: PostDraft = {
   title: '',
   body: '',
-  group: 'entraide',
+  group: 'general',
+  groupId: '',
   anonymous: false,
   kind: 'discussion',
+}
+
+interface GroupDraft {
+  name: string
+  type: CommunityGroupType
+  visibility: 'public' | 'request' | 'invite'
+  subjectId: string
+  session: ExamSession
+  endsAt: string
+}
+
+const GROUP_TYPE_ICON: Record<CommunityGroupType, string> = {
+  class: '🎓',
+  specialty: '🧪',
+  level: '📶',
+  subject: '📚',
+  revision: '📝',
+  exam_revision: '📅',
+  teacher_official: '📢',
 }
 
 /**
@@ -88,6 +127,9 @@ export default function CommunityPage() {
   const reactions = useDemoCollection('postReactions')
   const reports = useDemoCollection('communityReports')
   const moderation = useDemoCollection('moderationActions')
+  const groups = useDemoCollection('communityGroups')
+  const memberships = useDemoCollection('groupMemberships')
+  const subjects = useDemoCollection('subjects')
   const favourites = useFavourites()
 
   // D6/D14/D17 — authorship and ownership come from the shared demo
@@ -109,7 +151,7 @@ export default function CommunityPage() {
     isOwnAuthorId(comment.authorId)
 
   const [search, setSearch] = useState('')
-  const [group, setGroup] = useState('all')
+  const [groupFilter, setGroupFilter] = useState('all')
   const [sort, setSort] = useState<SortKey>('recent')
   const [unansweredOnly, setUnansweredOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -138,6 +180,20 @@ export default function CommunityPage() {
   const [reportReason, setReportReason] = useState<ReportReason>('spam')
   const [reportDetail, setReportDetail] = useState('')
   const [reportNotice, setReportNotice] = useState('')
+  // Lot 3 (L3.2): « Mes groupes » + création de groupe.
+  const [groupSearch, setGroupSearch] = useState('')
+  const [createGroupOpen, setCreateGroupOpen] = useState(false)
+  const [groupDraft, setGroupDraft] = useState<GroupDraft>({
+    name: '',
+    type: 'revision',
+    visibility: 'public',
+    subjectId: '',
+    session: 'normal',
+    endsAt: '',
+  })
+  const [groupFormError, setGroupFormError] = useState('')
+  const [groupNotice, setGroupNotice] = useState('')
+  const [createdGroupId, setCreatedGroupId] = useState<string | null>(null)
 
   usePageTitle(copy.community.title)
 
@@ -147,20 +203,30 @@ export default function CommunityPage() {
   // when the list changes afterwards — the previous effect re-ran on
   // every change of posts.items, so a post created during the visit
   // was marked seen immediately and the badge could never exceed 0.
+  // Lot 3: mark ONLY the posts this user is allowed to see — a post
+  // inside a restricted group the user is not a member of must never
+  // be marked seen (nor counted by the badge, see communitySeen.ts).
   const seenMarkedForVisitRef = useRef(false)
   useEffect(() => {
     if (seenMarkedForVisitRef.current) return
-    if (posts.loading) return
+    if (posts.loading || groups.loading || memberships.loading) return
     seenMarkedForVisitRef.current = true
     try {
       localStorage.setItem(
         SEEN_POSTS_KEY,
-        JSON.stringify(posts.items.map((item) => item.id)),
+        JSON.stringify(
+          visiblePostsForUser(
+            posts.items,
+            groups.items,
+            memberships.items,
+            sessionProfileId,
+          ).map((item) => item.id),
+        ),
       )
     } catch {
       // Storage unavailable: the badge simply never shows.
     }
-  }, [posts.loading, posts.items])
+  }, [posts.loading, posts.items, groups.loading, groups.items, memberships.loading, memberships.items, sessionProfileId])
 
   const selected = posts.items.find((item) => item.id === selectedId) ?? null
 
@@ -197,10 +263,25 @@ export default function CommunityPage() {
       const current = commentTextByPost.get(comment.postId) ?? ''
       commentTextByPost.set(comment.postId, `${current} ${comment.body}`)
     }
-    const list = posts.items
+    // Lot 3 (L3.1): the feed only ever shows posts the user is
+    // allowed to see — posts of restricted groups the user is not a
+    // member of are invisible here (guard at the store level, via
+    // the helper, on top of the UI filter below).
+    const list = visiblePostsForUser(
+      posts.items,
+      groups.items,
+      memberships.items,
+      sessionProfileId,
+    )
       .filter((item) => canSeePost(item))
       .filter((item) => {
-        if (group !== 'all' && item.group !== group) return false
+        if (groupFilter === 'none' && item.groupId) return false
+        if (
+          groupFilter !== 'all' &&
+          groupFilter !== 'none' &&
+          item.groupId !== groupFilter
+        )
+          return false
         if (unansweredOnly) {
           if (item.kind !== 'question') return false
           if (acceptedCommentFor(item.id)) return false
@@ -236,7 +317,7 @@ export default function CommunityPage() {
         bySort(left, right),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts.items, comments.items, group, query, sort, unansweredOnly, isDemoAdmin])
+  }, [posts.items, comments.items, groups.items, memberships.items, groupFilter, query, sort, unansweredOnly, isDemoAdmin, sessionProfileId])
 
   const selectedComments = useMemo(
     () =>
@@ -288,16 +369,57 @@ export default function CommunityPage() {
     return <Badge tone={tone}>{label}</Badge>
   }
 
-  // D13 — the four values (Entraide / Ressources / Projets / Général)
-  // are topic tags on a post, not groups: no group exists behind any
-  // of them. The stored field is still named `group` (legacy demo
-  // field); only the visible label/copy changes. Per §6 decision 8
-  // the label is « Thème » (FR) / « الموضوع » (AR).
-  const topicLabel = language === 'ar' ? 'الموضوع' : 'Thème'
+  // D13 — CLOSED by Lot 3 (L3.1): the « Thème » selector is gone.
+  // Posts now carry a real `groupId` (or none = public post). The
+  // stored legacy field `group` is kept only as the theme badge shown
+  // on the seeded posts; it no longer drives any filter or form.
   const pageDescription =
     language === 'ar'
-      ? 'منتدى تجريبي: انشر وعلّق وتفاعل. المنشورات مصنّفة حسب الموضوع، لا حسب المجموعة: لا توجد مجموعات بعد.'
-      : 'Forum de démonstration : publiez, commentez et réagissez. Les publications sont classées par thème, pas par groupe : aucun groupe n’existe encore.'
+      ? 'منتدى تجريبي: انشر وعلّق وتفاعل، في المجتمع العام أو داخل مجموعاتك. المنشورات داخل مجموعة مقيّدة لا يراها إلا أعضاؤها.'
+      : 'Forum de démonstration : publiez, commentez et réagissez, dans la communauté publique ou dans vos groupes. Les publications d’un groupe restreint ne sont visibles que par ses membres.'
+
+  // --- Groups (Lot 3, L3.2) ---------------------------------------------
+  const visibleGroups = useMemo(
+    () =>
+      visibleGroupsForUser(
+        groups.items,
+        memberships.items,
+        sessionProfileId,
+      ),
+    [groups.items, memberships.items, sessionProfileId],
+  )
+  const myGroups = useMemo(
+    () =>
+      myGroupsForUser(groups.items, memberships.items, sessionProfileId),
+    [groups.items, memberships.items, sessionProfileId],
+  )
+  const groupById = useMemo(
+    () => new Map(groups.items.map((item) => [item.id, item])),
+    [groups.items],
+  )
+  const myMembership = (groupId: string) =>
+    sessionProfileId === null
+      ? undefined
+      : memberships.items.find(
+          (row) => row.groupId === groupId && row.userId === sessionProfileId,
+        )
+  /** Groups the session may post in: the ones it is an active member of. */
+  const postableGroups = useMemo(
+    () =>
+      groups.items.filter((item) =>
+        isGroupMember(memberships.items, item.id, sessionProfileId ?? ''),
+      ),
+    [groups.items, memberships.items, sessionProfileId],
+  )
+  const creatableTypes = useMemo(
+    () => creatableGroupTypes(role, isDemoAdmin),
+    [role, isDemoAdmin],
+  )
+  const subjectLabel = (subjectId?: string) => {
+    const subject = subjects.items.find((item) => item.id === subjectId)
+    if (!subject) return subjectId ?? ''
+    return `${subject.code} — ${subject.name[language] ?? subject.name.fr}`
+  }
   const loginToParticipateNote =
     language === 'ar'
       ? 'القراءة مفتوحة للجميع، لكن النشر أو التعليق يتطلب تسجيل الدخول.'
@@ -414,6 +536,7 @@ export default function CommunityPage() {
       title: item.title,
       body: item.body,
       group: item.group,
+      groupId: item.groupId ?? '',
       anonymous: item.anonymous,
       kind: item.kind ?? 'discussion',
     })
@@ -428,10 +551,33 @@ export default function CommunityPage() {
       setFormError(copy.common.required)
       return
     }
+    // Lot 3: a post is created in ONE place (this handler), so the
+    // L3.5/L3.6 guards (rate limit, duplicate) can decorate it later
+    // without touching the group page: GroupPage reuses this exact
+    // creation shape (same payload, same single call site per page).
+    // Defence in depth: the group selector only offers groups the
+    // session is an active member of — a forged groupId is refused.
+    // On edit the group cannot change (selector hidden), so the
+    // membership check only applies to creation.
+    const targetGroupId = draft.groupId || undefined
+    if (
+      !editing &&
+      targetGroupId &&
+      !isGroupMember(memberships.items, targetGroupId, sessionProfileId ?? '')
+    ) {
+      setFormError(copy.groups.cannotPostInGroup)
+      return
+    }
+    const targetGroup = targetGroupId
+      ? groupById.get(targetGroupId)
+      : undefined
     const payload = {
       title: draft.title.trim(),
       body: draft.body.trim(),
-      group: draft.group,
+      // Legacy theme badge: the group name for a group post, so the
+      // badge stays meaningful; 'general' for a public post.
+      group: targetGroup ? targetGroup.name : 'general',
+      groupId: targetGroupId ?? null,
       anonymous: draft.anonymous,
       kind: draft.kind,
     }
@@ -448,6 +594,108 @@ export default function CommunityPage() {
       })
     setEditorOpen(false)
     setSaved(true)
+  }
+
+  // --- Group membership + creation (Lot 3, L3.2) ------------------------
+  const handleJoinGroup = async (group: CommunityGroup) => {
+    if (!canWrite || sessionProfileId === null) return
+    if (myMembership(group.id)) return
+    if (group.visibility === 'invite') return
+    await memberships.create({
+      id: createId('gm'),
+      groupId: group.id,
+      userId: sessionProfileId,
+      role: 'member',
+      status: group.visibility === 'public' ? 'active' : 'pending',
+      createdAt: new Date().toISOString().slice(0, 10),
+    })
+    setGroupNotice(
+      group.visibility === 'public'
+        ? copy.groups.joined
+        : copy.groups.joinRequested,
+    )
+  }
+
+  const handleWithdrawRequest = async (group: CommunityGroup) => {
+    const row = myMembership(group.id)
+    if (!row || row.status !== 'pending') return
+    await memberships.remove(row.id)
+    setGroupNotice(copy.groups.leftGroup)
+  }
+
+  const handleAcceptInvitation = async (group: CommunityGroup) => {
+    const row = myMembership(group.id)
+    if (!row || row.status !== 'invited') return
+    await memberships.update(row.id, { status: 'active' })
+    setGroupNotice(copy.groups.invitationAccepted)
+  }
+
+  const handleCreateGroup = async () => {
+    if (!canWrite || sessionProfileId === null) return
+    if (!creatableTypes.includes(groupDraft.type)) return
+    if (!groupDraft.name.trim()) {
+      setGroupFormError(copy.common.required)
+      return
+    }
+    const needsSubject = ['subject', 'teacher_official', 'exam_revision'].includes(
+      groupDraft.type,
+    )
+    if (needsSubject && !groupDraft.subjectId) {
+      setGroupFormError(copy.groups.subjectRequired)
+      return
+    }
+    if (groupDraft.type === 'exam_revision' && !groupDraft.endsAt) {
+      setGroupFormError(copy.groups.endsAtRequired)
+      return
+    }
+    if (
+      groupDraft.type === 'revision' &&
+      countRevisionGroupsCreatedBy(groups.items, sessionProfileId) >=
+        MAX_REVISION_GROUPS_PER_USER
+    ) {
+      setGroupFormError(copy.groups.revisionLimit)
+      return
+    }
+    // Academic groups carry the « (Démo) » suffix in their name, like
+    // the seeded groups — no group is ever presented as official.
+    const name = isAcademicGroupType(groupDraft.type)
+      ? `${groupDraft.name.trim()} (Démo)`
+      : groupDraft.name.trim()
+    const id = createId('cgroup')
+    await groups.create({
+      id,
+      name,
+      type: groupDraft.type,
+      visibility: groupDraft.visibility,
+      subjectId: needsSubject ? groupDraft.subjectId : undefined,
+      session:
+        groupDraft.type === 'exam_revision' ? groupDraft.session : undefined,
+      endsAt:
+        groupDraft.type === 'exam_revision' ? groupDraft.endsAt : undefined,
+      createdBy: sessionProfileId,
+      createdAt: new Date().toISOString().slice(0, 10),
+    })
+    // The creator becomes the manager of the group (active).
+    await memberships.create({
+      id: createId('gm'),
+      groupId: id,
+      userId: sessionProfileId,
+      role: 'manager',
+      status: 'active',
+      createdAt: new Date().toISOString().slice(0, 10),
+    })
+    setGroupDraft({
+      name: '',
+      type: 'revision',
+      visibility: 'public',
+      subjectId: '',
+      session: 'normal',
+      endsAt: '',
+    })
+    setGroupFormError('')
+    setCreateGroupOpen(false)
+    setCreatedGroupId(id)
+    setGroupNotice(copy.groups.createSuccess)
   }
 
   const handlePin = async (post: CommunityPost, pinned: boolean) => {
@@ -597,14 +845,20 @@ export default function CommunityPage() {
     favourites.loading ||
     reactions.loading ||
     reports.loading ||
-    moderation.loading
+    moderation.loading ||
+    groups.loading ||
+    memberships.loading ||
+    subjects.loading
   const error =
     posts.error ||
     comments.error ||
     favourites.error ||
     reactions.error ||
     reports.error ||
-    moderation.error
+    moderation.error ||
+    groups.error ||
+    memberships.error ||
+    subjects.error
   const reload = () => {
     posts.reload()
     comments.reload()
@@ -612,10 +866,28 @@ export default function CommunityPage() {
     reactions.reload()
     reports.reload()
     moderation.reload()
+    groups.reload()
+    memberships.reload()
+    subjects.reload()
   }
 
   const deletingComment =
     comments.items.find((item) => item.id === deletingCommentId) ?? null
+
+  // Lot 3: defence in depth — a selected post inside a restricted
+  // group the session cannot view (or whose group no longer exists)
+  // shows the empty state, never its content.
+  const selectedGroup =
+    selected?.groupId !== undefined && selected.groupId !== null
+      ? groupById.get(selected.groupId)
+      : undefined
+  const selectedVisible =
+    selected !== null &&
+    canSeePost(selected) &&
+    (selected.groupId === undefined ||
+      selected.groupId === null ||
+      (selectedGroup !== undefined &&
+        canViewGroup(selectedGroup, memberships.items, sessionProfileId)))
 
   const reactionButtons = (post: CommunityPost) => (
     <div className="flex flex-wrap items-center gap-1" role="group" aria-label={copy.community.title}>
@@ -841,6 +1113,107 @@ export default function CommunityPage() {
     )
   }
 
+  // --- « Mes groupes » cards (Lot 3, L3.2) --------------------------------
+  const groupQuery = groupSearch.trim().toLowerCase()
+  const matchesGroupSearch = (item: CommunityGroup) =>
+    groupQuery === '' || item.name.toLowerCase().includes(groupQuery)
+  const discoverableGroups = useMemo(
+    () =>
+      visibleGroups.filter(
+        (item) =>
+          item.visibility === 'public' && !myMembership(item.id),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visibleGroups, memberships.items, sessionProfileId],
+  )
+
+  const renderGroupCard = (item: CommunityGroup) => {
+    const membership = myMembership(item.id)
+    const stats = groupPostStats(posts.items, item.id)
+    const memberCount = groupMemberCount(memberships.items, item.id)
+    return (
+      <Card key={item.id} className="flex flex-col p-5">
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="text-2xl">
+            {GROUP_TYPE_ICON[item.type]}
+          </span>
+          <div className="min-w-0 flex-1">
+            <Link
+              to={`/modules/community/groupes/${item.id}`}
+              className="text-base font-bold leading-snug text-campus-navy hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              {item.name}
+            </Link>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <Badge tone="blue">{copy.groups.types[item.type]}</Badge>
+              <Badge tone="neutral">
+                {copy.groups.visibilities[item.visibility]}
+              </Badge>
+              <Badge tone="accent">{copy.groups.demoBadge}</Badge>
+              {membership?.role === 'manager' ? (
+                <Badge tone="teal">{copy.groups.manager}</Badge>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-campus-navy/60">
+          {memberCount} {copy.groups.members}
+          {item.subjectId ? ` · ${subjectLabel(item.subjectId)}` : ''}
+        </p>
+        <p className="mt-1 flex-1 text-sm text-campus-navy/60">
+          {stats.count > 0
+            ? `${copy.groups.recentActivity.replace('{count}', String(stats.count))}${
+                stats.latestAt
+                  ? ` · ${copy.groups.lastPost.replace('{date}', formatDate(stats.latestAt, language))}`
+                  : ''
+              }`
+            : copy.groups.noActivity}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-campus-navy/10 pt-3">
+          {membership?.status === 'active' ? (
+            <Link
+              to={`/modules/community/groupes/${item.id}`}
+              className="inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              {copy.groups.openGroup}
+            </Link>
+          ) : membership?.status === 'pending' ? (
+            <>
+              <Badge tone="accent">{copy.groups.requestPending}</Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleWithdrawRequest(item)}
+              >
+                {copy.groups.requestWithdraw}
+              </Button>
+            </>
+          ) : membership?.status === 'invited' ? (
+            <>
+              <Badge tone="accent">{copy.groups.invitationReceived}</Badge>
+              <Button
+                size="sm"
+                onClick={() => void handleAcceptInvitation(item)}
+              >
+                {copy.groups.acceptInvitation}
+              </Button>
+            </>
+          ) : item.visibility === 'invite' ? (
+            <p className="text-xs leading-5 text-campus-navy/55">
+              {copy.groups.inviteOnlyNote}
+            </p>
+          ) : canWrite ? (
+            <Button size="sm" onClick={() => void handleJoinGroup(item)}>
+              {item.visibility === 'public'
+                ? copy.groups.join
+                : copy.groups.request}
+            </Button>
+          ) : null}
+        </div>
+      </Card>
+    )
+  }
+
   return (
     <DemoPage
       title={copy.community.title}
@@ -881,16 +1254,24 @@ export default function CommunityPage() {
       >
         {copy.community.demoNote}
       </p>
-      {saved || reportNotice ? (
+      {saved || reportNotice || groupNotice ? (
         <p
           role="status"
           className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
         >
-          {reportNotice || copy.common.saved}
+          {reportNotice || groupNotice || copy.common.saved}{' '}
+          {createdGroupId && groupNotice ? (
+            <Link
+              to={`/modules/community/groupes/${createdGroupId}`}
+              className="font-bold underline underline-offset-2 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              {copy.groups.createSuccessOpen}
+            </Link>
+          ) : null}
         </p>
       ) : null}
       {selected ? (
-        canSeePost(selected) ? (
+        selectedVisible ? (
           <div>
             <Button variant="outline" size="sm" onClick={() => setSelectedId(null)}>
               ← {copy.community.backToPosts}
@@ -898,6 +1279,14 @@ export default function CommunityPage() {
             <Card className="mt-4 p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="blue">{groupLabel(selected.group)}</Badge>
+                {selected.groupId && selectedGroup ? (
+                  <Link
+                    to={`/modules/community/groupes/${selected.groupId}`}
+                    className="inline-flex items-center gap-1 rounded-full bg-campus-blue/10 px-2.5 py-1 text-xs font-bold text-campus-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                  >
+                    👥 {selectedGroup.name}
+                  </Link>
+                ) : null}
                 {selected.kind === 'question' ? (
                   <Badge tone="navy">{copy.community.kindQuestion}</Badge>
                 ) : (
@@ -1058,6 +1447,215 @@ export default function CommunityPage() {
         )
       ) : (
         <>
+          {/* Lot 3 (L3.2) — « Mes groupes » + découverte + création. */}
+          <section aria-label={copy.groups.title} className="mb-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-lg font-bold text-campus-navy">
+                {copy.groups.myGroups}
+              </h2>
+              <div className="ms-auto w-full sm:w-72">
+                <input
+                  type="search"
+                  value={groupSearch}
+                  onChange={(event) => setGroupSearch(event.target.value)}
+                  placeholder={copy.groups.myGroupsSearch}
+                  aria-label={copy.groups.myGroupsSearch}
+                  className="w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/35 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+                />
+              </div>
+            </div>
+            {isLoggedIn ? (
+              myGroups.filter(matchesGroupSearch).length === 0 ? (
+                <p className="mt-3 text-sm text-campus-navy/55">
+                  <span className="font-semibold text-campus-navy">
+                    {copy.groups.myGroupsEmpty}
+                  </span>{' '}
+                  {copy.groups.myGroupsEmptyText}
+                </p>
+              ) : (
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  {myGroups
+                    .filter(matchesGroupSearch)
+                    .map((item) => renderGroupCard(item))}
+                </div>
+              )
+            ) : null}
+            {discoverableGroups.filter(matchesGroupSearch).length > 0 ? (
+              <>
+                <h3 className="mt-6 text-base font-bold text-campus-navy">
+                  {copy.groups.discoverGroups}
+                </h3>
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  {discoverableGroups
+                    .filter(matchesGroupSearch)
+                    .map((item) => renderGroupCard(item))}
+                </div>
+              </>
+            ) : null}
+            {creatableTypes.length > 0 ? (
+              <div className="mt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const next = !createGroupOpen
+                    setCreateGroupOpen(next)
+                    if (next) {
+                      // Default type = first type this role may create.
+                      setGroupDraft((current) => ({
+                        ...current,
+                        type: creatableTypes[0],
+                      }))
+                      setGroupFormError('')
+                    }
+                  }}
+                >
+                  {copy.groups.create}
+                </Button>
+                {createGroupOpen ? (
+                  <Card className="mt-3 p-5">
+                    <p className="text-xs leading-5 text-campus-navy/55">
+                      {copy.groups.createHint}
+                    </p>
+                    <div className="mt-4 space-y-4">
+                      <FormField
+                        label={copy.groups.fieldName}
+                        value={groupDraft.name}
+                        maxLength={80}
+                        onChange={(event) =>
+                          setGroupDraft((current) => ({
+                            ...current,
+                            name: event.target.value,
+                          }))
+                        }
+                        required
+                      />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <SelectField
+                          label={copy.groups.fieldType}
+                          value={groupDraft.type}
+                          onChange={(event) =>
+                            setGroupDraft((current) => ({
+                              ...current,
+                              type: event.target.value as CommunityGroupType,
+                            }))
+                          }
+                          options={creatableTypes.map((type) => ({
+                            value: type,
+                            label: copy.groups.types[type],
+                          }))}
+                        />
+                        <SelectField
+                          label={copy.groups.fieldVisibility}
+                          value={groupDraft.visibility}
+                          onChange={(event) =>
+                            setGroupDraft((current) => ({
+                              ...current,
+                              visibility: event.target.value as
+                                | 'public'
+                                | 'request'
+                                | 'invite',
+                            }))
+                          }
+                          options={[
+                            {
+                              value: 'public',
+                              label: copy.groups.visibilities.public,
+                            },
+                            {
+                              value: 'request',
+                              label: copy.groups.visibilities.request,
+                            },
+                            {
+                              value: 'invite',
+                              label: copy.groups.visibilities.invite,
+                            },
+                          ]}
+                        />
+                      </div>
+                      {['subject', 'teacher_official', 'exam_revision'].includes(
+                        groupDraft.type,
+                      ) ? (
+                        <SelectField
+                          label={copy.groups.fieldSubject}
+                          value={groupDraft.subjectId}
+                          onChange={(event) =>
+                            setGroupDraft((current) => ({
+                              ...current,
+                              subjectId: event.target.value,
+                            }))
+                          }
+                          options={[
+                            {
+                              value: '',
+                              label: copy.groups.subjectPlaceholder,
+                            },
+                            ...subjects.items.map((item) => ({
+                              value: item.id,
+                              label: `${item.code} — ${item.name[language] ?? item.name.fr}`,
+                            })),
+                          ]}
+                        />
+                      ) : null}
+                      {groupDraft.type === 'exam_revision' ? (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <SelectField
+                            label={copy.groups.fieldSession}
+                            value={groupDraft.session}
+                            onChange={(event) =>
+                              setGroupDraft((current) => ({
+                                ...current,
+                                session: event.target.value as ExamSession,
+                              }))
+                            }
+                            options={(
+                              Object.entries(
+                                copy.exams.sessions,
+                              ) as [ExamSession, string][]
+                            ).map(([value, label]) => ({ value, label }))}
+                          />
+                          <FormField
+                            label={copy.groups.fieldEndsAt}
+                            type="date"
+                            value={groupDraft.endsAt}
+                            onChange={(event) =>
+                              setGroupDraft((current) => ({
+                                ...current,
+                                endsAt: event.target.value,
+                              }))
+                            }
+                            required
+                          />
+                        </div>
+                      ) : null}
+                      <p className="text-xs leading-5 text-campus-navy/50">
+                        {copy.groups.groupNameHint}
+                      </p>
+                      {groupFormError ? (
+                        <p
+                          role="alert"
+                          className="text-sm font-medium text-red-600"
+                        >
+                          {groupFormError}
+                        </p>
+                      ) : null}
+                      <div className="flex gap-2">
+                        <Button onClick={() => void handleCreateGroup()}>
+                          {copy.groups.create}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setCreateGroupOpen(false)}
+                        >
+                          {copy.common.cancel}
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+
           <DemoToolbar
             search={search}
             onSearchChange={setSearch}
@@ -1065,17 +1663,19 @@ export default function CommunityPage() {
             resultCount={filtered.length}
           >
             <DemoFilterSelect
-              label={topicLabel}
-              value={group}
-              onChange={setGroup}
+              label={copy.groups.groupFilterLabel}
+              value={groupFilter}
+              onChange={setGroupFilter}
               options={[
                 {
                   value: 'all',
-                  label: `${topicLabel} — ${copy.common.all}`,
+                  label: `${copy.groups.groupFilterLabel} — ${copy.common.all}`,
                 },
-                ...Object.entries(copy.community.groups).map(
-                  ([value, label]) => ({ value, label }),
-                ),
+                { value: 'none', label: copy.groups.filterNone },
+                ...visibleGroups.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                })),
               ]}
             />
             <DemoFilterSelect
@@ -1120,6 +1720,14 @@ export default function CommunityPage() {
                     <Card key={item.id} className="flex flex-col p-5">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="blue">{groupLabel(item.group)}</Badge>
+                        {item.groupId && groupById.get(item.groupId) ? (
+                          <Link
+                            to={`/modules/community/groupes/${item.groupId}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-campus-blue/10 px-2.5 py-1 text-xs font-bold text-campus-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                          >
+                            👥 {groupById.get(item.groupId)?.name}
+                          </Link>
+                        ) : null}
                         {item.kind === 'question' ? (
                           <Badge tone="navy">{copy.community.kindQuestion}</Badge>
                         ) : null}
@@ -1241,19 +1849,34 @@ export default function CommunityPage() {
             required
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label={topicLabel}
-              value={draft.group}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  group: event.target.value,
-                }))
-              }
-              options={Object.entries(copy.community.groups).map(
-                ([value, label]) => ({ value, label }),
-              )}
-            />
+            {editing ? (
+              <p className="rounded-xl border border-campus-navy/10 bg-campus-surface px-3.5 py-2.5 text-sm text-campus-navy/70">
+                <span className="font-semibold text-campus-navy">
+                  {copy.groups.groupFilterLabel} :{' '}
+                </span>
+                {editing.groupId && groupById.get(editing.groupId)
+                  ? groupById.get(editing.groupId)?.name
+                  : copy.groups.noGroup}
+              </p>
+            ) : (
+              <SelectField
+                label={copy.groups.groupFilterLabel}
+                value={draft.groupId}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    groupId: event.target.value,
+                  }))
+                }
+                options={[
+                  { value: '', label: copy.groups.noGroup },
+                  ...postableGroups.map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                  })),
+                ]}
+              />
+            )}
             <SelectField
               label={copy.community.kindLabel}
               value={draft.kind}
@@ -1278,8 +1901,8 @@ export default function CommunityPage() {
           </div>
           <p className="text-xs leading-5 text-campus-navy/50">
             {language === 'ar'
-              ? 'ستصل مجموعات النقاش مع المجتمع الكامل (المرحلة 9) — في الوقت الحالي، هذا يصنّف المنشور حسب الموضوع فقط.'
-              : 'Les groupes de discussion arrivent avec la communauté complète (Phase 9) — pour l’instant, ceci classe simplement la publication par thème.'}
+              ? 'النشر في مجموعة يجعل المنشور ظاهرًا لأعضائها فقط (المجموعات بطلب أو بدعوة). المجموعات مساحات تجريبية: بيانات محاكاة، ظاهرة في هذا المتصفح فقط.'
+              : 'Publier dans un groupe rend la publication visible uniquement par ses membres (groupes sur demande ou sur invitation). Les groupes sont des espaces de démonstration : données simulées, visibles dans ce navigateur uniquement.'}
           </p>
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">

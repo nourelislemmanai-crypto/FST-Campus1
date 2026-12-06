@@ -10,7 +10,7 @@ salles, notes, examens, étudiants ou enseignants réels).
 | Élément | Emplacement |
 |---|---|
 | Données initiales (seed) | `web/src/features/demo/seed.ts` (`seedDatabase`) |
-| Types des collections | `web/src/features/demo/types.ts` (`DemoDatabase`, 34 collections) |
+| Types des collections | `web/src/features/demo/types.ts` (`DemoDatabase`, 33 collections) |
 | Magasin local | `web/src/features/demo/store.ts` |
 | Clé `localStorage` | `fst-campus-demo-db-v1` |
 | Latence simulée | 220 ms par opération (`LATENCY_MS` dans `store.ts`) |
@@ -61,8 +61,8 @@ Comptés dans `seed.ts` (5 décembre 2026) :
 | `studySessions` | 3 | Sessions Pomodoro |
 | `communityPosts` | 4 | Publications de la communauté |
 | `communityComments` | 4 | Commentaires |
-| `conversations` | 3 | Conversations de messagerie |
-| `messages` | 6 | Messages |
+| `conversations` | 2 | Conversations de messagerie |
+| `messages` | 4 | Messages |
 | `notifications` | 5 | Notifications |
 | `favourites` | 4 | Favoris (clubs, ressources, …) |
 | `studyNotes` | 3 | Notes personnelles de révision (liées matière / chapitre) |

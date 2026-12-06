@@ -5,7 +5,7 @@ site web, application Android native et backend Supabase partagé.
 
 > **État actuel : Étape 6 — modules frontend démo.**
 > Les 21 modules existent en version démo
-> (routes `/modules/*`, données fictives en `localStorage`, 34 collections,
+> (routes `/modules/*`, données fictives en `localStorage`, 33 collections,
 > 39 routes + 404), plus les routes réelles Annonces (`/annonces`,
 > `/espace/enseignant/annonces`, `/espace/administration/annonces`),
 > les espaces par matière (`/matieres`, `/cours/:subjectId`) et les
@@ -15,7 +15,7 @@ site web, application Android native et backend Supabase partagé.
 > Supabase, aucune migration n’est appliquée, aucune donnée officielle
 > n’est inventée ou publiée. Les opérations base de données restent
 > suspendues. QA post-correctifs terminée le 6 décembre 2026 :
-> B1/B2/B3 confirmés corrigés, 39 routes + 404, CRUD 15/15, 0 erreur
+> B1/B2/B3 confirmés corrigés, 39 routes + 404, CRUD 24/24 (collections), 0 erreur
 > console ; 5 débordements 390 px corrigés et vérifiés ; 12 liens
 > officiels vérifiés actifs. Mode Démo explicite (`VITE_DEMO_MODE`,
 > serveur de développement uniquement, jamais en production) :

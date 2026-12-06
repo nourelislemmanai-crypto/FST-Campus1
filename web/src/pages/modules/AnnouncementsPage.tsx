@@ -9,9 +9,11 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
+import { Link } from 'react-router-dom'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type {
   Announcement,
   AnnouncementCategory,
@@ -44,6 +46,7 @@ const emptyDraft: AnnouncementDraft = {
 
 export default function AnnouncementsPage() {
   const { language, copy } = useDemoCopy()
+  const { isDemoAdmin } = useDemoIdentity()
   const collection = useDemoCollection('announcements')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -56,6 +59,18 @@ export default function AnnouncementsPage() {
   const [saved, setSaved] = useState(false)
 
   usePageTitle(copy.announcements.title)
+
+  // D16 — announcement writes are reserved to the admin demo
+  // session. Anyone else (visitor, student, teacher) reads the page
+  // with an honest note linking to login; no approval flow is
+  // invented — the admin demo publishes directly, as before.
+  // demoTranslations.ts is outside this fix's scope, so the note is
+  // inline FR/AR copy.
+  const adminOnlyNote =
+    language === 'ar'
+      ? 'إدارة الإعلانات محصورة بإدارة العرض التجريبي — سجّل الدخول بدور المسؤول للنشر أو التعديل أو الحذف.'
+      : 'La gestion des annonces est réservée à l’administration démo — connectez-vous avec le rôle administrateur pour publier, modifier ou supprimer.'
+  const loginLabel = language === 'ar' ? 'تسجيل الدخول' : 'Se connecter'
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -77,6 +92,7 @@ export default function AnnouncementsPage() {
   }, [collection.items, search, category, audience])
 
   const openCreate = () => {
+    if (!isDemoAdmin) return
     setEditing(null)
     setDraft(emptyDraft)
     setFormError('')
@@ -84,6 +100,9 @@ export default function AnnouncementsPage() {
   }
 
   const openEdit = (item: Announcement) => {
+    // Defence in depth: the buttons are hidden for non-admins, but
+    // the handler refuses as well.
+    if (!isDemoAdmin) return
     setEditing(item)
     setDraft({
       titleFr: item.title.fr,
@@ -99,6 +118,7 @@ export default function AnnouncementsPage() {
   }
 
   const handleSave = async () => {
+    if (!isDemoAdmin) return
     if (
       !draft.titleFr.trim() ||
       !draft.titleAr.trim() ||
@@ -153,9 +173,25 @@ export default function AnnouncementsPage() {
       title={copy.announcements.title}
       description={copy.announcements.description}
       actions={
-        <Button onClick={openCreate}>{copy.announcements.add}</Button>
+        isDemoAdmin ? (
+          <Button onClick={openCreate}>{copy.announcements.add}</Button>
+        ) : undefined
       }
     >
+      {!isDemoAdmin ? (
+        <p
+          role="note"
+          className="mb-5 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+        >
+          {adminOnlyNote}{' '}
+          <Link
+            to="/auth/login"
+            className="underline underline-offset-2 hover:text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+          >
+            {loginLabel}
+          </Link>
+        </p>
+      ) : null}
       <DemoToolbar
         search={search}
         onSearchChange={setSearch}
@@ -221,23 +257,25 @@ export default function AnnouncementsPage() {
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-campus-navy/10 pt-3">
                   <span className="text-xs text-campus-navy/45">{item.author}</span>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEdit(item)}
-                    >
-                      {copy.common.edit}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-red-600 hover:bg-red-50"
-                      onClick={() => setDeleting(item)}
-                    >
-                      {copy.common.delete}
-                    </Button>
-                  </div>
+                  {isDemoAdmin ? (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(item)}
+                      >
+                        {copy.common.edit}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:bg-red-50"
+                        onClick={() => setDeleting(item)}
+                      >
+                        {copy.common.delete}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               </Card>
             ))}
@@ -364,7 +402,7 @@ export default function AnnouncementsPage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting) return
+          if (!deleting || !isDemoAdmin) return
           void collection.remove(deleting.id)
           setDeleting(null)
         }}

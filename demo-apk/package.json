@@ -1,0 +1,14 @@
+{
+  "name": "fstsbz-campus-demo-apk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Capacitor shell (DEMO ONLY) wrapping the FSTSBZ Campus React frontend for the Hackathon demo APK. Not the Production Android app (native Java/XML lives in android/ in the future).",
+  "scripts": {
+    "sync": "cap sync",
+    "build-apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0"
+  }
+}

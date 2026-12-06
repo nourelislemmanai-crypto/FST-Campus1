@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FSTSBZ Campus Démo</string>
+    <string name="title_activity_main">FSTSBZ Campus Démo</string>
+    <string name="package_name">com.fstsbzcampus.demo</string>
+    <string name="custom_url_scheme">com.fstsbzcampus.demo</string>
+</resources>

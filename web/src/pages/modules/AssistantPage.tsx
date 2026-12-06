@@ -182,8 +182,8 @@ export default function AssistantPage() {
                 {copy.common.demoBadge} · {copy.assistant.send}
               </p>
             </div>
-            <Badge tone="teal" className="ms-auto">
-              {copy.assistant.online}
+            <Badge tone="neutral" className="ms-auto">
+              {copy.common.demoBadge}
             </Badge>
           </div>
 

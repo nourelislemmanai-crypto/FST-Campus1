@@ -96,6 +96,9 @@ export interface AuthTranslation {
     title: string
     text: string
     chooseRole: string
+    chooseStudentPersona: string
+    choosePersona: string
+    defaultPersona: string
     note: string
     banner: string
     enter: string
@@ -238,6 +241,10 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       text: 'La connexion réelle nécessite Supabase, qui n’est pas configuré dans cette démo. Vous pouvez explorer les espaces avec un compte de démonstration : aucune donnée réelle n’est utilisée.',
       chooseRole:
         'Choisissez un rôle de démonstration pour explorer l’espace correspondant.',
+      chooseStudentPersona:
+        'Choisissez l’étudiant démo à incarner : ses propres résultats seront affichés.',
+      choosePersona: 'Choisir l’étudiant démo',
+      defaultPersona: 'Par défaut',
       note: 'Session enregistrée uniquement dans ce navigateur. Déconnectez-vous pour l’effacer. Ce n’est pas un compte réel.',
       banner:
         'Session de démonstration — données fictives uniquement, aucune donnée réelle.',
@@ -389,6 +396,10 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       title: 'دخول تجريبي',
       text: 'يتطلب الدخول الحقيقي Supabase، وهو غير مُعدّ في هذا العرض التجريبي. يمكنك استكشاف المساحات بحساب تجريبي: لا تُستخدم أي بيانات حقيقية.',
       chooseRole: 'اختر دورًا تجريبيًا لاستكشاف المساحة المقابلة.',
+      chooseStudentPersona:
+        'اختر الطالب التجريبي: ستظهر نتائجه الخاصة فقط.',
+      choosePersona: 'اختيار الطالب التجريبي',
+      defaultPersona: 'افتراضي',
       note: 'تُحفظ الجلسة في هذا المتصفح فقط. سجّل الخروج لمسحها. هذا ليس حسابًا حقيقيًا.',
       banner: 'جلسة تجريبية — بيانات افتراضية فقط، لا بيانات حقيقية.',
       enter: 'الدخول في الوضع التجريبي',

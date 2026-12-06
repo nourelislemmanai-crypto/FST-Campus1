@@ -28,15 +28,17 @@ import type {
 import { usePageTitle } from '../../hooks/usePageTitle'
 
 /**
- * D10 — Demo Mode: the logged-in demo student persona ("Étudiante
- * Démo") is mapped to exactly one seed student record,
- * "student-demo-a" (REMEDIATION-PHASE0.md §6 decision 3). The mapping
- * is a documented demo convention, stated here instead of hidden in a
- * picker: a student must never choose whose grades to view. The
- * record holds 4 published S1 results, so the student view shows
- * exactly those. A real student session has no linked demo student
- * record, so it gets an honest empty state until the Supabase bascule
- * links profiles to student records.
+ * D10 — Demo Mode: the logged-in demo student persona is mapped to
+ * exactly one seed student record (REMEDIATION-PHASE0.md §6 decision
+ * 3). Which record is chosen at login on `/auth/login` (F3 /
+ * QA-D10-10): the session carries `studentId`, defaulting to
+ * "student-demo-a" when none was chosen. The mapping is a documented
+ * demo convention: a student must never choose whose grades to view
+ * once logged in — the persona is the login identity, and the student
+ * view then shows exactly that persona's own published results. A real
+ * student session has no linked demo student record, so it gets an
+ * honest empty state until the Supabase bascule links profiles to
+ * student records.
  */
 const DEMO_STUDENT_RECORD_ID = 'student-demo-a'
 
@@ -80,14 +82,18 @@ export default function ResultsPage() {
   const isAdmin = role === 'admin'
   const displayName = profile?.full_name ?? user?.email ?? ''
 
-  // The student record a student session may see: the mapped demo
-  // record in Demo Mode, nothing for a real session (no profile ↔
-  // student-record link exists yet — honest empty state, never a
-  // picker of other students).
-  const linkedStudent =
+  // The student record a student session may see: the persona chosen
+  // at demo login (`demoSession.studentId`, F3), defaulting to the
+  // confirmed persona `student-demo-a`; nothing for a real session (no
+  // profile ↔ student-record link exists yet — honest empty state,
+  // never a picker of other students).
+  const linkedStudentId =
     isStudent && demoSession
-      ? (students.items.find((item) => item.id === DEMO_STUDENT_RECORD_ID) ??
-        null)
+      ? (demoSession.studentId ?? DEMO_STUDENT_RECORD_ID)
+      : null
+  const linkedStudent =
+    linkedStudentId !== null
+      ? (students.items.find((item) => item.id === linkedStudentId) ?? null)
       : null
   const studentUnlinked =
     isStudent && !students.loading && !linkedStudent

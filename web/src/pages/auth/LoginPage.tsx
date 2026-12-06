@@ -8,6 +8,11 @@ import { FormField } from '../../components/ui/FormField'
 import { PasswordField } from '../../components/ui/PasswordField'
 import { useAuth, roleHome, type AuthErrorCode, type ValidationErrorKey } from '../../features/auth'
 import { demoModeEnabled } from '../../features/auth/demoMode'
+import {
+  DEFAULT_DEMO_STUDENT_ID,
+  DEMO_STUDENT_IDS,
+} from '../../features/auth/demoSession'
+import { DEMO_STUDENT_PERSONAS } from '../../features/auth/demoUsers'
 import { useLanguage } from '../../features/i18n'
 import ConfigErrorPage from '../ConfigErrorPage'
 import { supabaseConfigError } from '../../integrations/supabase/env'
@@ -55,6 +60,11 @@ export default function LoginPage() {
   }>({})
   const [error, setError] = useState<AuthErrorCode | null>(null)
   const [pending, setPending] = useState(false)
+  // F3 / QA-D10-10: whether the demo student persona picker is open.
+  // Teacher and admin connect in one click, unchanged; the student
+  // card first opens the persona picker below it, and each persona
+  // button connects as that seeded student.
+  const [studentPickerOpen, setStudentPickerOpen] = useState(false)
 
   usePageTitle(t.auth.loginTitle)
 
@@ -159,27 +169,72 @@ export default function LoginPage() {
             </p>
             <div className="mt-3 space-y-2.5">
               {DEMO_ROLES.map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => signInDemo(role)}
-                  className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-campus-navy/15 bg-campus-white px-4 py-3.5 text-start shadow-sm transition-colors hover:border-campus-blue/50 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
-                >
-                  <span className="min-w-0">
-                    <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-campus-navy">
-                      {roleLabel(role)}
-                      <Badge tone="teal">{t.auth.demo.title}</Badge>
-                    </span>
-                    {roleHint(role) ? (
-                      <span className="mt-0.5 block text-xs leading-5 text-campus-navy/55">
-                        {roleHint(role)}
+                <div key={role}>
+                  <button
+                    type="button"
+                    aria-expanded={
+                      role === 'student' ? studentPickerOpen : undefined
+                    }
+                    onClick={() => {
+                      if (role === 'student') {
+                        // First click opens the persona picker; the
+                        // persona buttons below connect as that student.
+                        setStudentPickerOpen((open) => !open)
+                        return
+                      }
+                      signInDemo(role)
+                    }}
+                    className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-campus-navy/15 bg-campus-white px-4 py-3.5 text-start shadow-sm transition-colors hover:border-campus-blue/50 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                  >
+                    <span className="min-w-0">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-campus-navy">
+                        {roleLabel(role)}
+                        <Badge tone="teal">{t.auth.demo.title}</Badge>
                       </span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 text-xs font-bold text-campus-blue">
-                    {t.auth.demo.enter}
-                  </span>
-                </button>
+                      {roleHint(role) ? (
+                        <span className="mt-0.5 block text-xs leading-5 text-campus-navy/55">
+                          {roleHint(role)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 text-xs font-bold text-campus-blue">
+                      {role === 'student' && !studentPickerOpen
+                        ? t.auth.demo.choosePersona
+                        : t.auth.demo.enter}
+                    </span>
+                  </button>
+                  {role === 'student' && studentPickerOpen ? (
+                    <div className="mt-2.5 space-y-2 rounded-xl border border-campus-navy/10 bg-campus-navy/[0.03] p-3">
+                      <p className="text-xs font-semibold text-campus-navy">
+                        {t.auth.demo.chooseStudentPersona}
+                      </p>
+                      {DEMO_STUDENT_IDS.map((studentId) => {
+                        const persona = DEMO_STUDENT_PERSONAS[studentId]
+                        return (
+                          <button
+                            key={studentId}
+                            type="button"
+                            onClick={() => signInDemo('student', studentId)}
+                            className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-start shadow-sm transition-colors hover:border-campus-blue/50 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                          >
+                            <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-campus-navy">
+                              {persona?.full_name ?? studentId}
+                              <Badge tone="teal">{t.auth.demo.title}</Badge>
+                              {studentId === DEFAULT_DEMO_STUDENT_ID ? (
+                                <span className="text-xs font-semibold text-campus-navy/55">
+                                  ({t.auth.demo.defaultPersona})
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="shrink-0 text-xs font-bold text-campus-blue">
+                              {t.auth.demo.enter}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+                </div>
               ))}
             </div>
           </div>

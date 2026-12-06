@@ -55,9 +55,12 @@ export interface AuthContextValue {
   signOut: () => Promise<void>
   /**
    * Enter as a demo role. No-op when Supabase is configured: the real
-   * auth path applies there and no demo mode is offered.
+   * auth path applies there and no demo mode is offered. The optional
+   * `studentId` selects a demo student persona (F3 / QA-D10-10); it
+   * only applies to the student role and must be one of the seeded
+   * student ids — anything else falls back to the default persona.
    */
-  signInDemo: (role: UserRole) => void
+  signInDemo: (role: UserRole, studentId?: string) => void
   requestPasswordReset: (email: string) => Promise<AuthResult>
   updatePassword: (password: string) => Promise<AuthResult>
   refreshProfile: () => Promise<void>

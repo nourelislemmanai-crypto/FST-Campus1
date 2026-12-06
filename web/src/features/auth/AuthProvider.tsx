@@ -19,7 +19,7 @@ import {
   type DemoSession,
 } from './demoSession'
 import { demoModeEnabled } from './demoMode'
-import { DEMO_USERS } from './demoUsers'
+import { DEMO_STUDENT_PERSONAS, DEMO_USERS } from './demoUsers'
 import type {
   AuthErrorCode,
   AuthResult,
@@ -215,14 +215,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfileError(null)
   }, [])
 
-  const signInDemo = useCallback((role: UserRole) => {
+  const signInDemo = useCallback((role: UserRole, studentId?: string) => {
     // Demo Mode only. When it is off (production build, flag unset, or
     // Supabase configured) this is a no-op, so a demo role can never
     // bypass real authentication.
     if (!demoActive) {
       return
     }
-    setDemoSession(saveDemoSession(role))
+    setDemoSession(saveDemoSession(role, studentId))
   }, [])
 
   const requestPasswordReset = useCallback(
@@ -268,9 +268,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // In Demo Mode the visitor is the mock profile of their demo role
   // (see `./demoUsers`). Everywhere else the profile comes from
   // Supabase (or stays null). No Supabase user is fabricated: `user`
-  // stays `null` in Demo Mode.
+  // stays `null` in Demo Mode. For a demo student session with a
+  // persona selected at login (F3 / QA-D10-10), the persona's profile
+  // is used; otherwise the default student profile applies.
   const effectiveProfile =
-    demoActive && demoSession ? DEMO_USERS[demoSession.role] : profile
+    demoActive && demoSession
+      ? demoSession.role === 'student' && demoSession.studentId
+        ? (DEMO_STUDENT_PERSONAS[demoSession.studentId] ??
+          DEMO_USERS.student)
+        : DEMO_USERS[demoSession.role]
+      : profile
 
   const value = useMemo(
     () => ({

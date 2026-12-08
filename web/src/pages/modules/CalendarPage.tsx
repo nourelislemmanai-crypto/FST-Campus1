@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -8,7 +9,13 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoError, DemoLoading } from '../../components/demo/States'
-import { createId, formatDate, pick } from '../../features/demo/utils'
+import { DemoFilterSelect } from '../../components/demo/DemoToolbar'
+import {
+  createId,
+  formatDate,
+  localTodayIso,
+  pick,
+} from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { OFFICIAL_URLS } from '../../features/demo/officialLinks'
@@ -24,6 +31,7 @@ import {
 import type {
   CalendarEvent,
   CalendarEventKind,
+  CalendarEventSource,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../utils/cn'
@@ -77,7 +85,7 @@ const emptyDraft = (): EventDraft => ({
   titleAr: '',
   descriptionFr: '',
   descriptionAr: '',
-  date: new Date().toISOString().slice(0, 10),
+  date: localTodayIso(),
   kind: 'event',
   location: '',
 })
@@ -91,7 +99,10 @@ export default function CalendarPage() {
   const [view, setView] = useState<CalendarView>('month')
   const [cursor, setCursor] = useState<Date>(() => new Date())
   const [selectedDate, setSelectedDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10),
+    localTodayIso(),
+  )
+  const [sourceFilter, setSourceFilter] = useState<'all' | CalendarEventSource>(
+    'all',
   )
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<CalendarEvent | null>(null)
@@ -102,10 +113,19 @@ export default function CalendarPage() {
 
   usePageTitle(copy.calendar.title)
 
-  const items = useMemo(
+  const allItems = useMemo(
     () =>
       mergeCalendarItems(manualEvents.items, tasks.items, clubEvents.items),
     [manualEvents.items, tasks.items, clubEvents.items],
+  )
+  // Lot 6: source filter (manual demo events / derived task deadlines
+  // / derived club events) applied to every view and to "upcoming".
+  const items = useMemo(
+    () =>
+      sourceFilter === 'all'
+        ? allItems
+        : allItems.filter((item) => item.source === sourceFilter),
+    [allItems, sourceFilter],
   )
   const byDate = useMemo(() => {
     const map = new Map<string, CalendarItem[]>()
@@ -117,7 +137,7 @@ export default function CalendarPage() {
     return map
   }, [items])
 
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [today] = useState(() => localTodayIso())
   const upcoming = upcomingItems(items, today, 6)
 
   const weekdayShort = (date: Date) =>
@@ -131,17 +151,15 @@ export default function CalendarPage() {
   ).format(cursor)
 
   const shift = (direction: 1 | -1) => {
-    setCursor((current) => {
-      if (view === 'month') {
-        return new Date(
-          current.getFullYear(),
-          current.getMonth() + direction,
-          1,
-        )
-      }
-      if (view === 'week') return addDays(current, 7 * direction)
-      return addDays(current, direction)
-    })
+    const next =
+      view === 'month'
+        ? new Date(cursor.getFullYear(), cursor.getMonth() + direction, 1)
+        : addDays(cursor, (view === 'week' ? 7 : 1) * direction)
+    setCursor(next)
+    // Lot 6 fix: the day view lists `selectedDate`; shifting in day
+    // view must move it too (previously the header date moved but the
+    // listed events stayed on the old day).
+    if (view === 'day') setSelectedDate(toIso(next))
   }
 
   const goToday = () => {
@@ -265,7 +283,26 @@ export default function CalendarPage() {
               {copy.common.delete}
             </Button>
           </div>
-        ) : null}
+        ) : (
+          <div className="mt-3 border-t border-campus-navy/10 pt-2.5">
+            <p className="text-xs leading-5 text-campus-navy/55">
+              {copy.calendar.derivedNote}
+            </p>
+            <Link
+              to={
+                item.source === 'task'
+                  ? '/modules/planner'
+                  : '/modules/clubs'
+              }
+              className="mt-1 inline-block text-xs font-bold text-campus-blue hover:text-campus-navy"
+            >
+              {item.source === 'task'
+                ? copy.calendar.openPlanner
+                : copy.calendar.openClubs}{' '}
+              →
+            </Link>
+          </div>
+        )}
       </li>
     )
   }
@@ -298,6 +335,22 @@ export default function CalendarPage() {
             </button>
           ))}
         </div>
+        <DemoFilterSelect
+          label={copy.calendar.sourceFilterLabel}
+          value={sourceFilter}
+          onChange={(value) =>
+            setSourceFilter(value as 'all' | CalendarEventSource)
+          }
+          options={[
+            {
+              value: 'all',
+              label: `${copy.calendar.sourceFilterLabel} — ${copy.common.all}`,
+            },
+            { value: 'manual', label: copy.calendar.sources.manual },
+            { value: 'task', label: copy.calendar.sources.task },
+            { value: 'event', label: copy.calendar.sources.event },
+          ]}
+        />
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => shift(-1)}>
             ← {copy.calendar.previous}
@@ -421,11 +474,18 @@ export default function CalendarPage() {
                   ) : (
                     <ul className="mt-2 space-y-2">
                       {dayList.map((item) => (
-                        <li
-                          key={item.id}
-                          className="rounded-lg bg-campus-surface px-2 py-1.5 text-xs font-semibold leading-5 text-campus-navy"
-                        >
-                          {pick(item.title, language)}
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDate(iso)
+                              setCursor(date)
+                              setView('day')
+                            }}
+                            className="w-full rounded-lg bg-campus-surface px-2 py-1.5 text-start text-xs font-semibold leading-5 text-campus-navy hover:bg-campus-blue/5"
+                          >
+                            {pick(item.title, language)}
+                          </button>
                         </li>
                       ))}
                     </ul>

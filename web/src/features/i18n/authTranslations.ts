@@ -123,6 +123,7 @@ export interface AuthTranslation {
     same_password: string
     session_missing: string
     profile_unavailable: string
+    account_inactive: string
     unknown: string
   }
   permissions: Record<AdminPermissionName, string>
@@ -280,6 +281,8 @@ export const authTranslations: Record<Language, AuthTranslation> = {
         'Le lien est invalide ou a expiré. Demandez un nouveau lien.',
       profile_unavailable:
         'Votre profil n’a pas pu être chargé. Réessayez plus tard.',
+      account_inactive:
+        'Votre compte est désactivé. Contactez l’administration de la faculté.',
       unknown: 'Une erreur est survenue. Réessayez.',
     },
     permissions: {
@@ -430,6 +433,7 @@ export const authTranslations: Record<Language, AuthTranslation> = {
         'الرابط غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا.',
       profile_unavailable:
         'تعذر تحميل ملفك الشخصي. أعد المحاولة لاحقًا.',
+      account_inactive: 'حسابك معطّل. تواصل مع إدارة الكلية.',
       unknown: 'حدث خطأ. أعد المحاولة.',
     },
     permissions: {

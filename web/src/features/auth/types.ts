@@ -1,5 +1,9 @@
 import type { Session, User } from '@supabase/supabase-js'
-import type { Profile, UserRole } from '../../types/database'
+import type {
+  AdminPermissionName,
+  Profile,
+  UserRole,
+} from '../../types/database'
 import type { DemoSession } from './demoSession'
 
 export type PublicSignUpRole = 'student' | 'teacher'
@@ -20,6 +24,7 @@ export type AuthErrorCode =
   | 'same_password'
   | 'session_missing'
   | 'profile_unavailable'
+  | 'account_inactive'
   | 'unknown'
 
 export interface AuthResult {
@@ -45,6 +50,13 @@ export interface AuthContextValue {
   role: UserRole | null
   loading: boolean
   profileError: AuthErrorCode | null
+  /**
+   * Real admin permissions from `admin_permissions` (server rows).
+   * Empty for non-admins and in Demo Mode (demo switches are separate).
+   * UI gating only — RLS is the real enforcement.
+   */
+  adminPermissions: AdminPermissionName[]
+  hasAdminPermission: (permission: AdminPermissionName) => boolean
   /**
    * Demo role session, set only while Supabase is not configured.
    * Never a real authentication: it only unlocks the demo role spaces.

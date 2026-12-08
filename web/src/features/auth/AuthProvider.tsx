@@ -9,7 +9,11 @@ import {
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../../integrations/supabase'
 import { supabaseConfigError } from '../../integrations/supabase/env'
-import type { Profile, UserRole } from '../../types/database'
+import type {
+  AdminPermissionName,
+  Profile,
+  UserRole,
+} from '../../types/database'
 import { AuthContext } from './authContext'
 import { toAuthErrorCode } from './authErrors'
 import {
@@ -55,6 +59,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // to wait for, the demo renders immediately.
   const [loading, setLoading] = useState(!authUnavailable)
   const [profileError, setProfileError] = useState<AuthErrorCode | null>(null)
+  const [adminPermissions, setAdminPermissions] = useState<
+    AdminPermissionName[]
+  >([])
   // Demo role session, only ever set while Demo Mode is enabled (see
   // `./demoMode`). It is read once from localStorage and kept in state
   // so route guards and layouts react to login/logout without a reload.
@@ -92,18 +99,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (error) {
       setProfile(null)
+      setAdminPermissions([])
       setProfileError('profile_unavailable')
       return
     }
 
     if (!data) {
       setProfile(null)
+      setAdminPermissions([])
       setProfileError('profile_unavailable')
+      return
+    }
+
+    // A deactivated account gets no role and no space: RLS helpers
+    // (current_user_role/is_admin) already require is_active, the UI
+    // mirrors that instead of presenting a usable profile.
+    if (!data.is_active) {
+      setProfile(null)
+      setAdminPermissions([])
+      setProfileError('account_inactive')
       return
     }
 
     setProfileError(null)
     setProfile(data)
+
+    if (data.role === 'admin') {
+      const { data: rows, error: permError } = await supabase
+        .from('admin_permissions')
+        .select('permission')
+        .eq('user_id', id)
+      if (requestId === profileRequest.current) {
+        setAdminPermissions(
+          permError ? [] : (rows ?? []).map((row) => row.permission),
+        )
+      }
+    } else {
+      setAdminPermissions([])
+    }
   }, [])
 
   useEffect(() => {
@@ -137,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         profileRequest.current += 1
         setProfile(null)
+        setAdminPermissions([])
         setProfileError(null)
       }
     })
@@ -212,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDemoSession(null)
     setSession(null)
     setProfile(null)
+    setAdminPermissions([])
     setProfileError(null)
   }, [])
 
@@ -279,6 +314,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         : DEMO_USERS[demoSession.role]
       : profile
 
+  const hasAdminPermission = useCallback(
+    (permission: AdminPermissionName) =>
+      adminPermissions.includes(permission),
+    [adminPermissions],
+  )
+
   const value = useMemo(
     () => ({
       session,
@@ -287,6 +328,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: effectiveProfile?.role ?? null,
       loading,
       profileError,
+      adminPermissions,
+      hasAdminPermission,
       demoSession,
       signIn,
       signUp,
@@ -301,6 +344,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       effectiveProfile,
       loading,
       profileError,
+      adminPermissions,
+      hasAdminPermission,
       demoSession,
       signIn,
       signUp,

@@ -450,6 +450,12 @@ export interface DemoTranslation {
     suggestions: string[]
     suggestionsTitle: string
     fallback: string
+    status: string
+    sourceLabel: string
+    sessionNote: string
+    searching: string
+    searchingLabel: string
+    charLimit: string
     answers: Record<string, string>
   }
   planner: {
@@ -1767,6 +1773,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       suggestionsTitle: 'Questions suggérées',
       fallback:
         'Je n’ai pas de réponse vérifiée pour cette question dans la démo. Je ne peux pas inventer de dates, d’horaires, de salles ou de notes : essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources, planificateur, communauté, messages, notifications, favoris, notes, flashcards, calendrier ou services.',
+      status: 'Intégration préparée — test API réel en attente',
+      sourceLabel:
+        'Réponse locale de démonstration — pas une information officielle de la faculté.',
+      sessionNote:
+        'Conversation en session uniquement : elle n’est pas enregistrée et disparaît quand vous quittez la page. N’y saisissez aucune donnée sensible.',
+      searching: 'Recherche locale simulée…',
+      searchingLabel:
+        'Recherche locale simulée — réponse en cours de préparation',
+      charLimit: 'caractères maximum',
       answers: {
         announcements:
           'Le module Annonces permet de rechercher et gérer des annonces fictives. Ouvrez /modules/announcements.',
@@ -1810,6 +1825,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'Les notifications de démonstration regroupent système, annonces et compte. Ouvrez /modules/notifications.',
         favourites:
           'Les favoris regroupent les examens, ressources, documents, clubs et événements enregistrés localement. Ouvrez /modules/favoris.',
+        directory:
+          'L’annuaire de démonstration présente des profils fictifs. Aucune adresse e-mail d’enseignant vérifiée n’y est publiée : pour un contact officiel vérifié, consultez le bloc « Contact officiel » du module Services étudiants.',
+        refusalPersonal:
+          'Je ne peux pas afficher de données personnelles (notes, moyenne, messages privés), ni les vôtres ni celles d’une autre personne : cet assistant de démonstration n’est connecté à aucun compte réel. Consultez vos propres informations depuis votre compte, dans le module concerné.',
+        refusalCredentials:
+          'Je ne peux ni demander, ni afficher, ni récupérer un mot de passe, une clé API ou un identifiant secret. Ne partagez jamais ces informations dans un chat. En cas de problème d’accès, passez par la procédure officielle de votre compte.',
+        refusalOfficial:
+          'Je n’ai pas de source officielle vérifiée pour cette information (date, salle, coefficient, contact d’enseignant ou annonce officielle) et je ne peux pas l’inventer : aucune IA externe n’est connectée dans cette démo. Vérifiez auprès du canal officiel de la faculté ou dans le module Services étudiants, qui ne contient que des contacts vérifiés.',
+        refusalCorrige:
+          'Aucune archive de corrigés vérifiés n’existe dans cette démo et je ne peux pas en inventer ni en promettre. Le module Examens ne présente que des sujets fictifs de démonstration, clairement étiquetés comme tels.',
       },
     },
     planner: {
@@ -3352,6 +3377,13 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       suggestionsTitle: 'أسئلة مقترحة',
       fallback:
         'لا توجد إجابة تم التحقق منها لهذا السؤال في العرض. لا يمكنني اختراع تواريخ أو مواعيد أو قاعات أو درجات: جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد، المخطط، المجتمع، الرسائل، الإشعارات، المفضلة، الملاحظات، البطاقات، الرزنامة أو الخدمات.',
+      status: 'التكامل مُعدّ — اختبار API الحقيقي في الانتظار',
+      sourceLabel: 'إجابة محلية تجريبية — ليست معلومة رسمية من الكلية.',
+      sessionNote:
+        'المحادثة للجلسة فقط: لا تُحفظ وتختفي عند مغادرة الصفحة. لا تُدخل أي بيانات حساسة.',
+      searching: 'بحث محلي محاكى…',
+      searchingLabel: 'بحث محلي محاكى — يجري إعداد الرد',
+      charLimit: 'حرف كحد أقصى',
       answers: {
         announcements:
           'تتيح وحدة الإعلانات البحث في إعلانات افتراضية وإدارتها. افتح /modules/announcements.',
@@ -3395,6 +3427,16 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'تجمع الإشعارات التجريبية النظام والإعلانات والحساب. افتح /modules/notifications.',
         favourites:
           'تجمع المفضلة الامتحانات والموارد والوثائق والنوادي والفعاليات المحفوظة محليًا. افتح /modules/favoris.',
+        directory:
+          'يعرض الدليل التجريبي ملفات افتراضية. لا تُنشر فيه أي عناوين بريد إلكتروني موثقة للأساتذة: للاتصال الرسمي الموثق، راجع قسم «الاتصال الرسمي» في وحدة خدمات الطلبة.',
+        refusalPersonal:
+          'لا يمكنني عرض بيانات شخصية (درجات أو معدل أو رسائل خاصة)، لا بياناتك ولا بيانات أي شخص آخر: هذا المساعد التجريبي غير متصل بأي حساب حقيقي. اطّلع على معلوماتك الخاصة من حسابك في الوحدة المعنية.',
+        refusalCredentials:
+          'لا يمكنني طلب أو عرض أو استرجاع كلمة سر أو مفتاح API أو أي معرّف سري. لا تشارك هذه المعلومات أبدًا في محادثة. عند وجود مشكلة في الدخول، اتبع الإجراء الرسمي لحسابك.',
+        refusalOfficial:
+          'ليس لدي مصدر رسمي موثق لهذه المعلومة (تاريخ أو قاعة أو ضارب أو اتصال أستاذ أو إعلان رسمي) ولا يمكنني اختراعها: لا يوجد ذكاء اصطناعي خارجي متصل في هذا العرض. تحقق لدى القناة الرسمية للكلية أو في وحدة خدمات الطلبة التي تحتوي فقط على اتصالات موثقة.',
+        refusalCorrige:
+          'لا يوجد أرشيف تصحيحات موثقة في هذا العرض ولا يمكنني اختراعها أو الوعد بها. تعرض وحدة الامتحانات فقط مواضيع افتراضية تجريبية موسومة بوضوح.',
       },
     },
     planner: {

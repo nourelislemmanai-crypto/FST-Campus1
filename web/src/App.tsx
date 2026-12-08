@@ -30,6 +30,9 @@ const TeacherDashboardPage = lazy(
 const AdminDashboardPage = lazy(
   () => import('./pages/dashboard/AdminDashboardPage'),
 )
+const AdminAuditPage = lazy(
+  () => import('./pages/dashboard/AdminAuditPage'),
+)
 const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const ModulesHubPage = lazy(() => import('./pages/modules/ModulesHubPage'))
@@ -216,6 +219,10 @@ function App() {
               <Route
                 path="espace/administration/moderation"
                 element={<ModerationPage />}
+              />
+              <Route
+                path="espace/administration/audit"
+                element={<AdminAuditPage />}
               />
             </Route>
           </Route>

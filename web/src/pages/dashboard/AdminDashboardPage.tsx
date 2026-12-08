@@ -1,4 +1,13 @@
 import { Link } from 'react-router-dom'
+import { Badge } from '../../components/ui/Badge'
+import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
+import { adminCopy } from '../../features/demo/adminCopy'
+import { demoDirectoryPeople } from '../../features/demo/groups'
+import {
+  ADMIN_PERMISSION_NAMES,
+  logAdminAction,
+  useAdminPermissions,
+} from '../../features/demo/permissions'
 import { useLanguage } from '../../features/i18n'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
@@ -21,6 +30,34 @@ export default function AdminDashboardPage() {
   const students = useDemoCollection('students')
   const audit = useDemoCollection('gradeAudit')
   const subjects = useDemoCollection('subjects')
+  const admin = adminCopy(language)
+  const permissions = useAdminPermissions()
+  const { sessionProfileId, displayName } = useDemoIdentity()
+  const canViewAudit =
+    permissions.ready && permissions.has('view_audit_logs')
+  const canManageUsers =
+    permissions.ready && permissions.has('manage_users')
+
+  // Lot 8: toggling a switch really enables/disables the matching
+  // demo surface and is traced in the administration journal. The
+  // panel itself stays reachable so a switch can always be turned
+  // back on in the demo (no real security is claimed).
+  const togglePermission = async (name: string, enabled: boolean) => {
+    if (sessionProfileId === null) return
+    await permissions.update(name, {
+      enabled,
+      updatedAt: new Date().toISOString(),
+      updatedBy: sessionProfileId,
+    })
+    await logAdminAction({
+      actorId: sessionProfileId,
+      actorLabel: displayName ?? 'Administrateur Démo',
+      action: enabled ? 'permission_enabled' : 'permission_disabled',
+      targetType: 'permission',
+      targetId: name,
+      targetLabel: t.auth.permissions[name as keyof typeof t.auth.permissions],
+    })
+  }
 
   usePageTitle(t.auth.dashboard.adminTitle)
 
@@ -132,10 +169,10 @@ export default function AdminDashboardPage() {
 
             <WidgetCard
               title={copy.dashboards.recentAudit}
-              to="/modules/results"
+              to="/espace/administration/audit"
               linkLabel={copy.dashboards.viewAll}
-              empty={copy.dashboards.noAudit}
-              isEmpty={recentAudit.length === 0}
+              empty={canViewAudit ? copy.dashboards.noAudit : admin.auditDenied}
+              isEmpty={!canViewAudit || recentAudit.length === 0}
             >
               <ul className="space-y-3">
                 {recentAudit.map((entry) => {
@@ -205,6 +242,107 @@ export default function AdminDashboardPage() {
               </div>
               <p className="mt-4 text-xs leading-5 text-campus-navy/50">
                 {copy.results.workflow.adminHint}
+              </p>
+            </WidgetCard>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <WidgetCard title={admin.permissionsTitle}>
+              <p className="text-sm leading-6 text-campus-navy/60">
+                {admin.permissionsDescription}
+              </p>
+              <ul className="mt-4 space-y-3">
+                {ADMIN_PERMISSION_NAMES.map((name) => {
+                  const enabled = permissions.has(name)
+                  return (
+                    <li
+                      key={name}
+                      className="flex items-start justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-3"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold text-campus-navy">
+                          {t.auth.permissions[name]}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-5 text-campus-navy/55">
+                          {admin.permissionEffects[name]}
+                        </span>
+                        <span className="mt-1 block text-xs font-semibold text-campus-navy/45">
+                          {enabled
+                            ? admin.permissionEnabled
+                            : admin.permissionDisabled}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        aria-label={t.auth.permissions[name]}
+                        disabled={!permissions.ready}
+                        onClick={() => void togglePermission(name, !enabled)}
+                        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue disabled:opacity-50 ${
+                          enabled ? 'bg-campus-teal' : 'bg-campus-navy/25'
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+                            enabled ? 'start-[22px]' : 'start-0.5'
+                          }`}
+                        />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+              <p
+                role="note"
+                className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold leading-5 text-amber-900"
+              >
+                {admin.permissionsDemoNote}
+              </p>
+            </WidgetCard>
+
+            <WidgetCard title={admin.usersTitle}>
+              <p className="text-sm leading-6 text-campus-navy/60">
+                {admin.usersDescription}
+              </p>
+              {canManageUsers ? (
+                <ul className="mt-4 space-y-2">
+                  {demoDirectoryPeople().map((person) => (
+                    <li
+                      key={person.id}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                    >
+                      <span className="font-semibold text-campus-navy">
+                        {person.name}
+                      </span>
+                      <Badge
+                        tone={
+                          person.role === 'teacher'
+                            ? 'teal'
+                            : person.role === 'admin'
+                              ? 'accent'
+                              : 'blue'
+                        }
+                      >
+                        {person.role === 'teacher'
+                          ? t.auth.roleTeacher
+                          : person.role === 'admin'
+                            ? t.auth.roleAdmin
+                            : t.auth.roleStudent}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p
+                  role="note"
+                  className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900"
+                >
+                  {admin.usersDenied}
+                </p>
+              )}
+              <p className="mt-4 text-xs text-campus-navy/50">
+                {admin.usersNoEmail}
               </p>
             </WidgetCard>
           </div>

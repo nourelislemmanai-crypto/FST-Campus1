@@ -30,6 +30,8 @@ import {
   loadSeenPostIds,
 } from '../features/demo/communitySeen'
 import { useDemoIdentity } from '../features/auth/useDemoIdentity'
+import { adminCopy } from '../features/demo/adminCopy'
+import { useAdminPermissions } from '../features/demo/permissions'
 import { cn } from '../utils/cn'
 import type { UserRole } from '../types/database'
 
@@ -53,8 +55,15 @@ export function RoleLayout({
   role: UserRole
   children: ReactNode
 }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { copy } = useDemoCopy()
+  // Lot 8: moderation/audit nav entries follow the demo permission
+  // switches (deep links still land on honest denied states).
+  const adminPermissions = useAdminPermissions()
+  const showModeration =
+    !adminPermissions.ready || adminPermissions.has('moderate_content')
+  const showAudit =
+    !adminPermissions.ready || adminPermissions.has('view_audit_logs')
   const { demoSession, signOut } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -159,7 +168,12 @@ export function RoleLayout({
             { to: '/modules/documents', label: copy.documents.title, icon: FileTextIcon },
             communityEntry,
             directoryEntry,
-            { to: '/espace/administration/moderation', label: copy.moderation.title, icon: ShieldCheckIcon },
+            ...(showModeration
+              ? [{ to: '/espace/administration/moderation', label: copy.moderation.title, icon: ShieldCheckIcon }]
+              : []),
+            ...(showAudit
+              ? [{ to: '/espace/administration/audit', label: adminCopy(language).auditTitle, icon: FileTextIcon }]
+              : []),
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
             { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
             { to: '/modules', label: copy.nav, icon: SparklesIcon },

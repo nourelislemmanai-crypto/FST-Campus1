@@ -428,6 +428,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         temperature: 0.3,
         max_tokens: 800,
       }),
+      // Correctif B : délai maximal fournisseur — le catch ci-dessous
+      // renvoie alors le mode dégradé 502 au lieu de bloquer la fonction.
+      signal: AbortSignal.timeout(30_000),
     });
   } catch (e) {
     console.error("assistant: provider unreachable", (e as Error)?.message ?? e);
@@ -452,10 +455,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }, 502);
   }
 
-  const llmData = await llmResponse.json() as {
+  // Correctif A : un corps non-JSON du fournisseur (page d'erreur
+  // proxy, réponse tronquée…) dégrade proprement au lieu d'un 500 brut.
+  let llmData: {
     choices?: Array<{ message?: { content?: string } }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
+  try {
+    llmData = await llmResponse.json() as typeof llmData;
+  } catch {
+    console.warn("assistant: provider returned non-JSON body");
+    return jsonResponse({
+      answer: DEGRADED_MESSAGE[language],
+      sources: [],
+      language,
+      needs_clarification: true,
+      mode: "degraded" as ResponseMode,
+    }, 502);
+  }
   const answer = llmData.choices?.[0]?.message?.content?.trim() ?? "";
   if (!answer) {
     return jsonResponse({

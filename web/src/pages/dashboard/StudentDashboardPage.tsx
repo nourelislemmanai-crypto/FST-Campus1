@@ -15,7 +15,7 @@ import {
   upcomingItems,
 } from '../../features/demo/calendarUtils'
 import { subjectCompletion } from '../../features/demo/progressUtils'
-import { formatDate, pick } from '../../features/demo/utils'
+import { formatDate, localTodayIso, pick } from '../../features/demo/utils'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { StatCard, WidgetCard } from './DashboardWidgets'
 import {
@@ -59,7 +59,7 @@ export default function StudentDashboardPage() {
   usePageTitle(t.auth.dashboard.studentTitle)
 
   const displayName = profile?.full_name ?? copy.common.notSpecified
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [today] = useState(() => localTodayIso())
 
   const nextExam = upcomingItems(
     mergeCalendarItems(
@@ -80,10 +80,6 @@ export default function StudentDashboardPage() {
   const totalCount = tasks.items.length
   const progressPercent =
     totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
-  const totalMinutes = sessions.items.reduce(
-    (sum, session) => sum + session.minutes,
-    0,
-  )
 
   const recentAnnouncements = [...announcements.items]
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
@@ -181,10 +177,9 @@ export default function StudentDashboardPage() {
             <StatCard
               label={copy.dashboards.myProgress}
               value={`${progressPercent} %`}
-              sub={copy.dashboards.studyMinutes.replace(
-                '{minutes}',
-                String(totalMinutes),
-              )}
+              sub={copy.planner.progressLabel
+                .replace('{done}', String(doneCount))
+                .replace('{total}', String(totalCount))}
               to="/modules/planner"
               linkLabel={copy.dashboards.viewAll}
             />

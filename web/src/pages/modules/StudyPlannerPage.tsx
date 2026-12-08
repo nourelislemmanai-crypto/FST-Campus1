@@ -10,12 +10,19 @@ import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { PomodoroRing } from '../../components/demo/PomodoroRing'
-import { createId, formatDate, pick } from '../../features/demo/utils'
+import {
+  createId,
+  formatDate,
+  isoDaysUntil,
+  localTodayIso,
+  pick,
+} from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import {
   pomodoroDurations,
   usePomodoro,
+  type PomodoroPhase,
 } from '../../features/demo/usePomodoro'
 import type { StudyPriority, StudyTask } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -31,32 +38,28 @@ interface TaskDraft {
 const emptyDraft = (): TaskDraft => ({
   title: '',
   subjectId: '',
-  dueDate: new Date().toISOString().slice(0, 10),
+  dueDate: localTodayIso(),
   priority: 'medium',
   done: false,
 })
 
-function todayStart(): Date {
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
-  return now
-}
-
-function daysUntil(iso: string): number {
-  const target = new Date(`${iso}T12:00:00`)
-  const diff = target.getTime() - todayStart().getTime()
-  return Math.round(diff / 86_400_000)
-}
+type DueFilter = 'all' | 'today' | 'overdue' | 'upcoming'
 
 export default function StudyPlannerPage() {
   const { language, copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const subjects = useDemoCollection('subjects')
   const sessions = useDemoCollection('studySessions')
+  const cards = useDemoCollection('flashcards')
+  const notes = useDemoCollection('studyNotes')
 
   const [search, setSearch] = useState('')
   const [subjectId, setSubjectId] = useState('all')
   const [status, setStatus] = useState<'all' | 'todo' | 'done'>('all')
+  const [dueFilter, setDueFilter] = useState<DueFilter>('all')
+  const [priorityFilter, setPriorityFilter] = useState<'all' | StudyPriority>(
+    'all',
+  )
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<StudyTask | null>(null)
   const [draft, setDraft] = useState<TaskDraft>(emptyDraft)
@@ -64,34 +67,25 @@ export default function StudyPlannerPage() {
   const [deleting, setDeleting] = useState<StudyTask | null>(null)
   const [saved, setSaved] = useState(false)
 
-  const [timerTaskId, setTimerTaskId] = useState('')
-  const createSession = sessions.create
-  // Shared Pomodoro timer (features/demo/usePomodoro.ts): the dashboard
-  // widget uses the same hook, so the countdown is never duplicated.
+  // Lot 6: shared, persisted Pomodoro state (features/demo/
+  // usePomodoro.ts) — same timer on the dashboard and here, focus /
+  // break cycle, session recorded by the store on focus completion
+  // against the explicitly selected task or unattributed (D5).
+  const pomodoro = usePomodoro()
   const {
-    timerDuration,
+    phase,
+    phaseDuration,
     timerSeconds,
     timerRunning,
     timerStarted,
     timerDone,
+    lastCompleted,
+    focusInCycle,
     changeDuration,
     resetTimer,
+    skipPhase,
     toggleTimer,
-  } = usePomodoro((minutes) => {
-    // Honesty (Phase 0, D5): a completed session is recorded against the
-    // task the user explicitly selected in the dropdown above — or, with
-    // no task selected, as an unattributed session (taskId null), shown
-    // as "sans tâche" in the session list. It is never silently dropped
-    // and never misattributed to an arbitrary task (previously
-    // tasks.items[0]). StudySession.taskId is nullable for this.
-    void createSession({
-      id: createId('sess'),
-      taskId: timerTaskId || null,
-      minutes,
-      date: new Date().toISOString().slice(0, 10),
-      kind: 'pomodoro',
-    })
-  })
+  } = pomodoro
 
   usePageTitle(copy.planner.title)
 
@@ -108,6 +102,12 @@ export default function StudyPlannerPage() {
     (sum, session) => sum + session.minutes,
     0,
   )
+  const knownCards = cards.items.filter((card) => card.known).length
+  const cardReviews = cards.items.reduce(
+    (sum, card) => sum + (card.reviews ?? 0),
+    0,
+  )
+  const today = localTodayIso()
 
   const query = search.trim().toLowerCase()
   const filtered = tasks.items
@@ -115,6 +115,15 @@ export default function StudyPlannerPage() {
       if (subjectId !== 'all' && item.subjectId !== subjectId) return false
       if (status === 'todo' && item.done) return false
       if (status === 'done' && !item.done) return false
+      if (priorityFilter !== 'all' && item.priority !== priorityFilter)
+        return false
+      if (dueFilter !== 'all') {
+        const days = isoDaysUntil(item.dueDate, today)
+        if (dueFilter === 'today' && days !== 0) return false
+        if (dueFilter === 'overdue' && !(days < 0 && !item.done)) return false
+        if (dueFilter === 'upcoming' && !(days > 0 && !item.done))
+          return false
+      }
       if (!query) return true
       return [item.title, subjectName(item.subjectId)]
         .join(' ')
@@ -165,7 +174,7 @@ export default function StudyPlannerPage() {
       await tasks.create({
         id: createId('task'),
         ...payload,
-        createdAt: new Date().toISOString().slice(0, 10),
+        createdAt: localTodayIso(),
       })
     setEditorOpen(false)
     setSaved(true)
@@ -176,17 +185,26 @@ export default function StudyPlannerPage() {
     setSaved(true)
   }
 
-  const loading = tasks.loading || subjects.loading || sessions.loading
-  const error = tasks.error || subjects.error || sessions.error
+  const loading =
+    tasks.loading ||
+    subjects.loading ||
+    sessions.loading ||
+    cards.loading ||
+    notes.loading
+  const error =
+    tasks.error || subjects.error || sessions.error || cards.error || notes.error
   const reload = () => {
     tasks.reload()
     subjects.reload()
     sessions.reload()
+    cards.reload()
+    notes.reload()
   }
 
   const deadlineLabel = (item: StudyTask) => {
-    const days = daysUntil(item.dueDate)
-    if (days < 0) return copy.planner.overdue
+    const days = isoDaysUntil(item.dueDate, today)
+    if (days < 0)
+      return copy.planner.overdueDays.replace('{days}', String(-days))
     if (days === 0) return copy.planner.dueToday
     return copy.planner.dueInDays.replace('{days}', String(days))
   }
@@ -202,16 +220,33 @@ export default function StudyPlannerPage() {
           <h2 className="text-base font-bold text-campus-navy">
             {copy.planner.progress}
           </h2>
-          <p className="mt-1 text-sm text-campus-navy/60">
-            {copy.planner.progressLabel
-              .replace('{done}', String(doneCount))
-              .replace('{total}', String(totalCount))}
-            {' · '}
-            {copy.planner.totalMinutes.replace(
-              '{minutes}',
-              String(totalMinutes),
-            )}
+          <p className="mt-1 text-xs leading-5 text-campus-navy/55">
+            {copy.dashboards.progressDefinition}
           </p>
+          <ul className="mt-3 space-y-1.5 text-sm text-campus-navy/70">
+            <li>
+              {copy.dashboards.progressTasks
+                .replace('{done}', String(doneCount))
+                .replace('{total}', String(totalCount))}
+            </li>
+            <li>
+              {copy.dashboards.progressSessions
+                .replace('{count}', String(sessions.items.length))
+                .replace('{minutes}', String(totalMinutes))}
+            </li>
+            <li>
+              {copy.dashboards.progressFlashcards
+                .replace('{known}', String(knownCards))
+                .replace('{total}', String(cards.items.length))
+                .replace('{reviews}', String(cardReviews))}
+            </li>
+            <li>
+              {copy.dashboards.progressNotes.replace(
+                '{count}',
+                String(notes.items.length),
+              )}
+            </li>
+          </ul>
           <div
             className="mt-3 h-2.5 overflow-hidden rounded-full bg-campus-navy/10"
             role="progressbar"
@@ -264,19 +299,27 @@ export default function StudyPlannerPage() {
             {copy.planner.timerHint}
           </p>
           <div className="mt-4 flex flex-col items-center">
-            <PomodoroRing
-              seconds={timerSeconds}
-              totalSeconds={timerDuration * 60}
-            />
+            <Badge tone={phase === 'focus' ? 'teal' : 'blue'}>
+              {copy.planner.phases[phase]}
+            </Badge>
+            <div className="mt-3">
+              <PomodoroRing
+                seconds={timerSeconds}
+                totalSeconds={phaseDuration * 60}
+              />
+            </div>
+            <p className="mt-2 text-xs font-semibold text-campus-navy/55">
+              {copy.planner.cycleLabel.replace('{done}', String(focusInCycle))}
+            </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {pomodoroDurations.map((minutes) => (
                 <button
                   key={minutes}
                   type="button"
                   onClick={() => changeDuration(minutes)}
-                  aria-pressed={timerDuration === minutes}
+                  aria-pressed={pomodoro.focusMinutes === minutes}
                   className={
-                    timerDuration === minutes
+                    pomodoro.focusMinutes === minutes
                       ? 'rounded-full bg-campus-navy px-3 py-1.5 text-xs font-bold text-white'
                       : 'rounded-full border border-campus-navy/15 bg-campus-white px-3 py-1.5 text-xs font-semibold text-campus-navy/70 hover:bg-campus-navy/5'
                   }
@@ -296,13 +339,47 @@ export default function StudyPlannerPage() {
               <Button variant="outline" onClick={resetTimer}>
                 {copy.planner.reset}
               </Button>
+              <Button variant="ghost" onClick={skipPhase}>
+                {copy.planner.skipPhase}
+              </Button>
+            </div>
+            <div className="mt-4 grid w-full grid-cols-3 gap-2">
+              {(
+                [
+                  ['focus', pomodoro.focusMinutes],
+                  ['shortBreak', pomodoro.shortBreakMinutes],
+                  ['longBreak', pomodoro.longBreakMinutes],
+                ] as [PomodoroPhase, number][]
+              ).map(([phaseKey, value]) => (
+                <label
+                  key={phaseKey}
+                  className="block text-xs font-bold text-campus-navy/60"
+                >
+                  {copy.planner.durationFields[phaseKey]}
+                  <input
+                    type="number"
+                    min={1}
+                    max={phaseKey === 'focus' ? 120 : 60}
+                    value={value}
+                    onChange={(event) =>
+                      pomodoro.setPhaseDuration(
+                        phaseKey,
+                        Number(event.target.value),
+                      )
+                    }
+                    className="mt-1.5 w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+                  />
+                </label>
+              ))}
             </div>
             {timerDone ? (
               <p
                 role="status"
                 className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
               >
-                {copy.planner.timerDone}
+                {lastCompleted === 'focus'
+                  ? copy.planner.timerDone
+                  : copy.planner.breakDone}
               </p>
             ) : null}
           </div>
@@ -315,8 +392,8 @@ export default function StudyPlannerPage() {
             </label>
             <select
               id="timer-task"
-              value={timerTaskId}
-              onChange={(event) => setTimerTaskId(event.target.value)}
+              value={pomodoro.taskId}
+              onChange={(event) => pomodoro.setTaskId(event.target.value)}
               className="mt-1.5 w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
             >
               <option value="">{copy.common.none}</option>
@@ -395,6 +472,30 @@ export default function StudyPlannerPage() {
               { value: 'all', label: `${copy.common.status} — ${copy.common.all}` },
               { value: 'todo', label: copy.planner.markUndone },
               { value: 'done', label: copy.planner.markDone },
+            ]}
+          />
+          <DemoFilterSelect
+            label={copy.planner.dueFilterLabel}
+            value={dueFilter}
+            onChange={(value) => setDueFilter(value as DueFilter)}
+            options={(
+              Object.entries(copy.planner.dueFilters) as [DueFilter, string][]
+            ).map(([value, label]) => ({ value, label }))}
+          />
+          <DemoFilterSelect
+            label={copy.planner.fields.priority}
+            value={priorityFilter}
+            onChange={(value) =>
+              setPriorityFilter(value as 'all' | StudyPriority)
+            }
+            options={[
+              {
+                value: 'all',
+                label: `${copy.planner.fields.priority} — ${copy.common.all}`,
+              },
+              ...Object.entries(copy.planner.priorities).map(
+                ([value, label]) => ({ value, label }),
+              ),
             ]}
           />
         </DemoToolbar>

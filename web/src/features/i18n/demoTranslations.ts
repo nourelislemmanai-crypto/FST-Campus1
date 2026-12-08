@@ -488,9 +488,21 @@ export interface DemoTranslation {
     emptyTitle: string
     emptyText: string
     overdue: string
+    overdueDays: string
     dueToday: string
     dueInDays: string
     allDone: string
+    phases: Record<'focus' | 'shortBreak' | 'longBreak', string>
+    cycleLabel: string
+    skipPhase: string
+    breakDone: string
+    durationFields: {
+      focus: string
+      shortBreak: string
+      longBreak: string
+    }
+    dueFilterLabel: string
+    dueFilters: Record<'all' | 'today' | 'overdue' | 'upcoming', string>
   }
   community: {
     title: string
@@ -1007,6 +1019,11 @@ export interface DemoTranslation {
     locationBadge: string
     subjectsCount: string
     demoModeBadge: string
+    progressDefinition: string
+    progressTasks: string
+    progressSessions: string
+    progressFlashcards: string
+    progressNotes: string
   }
   courses: {
     title: string
@@ -1066,6 +1083,11 @@ export interface DemoTranslation {
     viewNote: string
     backToNotes: string
     deleteNote: string
+    pin: string
+    unpin: string
+    pinned: string
+    pinnedFilterLabel: string
+    pinnedFilters: Record<'all' | 'pinned', string>
   }
   flashcards: {
     title: string
@@ -1104,6 +1126,12 @@ export interface DemoTranslation {
     emptyCardsText: string
     deleteDeck: string
     deleteCard: string
+    shuffle: string
+    shuffleOn: string
+    shuffleOff: string
+    reviewsLabel: string
+    studyQueueNote: string
+    sessionReviews: string
   }
   calendar: {
     title: string
@@ -1139,6 +1167,10 @@ export interface DemoTranslation {
     derivedFrom: string
     officialEventsTitle: string
     officialEventsNote: string
+    sourceFilterLabel: string
+    derivedNote: string
+    openPlanner: string
+    openClubs: string
   }
   services: {
     title: string
@@ -1805,7 +1837,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       noUpcoming: 'Aucune échéance à venir.',
       timerTitle: 'Minuteur Pomodoro',
       timerHint:
-        'Le minuteur est local : il n’envoie rien et s’arrête si vous quittez la page. À la fin, une session est enregistrée.',
+        'Minuteur local partagé entre le tableau de bord et cette page : son état est conservé dans ce navigateur (rechargement inclus, selon l’horloge de l’appareil), sans notification ni envoi. À la fin d’une phase de concentration, une session est enregistrée localement ; les pauses ne sont pas comptées comme travail.',
       timerTask: 'Tâche associée',
       durations: {
         '15': '15 minutes',
@@ -1830,9 +1862,30 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyText:
         'Ajoutez une tâche de démonstration ou modifiez les filtres.',
       overdue: 'En retard',
+      overdueDays: 'En retard de {days} j',
       dueToday: 'Pour aujourd’hui',
       dueInDays: 'Bientôt · {days} j',
       allDone: 'Toutes les tâches sont terminées.',
+      phases: {
+        focus: 'Concentration',
+        shortBreak: 'Pause courte',
+        longBreak: 'Pause longue',
+      },
+      cycleLabel: 'Cycle : {done} sur 4 sessions de concentration',
+      skipPhase: 'Passer cette phase',
+      breakDone: 'Pause terminée. Prêt pour la prochaine concentration.',
+      durationFields: {
+        focus: 'Concentration (min)',
+        shortBreak: 'Pause courte (min)',
+        longBreak: 'Pause longue (min)',
+      },
+      dueFilterLabel: 'Échéance',
+      dueFilters: {
+        all: 'Toutes les échéances',
+        today: 'Pour aujourd’hui',
+        overdue: 'En retard',
+        upcoming: 'À venir',
+      },
     },
     community: {
       title: 'Communauté',
@@ -2466,7 +2519,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       notesWidget: 'Notes récentes',
       flashcardsWidget: 'Flashcards',
       calendarWidget: 'Calendrier',
-      progressWidget: 'Progression',
+      progressWidget: 'Progression par source (démo)',
       upcomingEvents: 'Événements à venir (démo)',
       noEvents: 'Aucun événement à venir.',
       studyMinutes: '{minutes} min de travail',
@@ -2493,7 +2546,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       nextExam: 'Prochain examen',
       tasksInProgress: 'Tâches en cours',
       tasksToFinish: '{count} à terminer',
-      myProgress: 'Mon progrès',
+      myProgress: 'Tâches terminées',
       upcomingExams: 'Prochains examens',
       noExams: 'Aucun examen à venir.',
       noExamScheduled: 'Aucun examen programmé',
@@ -2508,6 +2561,14 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       locationBadge: 'FSTSBZ Sidi Bouzid',
       subjectsCount: '{count} matière(s)',
       demoModeBadge: 'Mode Démo — Données simulées',
+      progressDefinition:
+        'Chaque indicateur est calculé séparément depuis les données locales de démonstration (y compris les exemples fictifs de départ) : aucun pourcentage global combiné.',
+      progressTasks: 'Tâches : {done} sur {total} terminées',
+      progressSessions:
+        'Sessions enregistrées : {count} · {minutes} min au total',
+      progressFlashcards:
+        'Flashcards : {known} sur {total} connues · {reviews} révision(s) enregistrée(s)',
+      progressNotes: 'Notes de révision : {count}',
     },
     courses: {
       title: 'Cours',
@@ -2572,6 +2633,11 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       viewNote: 'Ouvrir la note',
       backToNotes: 'Retour aux notes',
       deleteNote: 'Supprimer la note',
+      pin: 'Épingler',
+      unpin: 'Désépingler',
+      pinned: 'Épinglée',
+      pinnedFilterLabel: 'Affichage',
+      pinnedFilters: { all: 'Toutes les notes', pinned: 'Épinglées seulement' },
     },
     flashcards: {
       title: 'Flashcards',
@@ -2611,6 +2677,13 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyCardsText: 'Ajoutez une carte à ce paquet.',
       deleteDeck: 'Supprimer le paquet',
       deleteCard: 'Supprimer la carte',
+      shuffle: 'Mélanger les cartes',
+      shuffleOn: 'Mélange activé',
+      shuffleOff: 'Mélange désactivé',
+      reviewsLabel: '{count} révision(s) enregistrée(s)',
+      studyQueueNote:
+        'File de révision simple : une carte marquée « À revoir » revient en fin de file dans cette session. Ce n’est pas une répétition espacée programmée.',
+      sessionReviews: '{count} réponse(s) dans cette session',
     },
     calendar: {
       title: 'Calendrier',
@@ -2660,6 +2733,11 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       officialEventsTitle: 'Événements universitaires',
       officialEventsNote:
         'Les dates officielles sont publiées sur la page des événements de l’Université de Kairouan. Les événements affichés dans ce calendrier restent des exemples de démonstration.',
+      sourceFilterLabel: 'Source',
+      derivedNote:
+        'Entrée dérivée automatiquement : elle n’est pas modifiable ici, modifiez-la dans son module d’origine.',
+      openPlanner: 'Ouvrir le planificateur',
+      openClubs: 'Ouvrir les clubs',
     },
     services: {
       title: 'Services étudiants',
@@ -3344,7 +3422,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       noUpcoming: 'لا توجد مواعيد قادمة.',
       timerTitle: 'مؤقت بومودورو',
       timerHint:
-        'المؤقت محلي: لا يرسل شيئًا ويتوقف عند مغادرة الصفحة. عند انتهائه تُسجَّل جلسة.',
+        'مؤقت محلي مشترك بين لوحة التحكم وهذه الصفحة: تُحفظ حالته في هذا المتصفح (حتى بعد إعادة التحميل، حسب ساعة الجهاز)، دون إشعارات أو إرسال. عند انتهاء مرحلة التركيز تُسجَّل جلسة محليًا؛ فترات الراحة لا تُحتسب عملًا.',
       timerTask: 'المهمة المرتبطة',
       durations: {
         '15': '15 دقيقة',
@@ -3368,9 +3446,30 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyTitle: 'لا توجد مهام',
       emptyText: 'أضف مهمة تجريبية أو عدّل عوامل التصفية.',
       overdue: 'متأخرة',
+      overdueDays: 'متأخرة بـ {days} يوم',
       dueToday: 'لليوم',
       dueInDays: 'قريبًا · {days} يوم',
       allDone: 'كل المهام منجزة.',
+      phases: {
+        focus: 'تركيز',
+        shortBreak: 'استراحة قصيرة',
+        longBreak: 'استراحة طويلة',
+      },
+      cycleLabel: 'الدورة: {done} من 4 جلسات تركيز',
+      skipPhase: 'تخطي هذه المرحلة',
+      breakDone: 'انتهت الاستراحة. جاهز للتركيز التالي.',
+      durationFields: {
+        focus: 'التركيز (دقيقة)',
+        shortBreak: 'استراحة قصيرة (دقيقة)',
+        longBreak: 'استراحة طويلة (دقيقة)',
+      },
+      dueFilterLabel: 'الموعد',
+      dueFilters: {
+        all: 'كل المواعيد',
+        today: 'لليوم',
+        overdue: 'متأخرة',
+        upcoming: 'قادمة',
+      },
     },
     community: {
       title: 'المجتمع',
@@ -3987,7 +4086,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       notesWidget: 'ملاحظات أخيرة',
       flashcardsWidget: 'البطاقات التعليمية',
       calendarWidget: 'الرزنامة',
-      progressWidget: 'التقدم',
+      progressWidget: 'التقدم حسب المصدر (تجريبي)',
       upcomingEvents: 'الفعاليات القادمة (تجريبي)',
       noEvents: 'لا توجد فعاليات قادمة.',
       studyMinutes: '{minutes} دقيقة عمل',
@@ -4014,7 +4113,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       nextExam: 'الامتحان القادم',
       tasksInProgress: 'مهام جارية',
       tasksToFinish: '{count} للإنهاء',
-      myProgress: 'تقدمي',
+      myProgress: 'المهام المنجزة',
       upcomingExams: 'الامتحانات القادمة',
       noExams: 'لا توجد امتحانات قادمة.',
       noExamScheduled: 'لا يوجد امتحان مبرمج',
@@ -4029,6 +4128,13 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       locationBadge: 'FSTSBZ سيدي بوزيد',
       subjectsCount: '{count} مادة',
       demoModeBadge: 'الوضع التجريبي — بيانات محاكاة',
+      progressDefinition:
+        'يُحسب كل مؤشر على حدة من البيانات التجريبية المحلية (بما فيها الأمثلة الافتراضية الأولى): لا توجد نسبة إجمالية مدمجة.',
+      progressTasks: 'المهام: {done} من {total} منجزة',
+      progressSessions: 'الجلسات المسجلة: {count} · {minutes} دقيقة إجمالًا',
+      progressFlashcards:
+        'البطاقات: {known} من {total} معروفة · {reviews} مراجعة مسجلة',
+      progressNotes: 'ملاحظات المراجعة: {count}',
     },
     courses: {
       title: 'الدروس',
@@ -4093,6 +4199,11 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       viewNote: 'فتح الملاحظة',
       backToNotes: 'العودة إلى الملاحظات',
       deleteNote: 'حذف الملاحظة',
+      pin: 'تثبيت',
+      unpin: 'إلغاء التثبيت',
+      pinned: 'مثبتة',
+      pinnedFilterLabel: 'العرض',
+      pinnedFilters: { all: 'كل الملاحظات', pinned: 'المثبتة فقط' },
     },
     flashcards: {
       title: 'البطاقات التعليمية',
@@ -4132,6 +4243,13 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       emptyCardsText: 'أضف بطاقة إلى هذه الحزمة.',
       deleteDeck: 'حذف الحزمة',
       deleteCard: 'حذف البطاقة',
+      shuffle: 'خلط البطاقات',
+      shuffleOn: 'الخلط مفعّل',
+      shuffleOff: 'الخلط معطّل',
+      reviewsLabel: '{count} مراجعة مسجلة',
+      studyQueueNote:
+        'قائمة مراجعة بسيطة: البطاقة المعلّمة «تحتاج مراجعة» تعود في نهاية القائمة خلال هذه الجلسة. ليست تكرارًا متباعدًا مبرمجًا.',
+      sessionReviews: '{count} إجابة في هذه الجلسة',
     },
     calendar: {
       title: 'الرزنامة',
@@ -4181,6 +4299,11 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       officialEventsTitle: 'الفعاليات الجامعية',
       officialEventsNote:
         'تُنشر التواريخ الرسمية على صفحة فعاليات جامعة القيروان. الفعاليات المعروضة في هذه الرزنامة تبقى أمثلة تجريبية.',
+      sourceFilterLabel: 'المصدر',
+      derivedNote:
+        'عنصر مشتق تلقائيًا: لا يمكن تعديله هنا، عدّله في وحدته الأصلية.',
+      openPlanner: 'فتح مخطط الدراسة',
+      openClubs: 'فتح النوادي',
     },
     services: {
       title: 'خدمات الطلبة',

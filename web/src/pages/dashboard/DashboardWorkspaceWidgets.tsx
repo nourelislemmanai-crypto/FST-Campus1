@@ -9,7 +9,7 @@ import {
   GraduationCapIcon,
 } from '../../components/ui/icons'
 import { PomodoroRing } from '../../components/demo/PomodoroRing'
-import { createId, formatDate, pick } from '../../features/demo/utils'
+import { formatDate, localTodayIso, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import {
@@ -30,7 +30,7 @@ import { cn } from '../../utils/cn'
 import { WidgetCard } from './DashboardWidgets'
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
+  return localTodayIso()
 }
 
 /**
@@ -162,40 +162,36 @@ export function UpcomingEventsWidget() {
 }
 
 /**
- * Compact Pomodoro widget: the same shared timer hook as the Study
- * Planner page (features/demo/usePomodoro.ts). A completed session is
- * recorded against the task explicitly selected in the dropdown below —
- * or, with no task selected, as an unattributed session (taskId null),
- * shown as "sans tâche" in the planner's session list; never dropped,
- * never misattributed (see StudyPlannerPage, D5).
+ * Compact Pomodoro widget (Lot 6): the same shared, persisted timer
+ * state as the Study Planner page (features/demo/usePomodoro.ts) —
+ * starting it here and opening the planner shows the same countdown,
+ * phase and selected task. A completed focus phase is recorded by
+ * the store against the explicitly selected task, or unattributed
+ * (taskId null); never dropped, never misattributed (D5).
  */
 export function PomodoroWidget() {
   const { copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const sessions = useDemoCollection('studySessions')
   const [today] = useState(() => todayIso())
-  const [timerTaskId, setTimerTaskId] = useState('')
+  // Lot 6: shared persisted timer — identical state on the dashboard
+  // and in the Study Planner; the store records the session on focus
+  // completion (selected task or unattributed, D5).
+  const pomodoro = usePomodoro()
   const {
-    timerDuration,
+    phase,
+    phaseDuration,
     timerSeconds,
     timerRunning,
     timerStarted,
     timerDone,
+    lastCompleted,
+    focusInCycle,
     changeDuration,
     resetTimer,
+    skipPhase,
     toggleTimer,
-  } = usePomodoro((minutes) => {
-    // Honesty (Phase 0, D5): recorded against the explicitly selected
-    // task, or unattributed (taskId null) when none is selected — never
-    // dropped, never misattributed. See StudyPlannerPage.
-    void sessions.create({
-      id: createId('sess'),
-      taskId: timerTaskId || null,
-      minutes,
-      date: todayIso(),
-      kind: 'pomodoro',
-    })
-  })
+  } = pomodoro
 
   const sessionsToday = sessions.items.filter(
     (session) => session.kind === 'pomodoro' && session.date === today,
@@ -208,16 +204,21 @@ export function PomodoroWidget() {
       linkLabel={copy.dashboards.viewAll}
     >
       <div className="flex flex-col items-center">
-        <PomodoroRing
-          seconds={timerSeconds}
-          totalSeconds={timerDuration * 60}
-        />
+        <Badge tone={phase === 'focus' ? 'teal' : 'blue'}>
+          {copy.planner.phases[phase]}
+        </Badge>
+        <div className="mt-3">
+          <PomodoroRing
+            seconds={timerSeconds}
+            totalSeconds={phaseDuration * 60}
+          />
+        </div>
         <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
           {Array.from({ length: 4 }, (_, index) => (
             <span
               key={index}
               className={
-                index < Math.min(sessionsToday, 4)
+                index < focusInCycle
                   ? 'size-2.5 rounded-full bg-campus-teal'
                   : 'size-2.5 rounded-full bg-campus-navy/15'
               }
@@ -225,6 +226,8 @@ export function PomodoroWidget() {
           ))}
         </div>
         <p className="mt-1.5 text-xs font-semibold text-campus-navy/55">
+          {copy.planner.cycleLabel.replace('{done}', String(focusInCycle))}
+          {' · '}
           {copy.dashboards.sessionsToday.replace(
             '{count}',
             String(sessionsToday),
@@ -236,9 +239,9 @@ export function PomodoroWidget() {
               key={minutes}
               type="button"
               onClick={() => changeDuration(minutes)}
-              aria-pressed={timerDuration === minutes}
+              aria-pressed={pomodoro.focusMinutes === minutes}
               className={
-                timerDuration === minutes
+                pomodoro.focusMinutes === minutes
                   ? 'rounded-full bg-campus-navy px-3 py-1.5 text-xs font-bold text-white'
                   : 'rounded-full border border-campus-navy/15 bg-campus-white px-3 py-1.5 text-xs font-semibold text-campus-navy/70 hover:bg-campus-navy/5'
               }
@@ -258,6 +261,9 @@ export function PomodoroWidget() {
           <Button size="sm" variant="outline" onClick={resetTimer}>
             {copy.planner.reset}
           </Button>
+          <Button size="sm" variant="ghost" onClick={skipPhase}>
+            {copy.planner.skipPhase}
+          </Button>
         </div>
         <div className="mt-3 w-full">
           <label
@@ -268,8 +274,8 @@ export function PomodoroWidget() {
           </label>
           <select
             id="widget-timer-task"
-            value={timerTaskId}
-            onChange={(event) => setTimerTaskId(event.target.value)}
+            value={pomodoro.taskId}
+            onChange={(event) => pomodoro.setTaskId(event.target.value)}
             className="mt-1.5 w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
           >
             <option value="">{copy.common.none}</option>
@@ -285,7 +291,9 @@ export function PomodoroWidget() {
             role="status"
             className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
           >
-            {copy.planner.timerDone}
+            {lastCompleted === 'focus'
+              ? copy.planner.timerDone
+              : copy.planner.breakDone}
           </p>
         ) : null}
       </div>
@@ -377,7 +385,11 @@ export function NotesWidget() {
     return item ? pick(item.name, language) : copy.common.notSpecified
   }
   const recent = [...notes.items]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .sort(
+      (a, b) =>
+        Number(b.pinned ?? false) - Number(a.pinned ?? false) ||
+        b.updatedAt.localeCompare(a.updatedAt),
+    )
     .slice(0, 3)
 
   return (
@@ -401,6 +413,11 @@ export function NotesWidget() {
               className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
             >
               {note.title}
+              {note.pinned ? (
+                <span className="ms-2">
+                  <Badge tone="accent">{copy.notes.pinned}</Badge>
+                </span>
+              ) : null}
               <span className="mt-0.5 block text-xs font-normal text-campus-navy/50">
                 {subjectName(note.subjectId)} ·{' '}
                 {formatDate(note.updatedAt, language)}
@@ -421,6 +438,10 @@ export function FlashcardsWidget() {
 
   const total = cards.items.length
   const known = cards.items.filter((card) => card.known).length
+  const reviews = cards.items.reduce(
+    (sum, card) => sum + (card.reviews ?? 0),
+    0,
+  )
 
   return (
     <WidgetCard
@@ -442,6 +463,8 @@ export function FlashcardsWidget() {
         {copy.dashboards.knownCards
           .replace('{known}', String(known))
           .replace('{total}', String(total))}
+        {' · '}
+        {copy.flashcards.reviewsLabel.replace('{count}', String(reviews))}
       </p>
       <div
         className="mt-3 h-2.5 overflow-hidden rounded-full bg-campus-navy/10"
@@ -541,13 +564,22 @@ export function ProgressWidget() {
   const { copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const sessions = useDemoCollection('studySessions')
+  const cards = useDemoCollection('flashcards')
+  const notes = useDemoCollection('studyNotes')
 
+  // Lot 6: indicators separated and labelled by source — no ambiguous
+  // composite percentage mixing tasks, minutes and cards.
   const doneCount = tasks.items.filter((item) => item.done).length
   const totalCount = tasks.items.length
   const progressPercent =
     totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
   const totalMinutes = sessions.items.reduce(
     (sum, session) => sum + session.minutes,
+    0,
+  )
+  const knownCards = cards.items.filter((card) => card.known).length
+  const cardReviews = cards.items.reduce(
+    (sum, card) => sum + (card.reviews ?? 0),
     0,
   )
 
@@ -557,16 +589,36 @@ export function ProgressWidget() {
       to="/modules/planner"
       linkLabel={copy.dashboards.viewAll}
     >
-      <p className="text-sm text-campus-navy/65">
-        {copy.planner.progressLabel
-          .replace('{done}', String(doneCount))
-          .replace('{total}', String(totalCount))}
-        {' · '}
-        {copy.dashboards.studyMinutes.replace('{minutes}', String(totalMinutes))}
-      </p>
+      <ul className="space-y-1.5 text-sm text-campus-navy/70">
+        <li>
+          {copy.dashboards.progressTasks
+            .replace('{done}', String(doneCount))
+            .replace('{total}', String(totalCount))}
+        </li>
+        <li>
+          {copy.dashboards.progressSessions
+            .replace('{count}', String(sessions.items.length))
+            .replace('{minutes}', String(totalMinutes))}
+        </li>
+        <li>
+          {copy.dashboards.progressFlashcards
+            .replace('{known}', String(knownCards))
+            .replace('{total}', String(cards.items.length))
+            .replace('{reviews}', String(cardReviews))}
+        </li>
+        <li>
+          {copy.dashboards.progressNotes.replace(
+            '{count}',
+            String(notes.items.length),
+          )}
+        </li>
+      </ul>
       <div
         className="mt-3 h-2.5 overflow-hidden rounded-full bg-campus-navy/10"
         role="progressbar"
+        aria-label={copy.dashboards.progressTasks
+          .replace('{done}', String(doneCount))
+          .replace('{total}', String(totalCount))}
         aria-valuenow={progressPercent}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -576,6 +628,9 @@ export function ProgressWidget() {
           style={{ width: `${progressPercent}%` }}
         />
       </div>
+      <p className="mt-3 text-xs leading-5 text-campus-navy/45">
+        {copy.dashboards.progressDefinition}
+      </p>
       {totalCount > 0 && doneCount === totalCount ? (
         <p className="mt-3 text-sm font-semibold text-emerald-700">
           {copy.planner.allDone}

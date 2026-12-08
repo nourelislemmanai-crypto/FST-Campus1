@@ -36,6 +36,31 @@ export function formatNumber(value: number, language: Language): string {
   }).format(value)
 }
 
+/**
+ * Local calendar date as YYYY-MM-DD. `toISOString().slice(0, 10)` is
+ * the UTC date and is off by one near local midnight (Lot 6 fix for
+ * task due dates, calendar "today" and record dates).
+ */
+export function localTodayIso(date: Date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * Whole calendar days from `todayIso` to `dueIso` (both YYYY-MM-DD):
+ * negative = overdue, 0 = due today. Date-only arithmetic in UTC so
+ * time-of-day and DST never shift the result (the previous
+ * noon-vs-midnight computation reported yesterday as "due today").
+ */
+export function isoDaysUntil(dueIso: string, todayIso: string): number {
+  const due = Date.parse(`${dueIso}T00:00:00Z`)
+  const today = Date.parse(`${todayIso}T00:00:00Z`)
+  if (Number.isNaN(due) || Number.isNaN(today)) return 0
+  return Math.round((due - today) / 86_400_000)
+}
+
 export function createId(prefix: string): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return `${prefix}-${crypto.randomUUID()}`

@@ -876,6 +876,8 @@ export interface StudyNote {
   subjectId?: string
   /** Demo chapter the note is linked to (optional). */
   chapterId?: string
+  /** Lot 6: pinned notes sort first. Absent on pre-Lot 6 records = false. */
+  pinned?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -898,6 +900,15 @@ export interface Flashcard {
   answer: string
   /** Marked "known" in study mode (demo progress only). */
   known: boolean
+  /**
+   * Lot 6: number of study-mode answers recorded for this card
+   * (known or unknown). Absent on pre-Lot 6 records = 0 recorded
+   * reviews; the seeded `known` flags predate review counting and
+   * are never back-filled with invented review counts.
+   */
+  reviews?: number
+  /** Local date (YYYY-MM-DD) of the last recorded review, if any. */
+  lastReviewedAt?: string
   createdAt: string
 }
 

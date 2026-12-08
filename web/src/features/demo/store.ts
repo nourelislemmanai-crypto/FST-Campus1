@@ -130,6 +130,24 @@ export async function createRecord<K extends DemoCollection>(
   return clone(database[collection])
 }
 
+/**
+ * Synchronous create without the simulated latency (Lot 6). Reserved
+ * for the Pomodoro completion path: a finished focus session must be
+ * persisted in the same tick as the timer state transition, otherwise
+ * closing/reloading the tab during the latency window would lose the
+ * session while the timer already moved to the break phase.
+ */
+export function createRecordImmediate<K extends DemoCollection>(
+  collection: K,
+  item: ItemOf<K>,
+): void {
+  const database = readDatabase()
+  const records = database[collection] as unknown as ItemOf<K>[]
+  records.unshift(item)
+  writeDatabase(database)
+  notifyCollection(collection)
+}
+
 export async function updateRecord<K extends DemoCollection>(
   collection: K,
   id: string,

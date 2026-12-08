@@ -23,6 +23,9 @@ import type {
   Subject,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { WriteGateNote } from '../../components/demo/writeGate'
+import { useOfficialWriteGate } from '../../features/auth/useOfficialWriteGate'
+import { logAdminAction } from '../../features/demo/permissions'
 
 type StructureTab =
   | 'departments'
@@ -85,6 +88,25 @@ type EditorState = { tab: StructureTab; id?: string } | null
 
 export default function StructurePage() {
   const { language, copy } = useDemoCopy()
+  // Lot 8: academic-structure writes are reserved to the demo admin
+  // with the manage_academic_structure switch; reading stays open.
+  const gate = useOfficialWriteGate('admin')
+  const auditWrite = (
+    action: string,
+    targetType: string,
+    targetId: string,
+    targetLabel?: string,
+  ) => {
+    if (gate.sessionProfileId === null) return
+    void logAdminAction({
+      actorId: gate.sessionProfileId,
+      actorLabel: gate.displayName ?? 'Démo',
+      action,
+      targetType,
+      targetId,
+      targetLabel,
+    })
+  }
   const departments = useDemoCollection('departments')
   const levels = useDemoCollection('levels')
   const groups = useDemoCollection('groups')
@@ -197,6 +219,7 @@ export default function StructurePage() {
   }
 
   const openCreate = () => {
+    if (!gate.canWrite) return
     setDraft({
       ...emptyDraft,
       departmentId: departments.items[0]?.id ?? '',
@@ -207,6 +230,7 @@ export default function StructurePage() {
   }
 
   const openEdit = (currentTab: StructureTab, id: string) => {
+    if (!gate.canWrite) return
     setFormError('')
     setEditor({ tab: currentTab, id })
 
@@ -284,7 +308,7 @@ export default function StructurePage() {
   }
 
   const handleSave = async () => {
-    if (!editor) return
+    if (!editor || !gate.canWrite) return
 
     if (editor.tab === 'departments') {
       if (!draft.code.trim() || !draft.nameFr.trim() || !draft.nameAr.trim()) {
@@ -389,12 +413,24 @@ export default function StructurePage() {
       else await rooms.create({ id: createId('room'), ...payload })
     }
 
+    auditWrite(
+      editor.id ? 'academic_updated' : 'academic_created',
+      editor.tab,
+      editor.id ?? draft.code.trim().toUpperCase() ?? '',
+      draft.nameFr.trim() || draft.name.trim() || draft.label.trim() || draft.code.trim(),
+    )
     setEditor(null)
     setSaved(true)
   }
 
   const handleDelete = async () => {
-    if (!deleting) return
+    if (!deleting || !gate.canWrite) return
+    auditWrite(
+      'academic_deleted',
+      deleting.tab,
+      deleting.id ?? '',
+      itemName(deleting.tab, deleting.id ?? ''),
+    )
     if (deleting.tab === 'departments') await departments.remove(deleting.id!)
     if (deleting.tab === 'levels') await levels.remove(deleting.id!)
     if (deleting.tab === 'groups') await groups.remove(deleting.id!)
@@ -444,8 +480,17 @@ export default function StructurePage() {
     <DemoPage
       title={copy.structure.title}
       description={copy.structure.description}
-      actions={<Button onClick={openCreate}>{copy.common.add}</Button>}
+      actions={
+        gate.canWrite ? (
+          <Button onClick={openCreate}>{copy.common.add}</Button>
+        ) : undefined
+      }
     >
+      <WriteGateNote
+        kind="admin"
+        canWrite={gate.canWrite}
+        permissionOff={gate.permissionOff}
+      />
       <div
         role="tablist"
         aria-label={copy.structure.title}
@@ -533,8 +578,8 @@ export default function StructurePage() {
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
                     relatedLabel={copy.structure.related}
-                    onEdit={() => openEdit('departments', item.id)}
-                    onDelete={() => setDeleting({ tab: 'departments', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('departments', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'departments', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -553,8 +598,8 @@ export default function StructurePage() {
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
                     relatedLabel={copy.structure.related}
-                    onEdit={() => openEdit('levels', item.id)}
-                    onDelete={() => setDeleting({ tab: 'levels', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('levels', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'levels', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -573,8 +618,8 @@ export default function StructurePage() {
                     }}
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
-                    onEdit={() => openEdit('groups', item.id)}
-                    onDelete={() => setDeleting({ tab: 'groups', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('groups', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'groups', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -593,8 +638,8 @@ export default function StructurePage() {
                     }}
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
-                    onEdit={() => openEdit('subjects', item.id)}
-                    onDelete={() => setDeleting({ tab: 'subjects', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('subjects', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'subjects', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -611,8 +656,8 @@ export default function StructurePage() {
                     }}
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
-                    onEdit={() => openEdit('rooms', item.id)}
-                    onDelete={() => setDeleting({ tab: 'rooms', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('rooms', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'rooms', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -627,8 +672,8 @@ export default function StructurePage() {
                     }}
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
-                    onEdit={() => openEdit('years', item.id)}
-                    onDelete={() => setDeleting({ tab: 'years', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('years', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'years', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -645,8 +690,8 @@ export default function StructurePage() {
                     }}
                     editLabel={copy.common.edit}
                     deleteLabel={copy.common.delete}
-                    onEdit={() => openEdit('specialties', item.id)}
-                    onDelete={() => setDeleting({ tab: 'specialties', id: item.id })}
+                    onEdit={gate.canWrite ? () => openEdit('specialties', item.id) : undefined}
+                    onDelete={gate.canWrite ? () => setDeleting({ tab: 'specialties', id: item.id }) : undefined}
                   />
                 ))
               : null}
@@ -1039,24 +1084,30 @@ function CardActions({
   editLabel,
   deleteLabel,
 }: {
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
   editLabel: string
   deleteLabel: string
 }) {
+  // Lot 8: read-only for non-admins — no write buttons at all.
+  if (!onEdit && !onDelete) return null
   return (
     <div className="mt-4 flex items-center gap-1 border-t border-campus-navy/10 pt-3">
-      <Button variant="ghost" size="sm" onClick={onEdit}>
-        {editLabel}
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-red-600 hover:bg-red-50"
-        onClick={onDelete}
-      >
-        {deleteLabel}
-      </Button>
+      {onEdit ? (
+        <Button variant="ghost" size="sm" onClick={onEdit}>
+          {editLabel}
+        </Button>
+      ) : null}
+      {onDelete ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-red-600 hover:bg-red-50"
+          onClick={onDelete}
+        >
+          {deleteLabel}
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -1092,8 +1143,8 @@ function DepartmentCard({
   deleteLabel: string
   relatedLabel: string
   labels: { groups: string; subjects: string }
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -1139,8 +1190,8 @@ function LevelCard({
   deleteLabel: string
   relatedLabel: string
   labels: { groups: string; rank: string }
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -1183,8 +1234,8 @@ function GroupCard({
   labels: { department: string; level: string; studentCount: string }
   editLabel: string
   deleteLabel: string
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -1225,8 +1276,8 @@ function SubjectCard({
   labels: { department: string; semester: string; credits: string }
   editLabel: string
   deleteLabel: string
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -1268,8 +1319,8 @@ function RoomCard({
   labels: { building: string; capacity: string }
   editLabel: string
   deleteLabel: string
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -1305,8 +1356,8 @@ function YearCard({
   labels: { startYear: string }
   editLabel: string
   deleteLabel: string
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">
@@ -1346,8 +1397,8 @@ function SpecialtyCard({
   labels: { department: string }
   editLabel: string
   deleteLabel: string
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   return (
     <Card className="flex flex-col p-5">

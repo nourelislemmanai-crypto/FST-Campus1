@@ -28,6 +28,9 @@ import type {
   ResourceType,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { WriteGateNote } from '../../components/demo/writeGate'
+import { useOfficialWriteGate } from '../../features/auth/useOfficialWriteGate'
+import { logAdminAction } from '../../features/demo/permissions'
 
 interface ResourceDraft {
   titleFr: string
@@ -73,6 +76,24 @@ const typeTone: Record<ResourceType, 'blue' | 'teal' | 'accent' | 'navy' | 'neut
 
 export default function ResourcesPage({ coursesView = false }: { coursesView?: boolean }) {
   const { language, copy } = useDemoCopy()
+  // Lot 8: official-content writes are role/permission gated;
+  // reading stays open for demo exploration.
+  const gate = useOfficialWriteGate('teacherOrAdmin')
+  const auditWrite = (
+    action: string,
+    targetId: string,
+    targetLabel?: string,
+  ) => {
+    if (gate.sessionProfileId === null) return
+    void logAdminAction({
+      actorId: gate.sessionProfileId,
+      actorLabel: gate.displayName ?? 'Démo',
+      action,
+      targetType: 'resource',
+      targetId,
+      targetLabel,
+    })
+  }
   const collection = useDemoCollection('resources')
   const subjects = useDemoCollection('subjects')
   const levels = useDemoCollection('levels')
@@ -181,6 +202,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
     .sort((left, right) => left.order - right.order)
 
   const openCreate = () => {
+    if (!gate.canWrite) return
     setEditing(null)
     setDraft({
       ...emptyDraft,
@@ -195,6 +217,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
   }
 
   const openEdit = (item: ResourceItem) => {
+    if (!gate.canWrite) return
     setEditing(item)
     setDraft({
       titleFr: item.title.fr,
@@ -216,6 +239,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
   }
 
   const handleSave = async () => {
+    if (!gate.canWrite) return
     if (
       !draft.titleFr.trim() ||
       !draft.titleAr.trim() ||
@@ -251,8 +275,14 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       url: isLink ? draft.url.trim() || undefined : undefined,
     }
 
-    if (editing) await collection.update(editing.id, payload)
-    else await collection.create({ id: createId('res'), ...payload })
+    if (editing) {
+      await collection.update(editing.id, payload)
+      auditWrite('academic_updated', editing.id, payload.title.fr)
+    } else {
+      const id = createId('res')
+      await collection.create({ id, ...payload })
+      auditWrite('academic_created', id, payload.title.fr)
+    }
 
     setEditorOpen(false)
     setSaved(true)
@@ -326,8 +356,17 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       description={
         coursesView ? copy.courses.description : copy.resources.description
       }
-      actions={<Button onClick={openCreate}>{copy.resources.add}</Button>}
+      actions={
+        gate.canWrite ? (
+          <Button onClick={openCreate}>{copy.resources.add}</Button>
+        ) : undefined
+      }
     >
+      <WriteGateNote
+        kind="teacherOrAdmin"
+        canWrite={gate.canWrite}
+        permissionOff={gate.permissionOff}
+      />
       {coursesView ? (
         <section aria-labelledby="subjects-heading" className="mb-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -625,22 +664,26 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                     />
                   </Button>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ms-auto"
-                    onClick={() => openEdit(item)}
-                  >
-                    {copy.common.edit}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-600 hover:bg-red-50"
-                    onClick={() => setDeleting(item)}
-                  >
-                    {copy.common.delete}
-                  </Button>
+                  {gate.canWrite ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ms-auto"
+                        onClick={() => openEdit(item)}
+                      >
+                        {copy.common.edit}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:bg-red-50"
+                        onClick={() => setDeleting(item)}
+                      >
+                        {copy.common.delete}
+                      </Button>
+                    </>
+                  ) : null}
                 </div>
               </Card>
             ))}
@@ -931,7 +974,8 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting) return
+          if (!deleting || !gate.canWrite) return
+          auditWrite('academic_deleted', deleting.id, deleting.title.fr)
           void collection.remove(deleting.id)
           // LOT1-NEW-02 — deleting a favourited resource also removes its
           // favourites entry, otherwise it survives as an orphan in the

@@ -21,6 +21,9 @@ import type {
   DocumentItem,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { WriteGateNote } from '../../components/demo/writeGate'
+import { useOfficialWriteGate } from '../../features/auth/useOfficialWriteGate'
+import { logAdminAction } from '../../features/demo/permissions'
 
 interface DocumentDraft {
   titleFr: string
@@ -56,6 +59,24 @@ const emptyDraft = (): DocumentDraft => ({
 
 export default function DocumentsPage() {
   const { language, copy } = useDemoCopy()
+  // Lot 8: official-content writes are role/permission gated;
+  // reading stays open for demo exploration.
+  const gate = useOfficialWriteGate('admin')
+  const auditWrite = (
+    action: string,
+    targetId: string,
+    targetLabel?: string,
+  ) => {
+    if (gate.sessionProfileId === null) return
+    void logAdminAction({
+      actorId: gate.sessionProfileId,
+      actorLabel: gate.displayName ?? 'Démo',
+      action,
+      targetType: 'document',
+      targetId,
+      targetLabel,
+    })
+  }
   const collection = useDemoCollection('documents')
   const subjects = useDemoCollection('subjects')
   const chapters = useDemoCollection('chapters')
@@ -159,6 +180,7 @@ export default function DocumentsPage() {
   ])
 
   const openCreate = () => {
+    if (!gate.canWrite) return
     setEditing(null)
     setDraft(emptyDraft())
     setFormError('')
@@ -166,6 +188,7 @@ export default function DocumentsPage() {
   }
 
   const openEdit = (item: DocumentItem) => {
+    if (!gate.canWrite) return
     setEditing(item)
     setDraft({
       titleFr: item.title.fr,
@@ -187,6 +210,7 @@ export default function DocumentsPage() {
   }
 
   const handleSave = async () => {
+    if (!gate.canWrite) return
     if (
       !draft.titleFr.trim() ||
       !draft.titleAr.trim() ||
@@ -215,8 +239,14 @@ export default function DocumentsPage() {
       yearId: draft.yearId || undefined,
     }
 
-    if (editing) await collection.update(editing.id, payload)
-    else await collection.create({ id: createId('doc'), ...payload })
+    if (editing) {
+      await collection.update(editing.id, payload)
+      auditWrite('academic_updated', editing.id, payload.title.fr)
+    } else {
+      const id = createId('doc')
+      await collection.create({ id, ...payload })
+      auditWrite('academic_created', id, payload.title.fr)
+    }
 
     setEditorOpen(false)
     setSaved(true)
@@ -260,8 +290,17 @@ export default function DocumentsPage() {
     <DemoPage
       title={copy.documents.title}
       description={copy.documents.description}
-      actions={<Button onClick={openCreate}>{copy.documents.add}</Button>}
+      actions={
+        gate.canWrite ? (
+          <Button onClick={openCreate}>{copy.documents.add}</Button>
+        ) : undefined
+      }
     >
+      <WriteGateNote
+        kind="admin"
+        canWrite={gate.canWrite}
+        permissionOff={gate.permissionOff}
+      />
       <DemoToolbar
         search={search}
         onSearchChange={setSearch}
@@ -478,22 +517,26 @@ export default function DocumentsPage() {
                       }
                     />
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ms-auto"
-                    onClick={() => openEdit(item)}
-                  >
-                    {copy.common.edit}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-600 hover:bg-red-50"
-                    onClick={() => setDeleting(item)}
-                  >
-                    {copy.common.delete}
-                  </Button>
+                  {gate.canWrite ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ms-auto"
+                        onClick={() => openEdit(item)}
+                      >
+                        {copy.common.edit}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:bg-red-50"
+                        onClick={() => setDeleting(item)}
+                      >
+                        {copy.common.delete}
+                      </Button>
+                    </>
+                  ) : null}
                 </div>
               </Card>
             ))}
@@ -780,7 +823,8 @@ export default function DocumentsPage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting) return
+          if (!deleting || !gate.canWrite) return
+          auditWrite('academic_deleted', deleting.id, deleting.title.fr)
           void collection.remove(deleting.id)
           // LOT1-NEW-02 — deleting a favourited document also removes its
           // favourites entry, otherwise it survives as an orphan in the

@@ -15,6 +15,9 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { TimetableEntry, TimetableType } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { WriteGateNote } from '../../components/demo/writeGate'
+import { useOfficialWriteGate } from '../../features/auth/useOfficialWriteGate'
+import { logAdminAction } from '../../features/demo/permissions'
 
 type ViewMode = 'week' | 'list'
 
@@ -49,6 +52,24 @@ const typeTone: Record<TimetableType, 'blue' | 'teal' | 'accent' | 'navy'> = {
 
 export default function TimetablePage() {
   const { language, copy } = useDemoCopy()
+  // Lot 8: official-content writes are role/permission gated;
+  // reading stays open for demo exploration.
+  const gate = useOfficialWriteGate('admin')
+  const auditWrite = (
+    action: string,
+    targetId: string,
+    targetLabel?: string,
+  ) => {
+    if (gate.sessionProfileId === null) return
+    void logAdminAction({
+      actorId: gate.sessionProfileId,
+      actorLabel: gate.displayName ?? 'Démo',
+      action,
+      targetType: 'timetable',
+      targetId,
+      targetLabel,
+    })
+  }
   const collection = useDemoCollection('timetable')
   const subjects = useDemoCollection('subjects')
   const groups = useDemoCollection('groups')
@@ -131,6 +152,7 @@ export default function TimetablePage() {
     )
 
   const openCreate = () => {
+    if (!gate.canWrite) return
     setEditing(null)
     setDraft({
       ...emptyDraft,
@@ -144,6 +166,7 @@ export default function TimetablePage() {
   }
 
   const openEdit = (item: TimetableEntry) => {
+    if (!gate.canWrite) return
     setEditing(item)
     setDraft({
       day: String(item.day),
@@ -161,6 +184,7 @@ export default function TimetablePage() {
   }
 
   const handleSave = async () => {
+    if (!gate.canWrite) return
     if (
       !draft.subjectId ||
       !draft.groupId ||
@@ -188,8 +212,14 @@ export default function TimetablePage() {
       type: draft.type,
     }
 
-    if (editing) await collection.update(editing.id, payload)
-    else await collection.create({ id: createId('tt'), ...payload })
+    if (editing) {
+      await collection.update(editing.id, payload)
+      auditWrite('academic_updated', editing.id, subjectName(payload.subjectId))
+    } else {
+      const id = createId('tt')
+      await collection.create({ id, ...payload })
+      auditWrite('academic_created', id, subjectName(payload.subjectId))
+    }
 
     setEditorOpen(false)
     setSaved(true)
@@ -211,8 +241,17 @@ export default function TimetablePage() {
     <DemoPage
       title={copy.timetable.title}
       description={copy.timetable.description}
-      actions={<Button onClick={openCreate}>{copy.timetable.add}</Button>}
+      actions={
+        gate.canWrite ? (
+          <Button onClick={openCreate}>{copy.timetable.add}</Button>
+        ) : undefined
+      }
     >
+      <WriteGateNote
+        kind="admin"
+        canWrite={gate.canWrite}
+        permissionOff={gate.permissionOff}
+      />
       <DemoToolbar
         search={search}
         onSearchChange={setSearch}
@@ -422,7 +461,7 @@ export default function TimetablePage() {
         onClose={() => setDetail(null)}
         closeLabel={copy.common.close}
         footer={
-          detail ? (
+          detail && gate.canWrite ? (
             <>
               <Button
                 variant="outline"
@@ -617,7 +656,12 @@ export default function TimetablePage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting) return
+          if (!deleting || !gate.canWrite) return
+          auditWrite(
+            'academic_deleted',
+            deleting.id,
+            subjectName(deleting.subjectId),
+          )
           void collection.remove(deleting.id)
           setDeleting(null)
         }}

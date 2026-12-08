@@ -154,10 +154,22 @@ export default function CommunityPage() {
   // and the demo admin can hide/remove user-created content with a
   // traced decision — never seeded ownerless content (D14).
   const canWrite = isLoggedIn && displayName !== null
+  // Lot 9: an archived group is read-only everywhere, not only on
+  // the group page — reactions and own-content edits/deletes on its
+  // posts are blocked here too (reporting/favouriting stay possible,
+  // as on GroupPage).
+  const isInArchivedGroup = (post: CommunityPost) => {
+    if (!post.groupId) return false
+    const group = groups.items.find((entry) => entry.id === post.groupId)
+    return group !== undefined && isGroupArchived(group)
+  }
   const canManagePost = (post: CommunityPost) =>
-    isOwnAuthorId(post.authorId)
-  const canManageComment = (comment: CommunityComment) =>
-    isOwnAuthorId(comment.authorId)
+    isOwnAuthorId(post.authorId) && !isInArchivedGroup(post)
+  const canManageComment = (comment: CommunityComment) => {
+    if (!isOwnAuthorId(comment.authorId)) return false
+    const parent = posts.items.find((post) => post.id === comment.postId)
+    return parent === undefined || !isInArchivedGroup(parent)
+  }
 
   const [search, setSearch] = useState('')
   const [groupFilter, setGroupFilter] = useState('all')
@@ -607,6 +619,7 @@ export default function CommunityPage() {
 
   const setReaction = async (post: CommunityPost, kind: PostReactionKind) => {
     if (!canWrite || sessionProfileId === null) return
+    if (isInArchivedGroup(post)) return
     const current = myReaction(post.id)
     const row = myReactionRow(post.id)
     if (current === kind) {
@@ -641,6 +654,7 @@ export default function CommunityPage() {
   }
 
   const toggleLike = (item: CommunityPost) => {
+    if (isInArchivedGroup(item)) return
     // Visitors keep the legacy like toggle (no attribution, local
     // only); logged-in members go through the one-reaction rule.
     if (!canWrite) {
@@ -1028,6 +1042,7 @@ export default function CommunityPage() {
    * first (store-level guard in the handler). */
   const handleAccept = async (comment: CommunityComment) => {
     if (!selected || !isOwnAuthorId(selected.authorId)) return
+    if (isInArchivedGroup(selected)) return
     if (selected.kind !== 'question') return
     if (comment.deletedAt) return
     if (comment.parentId) return // only top-level comments can be accepted
@@ -1136,7 +1151,7 @@ export default function CommunityPage() {
               if (kind === 'like') toggleLike(post)
               else void setReaction(post, kind)
             }}
-            disabled={!canWrite && kind !== 'like'}
+            disabled={isInArchivedGroup(post) || (!canWrite && kind !== 'like')}
             aria-pressed={mine}
             title={label}
             className={
@@ -1211,6 +1226,7 @@ export default function CommunityPage() {
                 selected?.kind === 'question' &&
                 selected &&
                 isOwnAuthorId(selected.authorId) &&
+                !isInArchivedGroup(selected) &&
                 !accepted ? (
                   <button
                     type="button"

@@ -97,6 +97,7 @@ export function RoleLayout({
   const communityPosts = useDemoCollection('communityPosts')
   const communityGroups = useDemoCollection('communityGroups')
   const groupMemberships = useDemoCollection('groupMemberships')
+  const userBlocks = useDemoCollection('userBlocks')
   const { sessionProfileId } = useDemoIdentity()
   const newCommunityCount = (() => {
     try {
@@ -111,6 +112,7 @@ export function RoleLayout({
       groupMemberships.items,
       sessionProfileId,
       seen,
+      userBlocks.items,
     )
   })()
   const communityEntry: NavEntry = {

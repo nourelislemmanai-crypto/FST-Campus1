@@ -14,8 +14,9 @@ import type {
   CommunityGroup,
   CommunityPost,
   GroupMembership,
+  UserBlock,
 } from './types'
-import { visiblePostsForUser } from './groups'
+import { isAuthorBlockedForViewer, visiblePostsForUser } from './groups'
 
 export const SEEN_POSTS_KEY = 'fst-campus-demo-community-seen-v1'
 
@@ -31,9 +32,16 @@ export function countUnseenVisiblePosts(
   memberships: GroupMembership[],
   userId: string | null | undefined,
   seen: ReadonlySet<string>,
+  blocks: UserBlock[] = [],
 ): number {
+  // Lot 9: hidden/removed posts and posts by a blocked author are
+  // invisible in the feed, so they must not inflate the badge either
+  // (known Lot 3 minor issue: count only, no title ever leaked).
   return visiblePostsForUser(posts, groups, memberships, userId).filter(
-    (post) => !seen.has(post.id),
+    (post) =>
+      !seen.has(post.id) &&
+      (post.status === undefined || post.status === 'visible') &&
+      !isAuthorBlockedForViewer(blocks, userId, post.authorId),
   ).length
 }
 

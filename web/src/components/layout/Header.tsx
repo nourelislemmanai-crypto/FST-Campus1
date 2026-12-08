@@ -10,6 +10,7 @@ import {
   CloseIcon,
   LogOutIcon,
   MenuIcon,
+  SearchIcon,
   UserIcon,
 } from '../ui/icons'
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -126,6 +127,14 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/recherche"
+              aria-label={copy.globalSearch.title}
+              title={copy.globalSearch.title}
+              className="inline-flex size-10 items-center justify-center rounded-xl text-campus-navy/70 transition-colors hover:bg-campus-navy/5 hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+            >
+              <SearchIcon className="size-5" />
+            </Link>
             <LanguageSwitcher />
 
             {!loading ? (
@@ -204,6 +213,14 @@ export function Header() {
               className="flex flex-col gap-1"
             >
               <Link
+                to="/recherche"
+                onClick={closeMenu}
+                className="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold text-campus-navy/75 transition-colors hover:bg-campus-navy/5 hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+              >
+                {copy.globalSearch.title}
+                <SearchIcon className="size-4" />
+              </Link>
+              <Link
                 to="/modules"
                 onClick={closeMenu}
                 className="flex items-center justify-between rounded-xl bg-campus-blue/5 px-4 py-3 text-sm font-semibold text-campus-blue transition-colors hover:bg-campus-blue/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
@@ -233,7 +250,7 @@ export function Header() {
                       <UserIcon className="size-4 text-campus-blue" />
                       {t.auth.mySpace}
                     </Link>
-                    {session ? (
+                    {session || demoSession ? (
                       <Link
                         to="/compte"
                         onClick={closeMenu}

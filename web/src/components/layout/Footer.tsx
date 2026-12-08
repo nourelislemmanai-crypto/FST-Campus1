@@ -11,7 +11,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 export function Footer() {
   const { t } = useLanguage()
   const { copy } = useDemoCopy()
-  const { session, profile } = useAuth()
+  const { session, profile, demoSession } = useAuth()
   const { pathname } = useLocation()
   const year = CURRENT_YEAR
 
@@ -76,10 +76,16 @@ export function Footer() {
                   {item.label}
                 </a>
               ))}
-              {session ? (
+              <Link
+                to="/recherche"
+                className="w-fit rounded text-sm text-campus-navy/65 transition-colors hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+              >
+                {copy.globalSearch.title}
+              </Link>
+              {session || demoSession ? (
                 <>
                   <Link
-                    to={roleHome(profile?.role)}
+                    to={roleHome(profile?.role ?? demoSession?.role)}
                     className="w-fit rounded text-sm font-semibold text-campus-navy/75 transition-colors hover:text-campus-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                   >
                     {t.auth.mySpace}

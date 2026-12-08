@@ -998,7 +998,7 @@ export function RecentDiscussionsWidget() {
         {items.map((item) => (
           <li key={item.id}>
             <Link
-              to="/modules/community"
+              to={`/modules/community?post=${item.id}`}
               className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
             >
               {item.pinned ? `📌 ${item.title}` : item.title}

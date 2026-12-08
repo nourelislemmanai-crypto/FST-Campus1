@@ -73,6 +73,9 @@ const NotificationsPage = lazy(
   () => import('./pages/modules/NotificationsPage'),
 )
 const FavouritesPage = lazy(() => import('./pages/modules/FavouritesPage'))
+const GlobalSearchPage = lazy(
+  () => import('./pages/modules/GlobalSearchPage'),
+)
 const PublicAnnouncementsPage = lazy(
   () => import('./features/announcements/pages/PublicAnnouncementsPage'),
 )
@@ -146,6 +149,7 @@ function App() {
             element={<NotificationsPage />}
           />
           <Route path="modules/favoris" element={<FavouritesPage />} />
+          <Route path="recherche" element={<GlobalSearchPage />} />
 
           {/*
             Login stays outside RequireSupabase: in Demo Mode the page

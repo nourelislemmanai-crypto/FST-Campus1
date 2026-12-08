@@ -14,6 +14,18 @@ export interface DemoTranslation {
     resetDone: string
     resetHint: string
   }
+  globalSearch: {
+    title: string
+    description: string
+    placeholder: string
+    hint: string
+    emptyTitle: string
+    emptyText: string
+    privacyNote: string
+    group: string
+    event: string
+    subject: string
+  }
   common: {
     demoBadge: string
     demoBanner: string
@@ -960,6 +972,7 @@ export interface DemoTranslation {
     removeFavourite: string
     savedHint: string
     itemMissing: string
+    cleanMissing: string
   }
   dashboards: {
     greeting: string
@@ -1217,7 +1230,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       eyebrow: 'Démonstration frontend',
       title: 'Explorez les modules de FSTSBZ Campus',
       description:
-        'Dix-sept modules interactifs construits avec des données locales de démonstration. Aucune connexion Supabase, aucune donnée officielle et aucune action réelle ne sont effectuées.',
+        'Des modules interactifs construits avec des données locales de démonstration. Aucune connexion Supabase, aucune donnée officielle et aucune action réelle ne sont effectuées.',
       count: '{count} modules de démonstration',
       reset: 'Réinitialiser les données de démo',
       resetConfirmTitle: 'Réinitialiser toutes les données de démonstration ?',
@@ -1226,6 +1239,21 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       resetDone: 'Les données de démonstration ont été réinitialisées.',
       resetHint:
         'Les ajouts et modifications sont enregistrés uniquement dans ce navigateur.',
+    },
+    globalSearch: {
+      title: 'Recherche globale',
+      description:
+        'Recherchez dans les modules et le contenu de démonstration que vous avez le droit de voir.',
+      placeholder: 'Rechercher un module, un cours, une publication…',
+      hint: 'Saisissez au moins deux caractères pour lancer la recherche.',
+      emptyTitle: 'Aucun résultat visible',
+      emptyText:
+        'Aucun contenu visible ne correspond à cette recherche. Essayez un autre mot.',
+      privacyNote:
+        'La recherche exclut les messages privés, les notes personnelles, les résultats, les brouillons et le contenu masqué ou bloqué.',
+      group: 'Groupe',
+      event: 'Événement',
+      subject: 'Matière',
     },
     common: {
       demoBadge: 'Démo',
@@ -2512,6 +2540,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       removeFavourite: 'Retirer des favoris',
       savedHint: 'Les favoris sont stockés uniquement dans votre navigateur.',
       itemMissing: 'Élément supprimé de la démo',
+      cleanMissing: 'Retirer les éléments indisponibles',
     },
     dashboards: {
       greeting: 'Bonjour, voici votre espace de démonstration.',
@@ -2828,7 +2857,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       eyebrow: 'عرض الواجهة الأمامية',
       title: 'استكشف وحدات FSTSBZ Campus',
       description:
-        'سبع عشرة وحدة تفاعلية مبنية ببيانات محلية تجريبية. لا اتصال بـ Supabase ولا بيانات رسمية ولا إجراءات حقيقية.',
+        'وحدات تفاعلية مبنية ببيانات محلية تجريبية. لا اتصال بـ Supabase ولا بيانات رسمية ولا إجراءات حقيقية.',
       count: '{count} وحدة تجريبية',
       reset: 'إعادة تعيين بيانات العرض',
       resetConfirmTitle: 'إعادة تعيين كل بيانات العرض؟',
@@ -2837,6 +2866,20 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       resetDone: 'تمت إعادة تعيين بيانات العرض.',
       resetHint:
         'تُحفظ الإضافات والتعديلات في هذا المتصفح فقط.',
+    },
+    globalSearch: {
+      title: 'البحث الشامل',
+      description:
+        'ابحث في الوحدات والمحتوى التجريبي الذي يحق لك رؤيته.',
+      placeholder: 'ابحث عن وحدة أو درس أو منشور…',
+      hint: 'أدخل حرفين على الأقل لبدء البحث.',
+      emptyTitle: 'لا توجد نتائج مرئية',
+      emptyText: 'لا يوجد محتوى مرئي يطابق هذا البحث. جرّب كلمة أخرى.',
+      privacyNote:
+        'يستثني البحث الرسائل الخاصة والملاحظات الشخصية والنتائج والمسودات والمحتوى المخفي أو المحظور.',
+      group: 'مجموعة',
+      event: 'فعالية',
+      subject: 'مادة',
     },
     common: {
       demoBadge: 'تجريبي',
@@ -4096,6 +4139,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       removeFavourite: 'إزالة من المفضلة',
       savedHint: 'تُخزَّن المفضلة في متصفحك فقط.',
       itemMissing: 'عنصر محذوف من العرض',
+      cleanMissing: 'إزالة العناصر غير المتاحة',
     },
     dashboards: {
       greeting: 'مرحبًا، هذه مساحتك التجريبية.',

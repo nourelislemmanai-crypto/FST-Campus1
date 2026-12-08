@@ -247,10 +247,28 @@ export default function FavouritesPage() {
         </p>
       ) : null}
 
-      {missingCount > 0 ? (
-        <p className="mt-3 text-xs text-campus-navy/55">
-          {copy.favourites.itemMissing} ({missingCount})
-        </p>
+      {missingCount > 0 && !loading ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <p className="text-xs text-campus-navy/55">
+            {copy.favourites.itemMissing} ({missingCount})
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const resolvedIds = new Set(
+                resolved.map((entry) => entry.favourite.id),
+              )
+              void Promise.all(
+                favourites.items
+                  .filter((item) => !resolvedIds.has(item.id))
+                  .map((item) => favourites.removeByItem(item.itemType, item.itemId)),
+              ).then(() => setSaved(true))
+            }}
+          >
+            {copy.favourites.cleanMissing}
+          </Button>
+        </div>
       ) : null}
 
       <div className="mt-6">

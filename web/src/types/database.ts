@@ -100,11 +100,18 @@ export type AcademicAnnouncement = {
   audience: AnnouncementAudience
   department_id: string | null
   level_id: string | null
+  group_id: string | null
   is_published: boolean
   published_at: string | null
   created_by: string | null
   created_at: string
   updated_at: string
+}
+
+export type TeacherGroup = {
+  teacher_id: string
+  group_id: string
+  created_at: string
 }
 
 export type NotificationRecord = {
@@ -278,6 +285,7 @@ export type Database = {
           audience?: AnnouncementAudience
           department_id?: string | null
           level_id?: string | null
+          group_id?: string | null
           is_published?: boolean
           published_at?: string | null
           created_by?: string | null
@@ -290,6 +298,7 @@ export type Database = {
           audience?: AnnouncementAudience
           department_id?: string | null
           level_id?: string | null
+          group_id?: string | null
           is_published?: boolean
           published_at?: string | null
         }
@@ -341,6 +350,18 @@ export type Database = {
       current_user_level_id: {
         Args: Record<string, never>
         Returns: string | null
+      }
+      current_user_group_ids: {
+        Args: Record<string, never>
+        Returns: string[]
+      }
+      current_user_level_ids: {
+        Args: Record<string, never>
+        Returns: string[]
+      }
+      current_user_department_ids: {
+        Args: Record<string, never>
+        Returns: string[]
       }
       mark_notification_read: {
         Args: { notification_id: string }

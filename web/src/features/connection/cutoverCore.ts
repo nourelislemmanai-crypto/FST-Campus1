@@ -1,0 +1,105 @@
+/**
+ * Per-module cutover switch (decision C1 / D-NEW-01).
+ *
+ * Each module declares explicitly whether it reads the real Supabase
+ * backend or the local demo store. There is no silent mixing:
+ *
+ * - declared `supabase` + Supabase configured  -> real data;
+ * - declared `supabase` + explicit Demo Mode    -> demo store, labelled
+ *   demo everywhere (presentation profile, no real data involved);
+ * - declared `supabase` + not configured, no Demo Mode -> `unavailable`
+ *   (honest configuration state, never demo data presented as real);
+ * - declared `demo` -> demo store, with an honest "not yet connected"
+ *   notice whenever Supabase IS configured (real profile), so local
+ *   fictional data is never mistaken for shared real data.
+ *
+ * Moving a module to the real backend = flipping its entry here after
+ * its tables, RLS and tests exist. Nothing else decides the source.
+ */
+
+export type ModuleId =
+  | 'auth'
+  | 'announcements'
+  | 'academicStructure'
+  | 'notifications'
+  | 'assistant'
+  | 'community'
+  | 'messaging'
+  | 'documents'
+  | 'resources'
+  | 'timetable'
+  | 'results'
+  | 'exams'
+  | 'productivity'
+  | 'clubs'
+  | 'services'
+  | 'directory'
+
+export type DeclaredSource = 'demo' | 'supabase'
+export type EffectiveSource = 'demo' | 'supabase' | 'unavailable'
+
+export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
+  // Cut over in the connection phase (schema + RLS already applied by
+  // the user on the real project, SQL 01-06).
+  auth: 'supabase',
+  announcements: 'supabase',
+  academicStructure: 'supabase',
+  notifications: 'supabase',
+  assistant: 'supabase',
+  // Not yet cut over: no real tables yet (later backend lots). These
+  // stay on the labelled local demo store until their lot lands.
+  community: 'demo',
+  messaging: 'demo',
+  documents: 'demo',
+  resources: 'demo',
+  timetable: 'demo',
+  results: 'demo',
+  exams: 'demo',
+  productivity: 'demo',
+  clubs: 'demo',
+  services: 'demo',
+  directory: 'demo',
+}
+
+export type ConfigState = 'configured' | 'missing' | 'secret_key'
+
+export interface ModuleSource {
+  module: ModuleId
+  declared: DeclaredSource
+  effective: EffectiveSource
+  /** True when real mode is active but this module is still local demo. */
+  notYetConnected: boolean
+}
+
+export function resolveModuleSource(
+  module: ModuleId,
+  config: ConfigState,
+  demoMode: boolean,
+): ModuleSource {
+  const declared = MODULE_CUTOVER[module]
+
+  if (config === 'secret_key') {
+    return { module, declared, effective: 'unavailable', notYetConnected: false }
+  }
+
+  if (declared === 'supabase') {
+    if (config === 'configured') {
+      return { module, declared, effective: 'supabase', notYetConnected: false }
+    }
+    // Not configured: demo store only inside the explicit, labelled
+    // Demo Mode profile; otherwise honestly unavailable.
+    return {
+      module,
+      declared,
+      effective: demoMode ? 'demo' : 'unavailable',
+      notYetConnected: false,
+    }
+  }
+
+  return {
+    module,
+    declared,
+    effective: 'demo',
+    notYetConnected: config === 'configured',
+  }
+}

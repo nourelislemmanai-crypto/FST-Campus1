@@ -290,7 +290,7 @@ describe('announcements service', () => {
     const insert = mock.calls.find((call) => call.op === 'insert')
     assert.ok(insert)
     assert.equal(
-      (insert?.args[0] as { title_fr: string }).title_fr,
+      ((insert as RecordedCall).args[0] as { title_fr: string }).title_fr,
       'Rentrée universitaire',
     )
 

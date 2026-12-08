@@ -12,6 +12,8 @@ import {
 import { recipientEligibility } from '../../features/demo/messaging'
 import type { MessagingData } from '../../features/demo/messaging'
 import { MessageEntryButton } from '../../components/demo/messagingUi'
+import { ChatIcon, MailIcon } from '../../components/ui/icons'
+import { OFFICIAL_UNIVERSITY_EMAIL } from '../../features/demo/officialLinks'
 import { messagingRefusalText } from '../../features/demo/messagingRefusal'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
@@ -26,6 +28,11 @@ import { usePageTitle } from '../../hooks/usePageTitle'
  * `demoDirectoryPeople`), avec le libellé explicite « Annuaire de
  * démonstration ». L'email n'est JAMAIS affiché, même en démo, et
  * aucun département n'est inventé (le profil démo n'en porte pas).
+ *
+ * Lot 4 (L4.8) : la distinction messagerie interne / email
+ * externe est affichée en tête d'annuaire — aucun email
+ * personnel, aucun envoi d'email, seul le contact vérifié de
+ * l'université en texte seul.
  *
  * Confidentialité (`profileVisibility`, aide partagée
  * `canViewProfile`) : `nobody` → absent de l'annuaire (sauf
@@ -108,6 +115,31 @@ export default function DirectoryPage() {
         </p>
       ) : null}
 
+      {/* L4.8 : interne vs externe, aucun envoi d'email dans la démo. */}
+      <div className="mb-5 grid gap-3 sm:grid-cols-2">
+        <Card className="p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-campus-navy">
+            <ChatIcon className="size-5 text-campus-blue" aria-hidden />
+            {copy.messages.internalLabel}
+          </p>
+          <p className="mt-1.5 text-xs leading-5 text-campus-navy/65">
+            {copy.directory.internalNote}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-campus-navy">
+            <MailIcon className="size-5 text-campus-navy/50" aria-hidden />
+            {copy.messages.externalLabel}
+          </p>
+          <p className="mt-1.5 text-xs leading-5 text-campus-navy/65">
+            {copy.directory.externalNote.replace(
+              '{email}',
+              OFFICIAL_UNIVERSITY_EMAIL,
+            )}
+          </p>
+        </Card>
+      </div>
+
       <DemoToolbar
         search={search}
         onSearchChange={setSearch}
@@ -142,6 +174,7 @@ export default function DirectoryPage() {
                     {copy.community.roles[person.role]}
                   </Badge>
                   <Badge tone="accent">{copy.groups.demoBadge}</Badge>
+                  <Badge tone="teal">{copy.messages.internalLabel}</Badge>
                 </div>
                 <p className="mt-3 flex-1 text-sm text-campus-navy/60">
                   {copy.directory.departmentNotSpecified}

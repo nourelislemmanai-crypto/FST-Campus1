@@ -6,7 +6,9 @@ import { Card } from '../../components/ui/Card'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { DemoToolbar } from '../../components/demo/DemoToolbar'
 import { DemoPage } from '../../components/demo/DemoPage'
-import { SelectField } from '../../components/demo/Fields'
+import { SelectField, TextareaField } from '../../components/demo/Fields'
+import { ChatIcon, MailIcon } from '../../components/ui/icons'
+import { OFFICIAL_UNIVERSITY_EMAIL } from '../../features/demo/officialLinks'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { PersonRoleBadge } from '../../components/demo/messagingUi'
@@ -17,6 +19,7 @@ import { demoDirectoryPeople, isGroupMember } from '../../features/demo/groups'
 import {
   MAX_CONVERSATION_TITLE_LENGTH,
   MAX_MESSAGE_LENGTH,
+  MAX_REPORT_DETAIL_LENGTH,
   activeParticipants,
   canAccessConversation,
   conversationBlockedForUser,
@@ -44,9 +47,11 @@ import {
   editConversationMessage,
   leaveGroupConversation,
   markConversationAsRead,
+  markConversationNotificationsRead,
   markConversationAsUnread,
   removeParticipantFromConversation,
   renameConversation,
+  reportConversationMessage,
   sendConversationMessage,
   setConversationArchivedForUser,
   setConversationMutedForUser,
@@ -57,7 +62,11 @@ import {
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
-import type { Conversation, Message } from '../../features/demo/types'
+import type {
+  Conversation,
+  Message,
+  ReportReason,
+} from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
 /**
@@ -73,10 +82,13 @@ import { usePageTitle } from '../../hooks/usePageTitle'
  * livraison externe ; les états envoyé/stocké/lu sont des états
  * locaux dérivés des accusés de lecture.
  *
- * Notifications de nouveaux messages (L4.5), signalement de message
- * (L4.7) et distinction interne/externe complète (L4.8) arrivent à
- * la sous-étape suivante ; le libellé « Messagerie interne » et le
- * muet par participant sont déjà en place.
+ * Lot 4 (L4.5/L4.7/L4.8) : chaque envoi produit une notification
+ * locale « nouveau message » pour les autres participants actifs
+ * (muet et préférences respectés, jamais le texte du message) ;
+ * un participant peut signaler le message d'un autre — seul ce
+ * message part en file de modération, jamais la conversation ;
+ * la distinction messagerie interne / email externe est affichée
+ * en tête de page, sans aucun envoi d'email dans la démo.
  */
 
 const PAGE_SIZE = 30
@@ -121,6 +133,9 @@ export default function MessagesPage() {
   const blocks = useDemoCollection('userBlocks')
   const communityGroups = useDemoCollection('communityGroups')
   const reports = useDemoCollection('communityReports')
+  // L4.5 : notifications « nouveau message » de la session, pour
+  // marquer comme lues celles du fil ouvert/regardé.
+  const notifications = useDemoCollection('notifications')
   const [searchParams, setSearchParams] = useSearchParams()
 
   usePageTitle(copy.messages.title)
@@ -153,6 +168,12 @@ export default function MessagesPage() {
   const [addSelection, setAddSelection] = useState<string[]>([])
   const [removingUserId, setRemovingUserId] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [reportingMessage, setReportingMessage] = useState<Message | null>(
+    null,
+  )
+  const [reportReason, setReportReason] = useState<ReportReason>('spam')
+  const [reportDetail, setReportDetail] = useState('')
+  const [reportError, setReportError] = useState('')
 
   const threadScrollRef = useRef<HTMLDivElement>(null)
   const [handledDeepLinkKey, setHandledDeepLinkKey] = useState<string | null>(
@@ -414,6 +435,24 @@ export default function MessagesPage() {
     }
   }
 
+  // L4.5 : regarder un fil vaut lecture de ses notifications
+  // « nouveau message » (ouverture, lien profond, ou arrivée dans
+  // un autre onglet du même navigateur pendant l'affichage).
+  const unreadNotificationCount = selected
+    ? notifications.items.filter(
+        (item) =>
+          item.userId === sessionProfileId &&
+          item.type === 'message' &&
+          item.targetType === 'conversation' &&
+          item.targetId === selected.id &&
+          !item.read,
+      ).length
+    : 0
+  useEffect(() => {
+    if (!selected || unreadNotificationCount === 0) return
+    void markConversationNotificationsRead(sessionProfileId, selected.id)
+  }, [selected, sessionProfileId, unreadNotificationCount])
+
   // Défilement en bas du fil à l'ouverture / à l'envoi.
   useEffect(() => {
     const node = threadScrollRef.current
@@ -513,6 +552,13 @@ export default function MessagesPage() {
     const result = await apply(
       sendConversationMessage(sessionProfileId, selected.id, draft, {
         replyToId: replyTo?.id ?? null,
+        // L4.5 : rédaction générique (expéditeur + contexte),
+        // jamais le texte du message.
+        notificationWording: {
+          privateTitle: copy.notifications.producer.messagePrivateTitle,
+          groupTitle: copy.notifications.producer.messageGroupTitle,
+          body: copy.notifications.producer.messageBody,
+        },
       }),
     )
     if (result.ok) {
@@ -528,6 +574,30 @@ export default function MessagesPage() {
       copy.common.saved,
     )
     if (result.ok) setEditingId(null)
+  }
+
+  async function handleReportMessage() {
+    if (!reportingMessage) return
+    setBusy(true)
+    setReportError('')
+    try {
+      const result = await reportConversationMessage(
+        sessionProfileId,
+        reportingMessage.id,
+        reportReason,
+        reportDetail,
+      )
+      if (!result.ok) {
+        setReportError(messagingRefusalText(copy, result.reason))
+        return
+      }
+      setReportingMessage(null)
+      setReportDetail('')
+      setErrorNotice('')
+      setNotice(copy.community.reportSent)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const recipientCandidates = demoDirectoryPeople()
@@ -654,6 +724,40 @@ export default function MessagesPage() {
       >
         {copy.messages.privacyNote} {copy.messages.statusNote}
       </p>
+
+      {/* L4.8 : distinction interne / externe, aucun envoi d'email. */}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Card className="p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-campus-navy">
+            <ChatIcon className="size-5 text-campus-blue" aria-hidden />
+            {copy.messages.internalLabel}
+          </p>
+          <p className="mt-1.5 text-xs leading-5 text-campus-navy/65">
+            {copy.messages.internalCardNote}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-campus-navy">
+            <MailIcon className="size-5 text-campus-navy/50" aria-hidden />
+            {copy.messages.externalLabel}
+          </p>
+          <p className="mt-1.5 text-xs leading-5 text-campus-navy/65">
+            {copy.messages.externalCardNote}
+          </p>
+          <p className="mt-1.5 text-xs leading-5 text-campus-navy/65">
+            {copy.messages.externalVerifiedContact.replace(
+              '{email}',
+              OFFICIAL_UNIVERSITY_EMAIL,
+            )}
+          </p>
+          <Link
+            to="/modules/annuaire"
+            className="mt-2 inline-block text-xs font-semibold text-campus-blue underline underline-offset-2 hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+          >
+            {copy.messages.openDirectory}
+          </Link>
+        </Card>
+      </div>
 
       {notice ? (
         <p
@@ -835,7 +939,7 @@ export default function MessagesPage() {
                               </span>
                               <span className="mt-1 block truncate text-xs text-campus-navy/55">
                                 {last
-                                  ? `${last.authorId === sessionProfileId ? copy.messages.you : last.author} : ${last.deleted ? copy.messages.deletedMessage : (last.body ?? '')}`
+                                  ? `${last.authorId === sessionProfileId ? copy.messages.you : last.author} : ${last.deleted ? (last.moderationRemoved ? copy.messages.deletedByModeration : copy.messages.deletedMessage) : (last.body ?? '')}`
                                   : copy.messages.emptyMessages}
                               </span>
                               <span className="mt-1 block text-[11px] text-campus-navy/45">
@@ -1404,6 +1508,13 @@ export default function MessagesPage() {
                                   !deleted &&
                                   !selectedBlocked &&
                                   !selectedState.archived
+                                const alreadyReported = reports.items.some(
+                                  (report) =>
+                                    report.targetType === 'message' &&
+                                    report.targetId === message.id &&
+                                    report.reporterId === sessionProfileId &&
+                                    report.status === 'open',
+                                )
                                 return (
                                   <li
                                     key={message.id}
@@ -1457,14 +1568,20 @@ export default function MessagesPage() {
                                           </span>
                                           <span className="block">
                                             {quoted.deletedAt != null
-                                              ? copy.messages.deletedMessage
+                                              ? quoted.moderationRemovedAt !=
+                                                null
+                                                ? copy.messages
+                                                    .deletedByModeration
+                                                : copy.messages.deletedMessage
                                               : quoted.body}
                                           </span>
                                         </blockquote>
                                       ) : null}
                                       {deleted ? (
                                         <p className="mt-1 text-sm italic leading-6 opacity-70">
-                                          {copy.messages.deletedMessage}
+                                          {message.moderationRemovedAt != null
+                                            ? copy.messages.deletedByModeration
+                                            : copy.messages.deletedMessage}
                                         </p>
                                       ) : editingId === message.id ? (
                                         <form
@@ -1579,6 +1696,29 @@ export default function MessagesPage() {
                                               </button>
                                             </>
                                           ) : null}
+                                        </p>
+                                      ) : null}
+                                      {!mine && !deleted ? (
+                                        <p className="mt-1.5 flex flex-wrap gap-1">
+                                          {alreadyReported ? (
+                                            <span className="px-2 py-1 text-xs font-semibold opacity-70">
+                                              {copy.messages.alreadyReported}
+                                            </span>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              className={smallActionClass}
+                                              disabled={busy}
+                                              onClick={() => {
+                                                setReportReason('spam')
+                                                setReportDetail('')
+                                                setReportError('')
+                                                setReportingMessage(message)
+                                              }}
+                                            >
+                                              {copy.messages.reportMessage}
+                                            </button>
+                                          )}
                                         </p>
                                       ) : null}
                                     </div>
@@ -1871,6 +2011,59 @@ export default function MessagesPage() {
                 {newError}
               </p>
             ) : null}
+          </Modal>
+
+          <Modal
+            open={reportingMessage !== null}
+            title={copy.messages.reportMessage}
+            description={copy.messages.reportMessageNote}
+            onClose={() => setReportingMessage(null)}
+            closeLabel={copy.common.close}
+            footer={
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setReportingMessage(null)}
+                >
+                  {copy.common.cancel}
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() => void handleReportMessage()}
+                >
+                  {copy.community.report}
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-4">
+              <SelectField
+                label={copy.community.reportReasonLabel}
+                value={reportReason}
+                onChange={(event) =>
+                  setReportReason(event.target.value as ReportReason)
+                }
+                options={(
+                  Object.entries(copy.community.reportReasons) as [
+                    ReportReason,
+                    string,
+                  ][]
+                ).map(([value, label]) => ({ value, label }))}
+              />
+              <TextareaField
+                label={copy.community.reportDetailLabel}
+                value={reportDetail}
+                rows={3}
+                maxLength={MAX_REPORT_DETAIL_LENGTH}
+                placeholder={copy.community.reportDetailPlaceholder}
+                onChange={(event) => setReportDetail(event.target.value)}
+              />
+              {reportError ? (
+                <p role="alert" className="text-sm font-medium text-red-600">
+                  {reportError}
+                </p>
+              ) : null}
+            </div>
           </Modal>
 
           <ConfirmDialog

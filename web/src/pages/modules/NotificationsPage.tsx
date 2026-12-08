@@ -55,8 +55,10 @@ const typeTone: Record<NotificationType, 'blue' | 'accent' | 'teal'> = {
  * leaking a title when the content is no longer visible. Clicking
  * a link also marks the notification read.
  *
- * Preferences: one toggle per type (6 types; `message` is ready for
- * Lot 4 and has no producer yet), saved immediately to
+ * Preferences: one toggle per type (6 types; `message` is produced
+ * by Lot 4 L4.5 — other active participants only, muted
+ * conversations and disabled preference stay silent, and the
+ * notification never carries the message text), saved immediately to
  * `notificationPreferences` (update, or create when the row is
  * missing — a missing row counts as enabled). A visitor gets no
  * toggles, only a login note. Everything here is local to this
@@ -130,7 +132,10 @@ export default function NotificationsPage() {
     }
     if (item.targetType === 'profile') return `/profils/${item.targetId}`
     if (item.targetType === 'conversation') {
-      return `/modules/messages?conversation=${item.targetId}`
+      // The Messages page re-checks active participation: a
+      // departed/non-participant recipient gets an honest refusal
+      // and no content.
+      return `/modules/messages?conversation=${encodeURIComponent(item.targetId)}`
     }
     if (item.targetType === 'report') {
       return '/espace/administration/moderation'

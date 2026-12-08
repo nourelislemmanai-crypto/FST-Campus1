@@ -698,6 +698,9 @@ export interface DemoTranslation {
     inviteSent: string
     inviteNone: string
     backToDirectory: string
+    /** Lot 4 (L4.8): internal messaging vs external email. */
+    internalNote: string
+    externalNote: string
   }
   moderation: {
     title: string
@@ -725,6 +728,12 @@ export interface DemoTranslation {
     actionDone: string
     openCount: string
     byActor: string
+    /** Lot 4 (L4.7): reported private message (snapshot only). */
+    targetMessage: string
+    messageSnapshotNote: string
+    messageRemoveNote: string
+    messageAlreadyDeleted: string
+    messageDecisionRefused: string
   }
   blocking: {
     title: string
@@ -838,6 +847,17 @@ export interface DemoTranslation {
     createGroupConversation: string
     groupConversationNote: string
     groupConversationNeedsMembers: string
+    /** Lot 4 (L4.8): internal messaging vs external email. */
+    externalLabel: string
+    internalCardNote: string
+    externalCardNote: string
+    externalVerifiedContact: string
+    openDirectory: string
+    /** Lot 4 (L4.7): report a message / moderation placeholder. */
+    reportMessage: string
+    reportMessageNote: string
+    alreadyReported: string
+    deletedByModeration: string
     refusals: Record<MessagingRefusal, string>
   }
   notifications: {
@@ -895,6 +915,10 @@ export interface DemoTranslation {
       groupApprovedBody: string
       groupRefusedTitle: string
       groupRefusedBody: string
+      /** Lot 4 (L4.5): new-message wording, never the message text. */
+      messagePrivateTitle: string
+      messageGroupTitle: string
+      messageBody: string
     }
   }
   favourites: {
@@ -2054,6 +2078,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       inviteNone:
         'Vous gérez un groupe, mais cette personne en est déjà membre, en attente ou déjà invitée dans tous vos groupes.',
       backToDirectory: 'Retour à l’annuaire',
+      internalNote:
+        'Le bouton « Message » ouvre la messagerie interne de démonstration (dans ce navigateur uniquement, sans temps réel).',
+      externalNote:
+        'Email externe : aucun email personnel n’est affiché et aucun envoi d’email n’existe dans la démo. Seul contact vérifié, celui de l’université (pas de la faculté) : {email} — affiché en texte, sans lien d’envoi.',
     },
     moderation: {
       title: 'Modération',
@@ -2085,6 +2113,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       actionDone: 'Action enregistrée dans le journal.',
       openCount: '{count} signalement(s) en attente',
       byActor: 'par {actor}',
+      targetMessage: 'Message privé signalé',
+      messageSnapshotNote:
+        'Aperçu du seul message signalé, tel qu’il était au moment du signalement. La conversation entière n’est pas accessible ici, même pour l’administration.',
+      messageRemoveNote:
+        'Pour un message privé : « Conserver » clôt le signalement sans toucher au message ; « Supprimer » le remplace par « Message supprimé par la modération » pour les participants (décision tracée, sans restauration).',
+      messageAlreadyDeleted:
+        'Ce message a déjà été supprimé par son auteur : utilisez « Conserver » pour clore le signalement.',
+      messageDecisionRefused:
+        'Décision refusée : ce signalement ne peut plus être traité ainsi (déjà examiné, ou contenu sans propriétaire en lecture seule).',
     },
     blocking: {
       title: 'Utilisateurs bloqués (démo)',
@@ -2223,6 +2260,19 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Messagerie interne démo, réservée aux membres actifs du groupe ; les messages restent dans ce navigateur, sans temps réel.',
       groupConversationNeedsMembers:
         'Il faut au moins deux autres membres actifs éligibles pour créer la conversation du groupe.',
+      externalLabel: 'Email externe',
+      internalCardNote:
+        'Conversations entre comptes démo, stockées dans ce navigateur uniquement. Aucun envoi vers l’extérieur, aucun temps réel.',
+      externalCardNote:
+        'Aucun envoi d’email n’existe dans cette démonstration : pas de formulaire, pas de lien d’envoi. Les emails personnels ne sont jamais affichés.',
+      externalVerifiedContact:
+        'Seul contact email vérifié de l’annuaire : {email} (Université de Kairouan, pas la faculté) — texte seul, sans envoi possible ici.',
+      openDirectory: 'Ouvrir l’annuaire',
+      reportMessage: 'Signaler ce message',
+      reportMessageNote:
+        'Seul ce message sera visible dans la file de modération, jamais la conversation entière. Votre identité ne sera pas révélée à l’auteur.',
+      alreadyReported: 'Message signalé',
+      deletedByModeration: 'Message supprimé par la modération',
       refusals: {
         'not-authenticated':
           'Connectez-vous avec un compte démo pour utiliser la messagerie.',
@@ -2251,6 +2301,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'message-deleted': 'Ce message a déjà été supprimé.',
         'own-message': 'Vous ne pouvez pas signaler votre propre message.',
         'duplicate-report': 'Vous avez déjà signalé ce message.',
+        'invalid-report-reason':
+          'Choisissez une catégorie de signalement valide (détail : 500 caractères maximum).',
         'community-group-not-found': 'Groupe Community introuvable.',
         'not-community-group-member':
           'Tous les participants doivent être membres actifs du groupe Community lié.',
@@ -2292,7 +2344,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       preferencesLogin:
         'Connectez-vous avec un compte de démonstration pour régler vos préférences de notification.',
       preferenceMessageNote:
-        'Prêt pour la messagerie (Lot 4) : aucun producteur de ce type pour le moment.',
+        'Nouveaux messages de la messagerie interne démo. Une conversation mise en muet ne produit aucune notification, même si ce type est activé.',
       producer: {
         replyToPostTitle: 'Nouvelle réponse à votre publication',
         replyToPostBody:
@@ -2326,6 +2378,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groupRefusedTitle: 'Demande d’adhésion refusée',
         groupRefusedBody:
           'Votre demande pour rejoindre le groupe {group} a été refusée.',
+        messagePrivateTitle: 'Nouveau message de {sender}',
+        messageGroupTitle: 'Nouveau message de {sender} dans {group}',
+        messageBody:
+          'Vous avez reçu un nouveau message dans la messagerie interne démo. Ouvrez la conversation pour le lire.',
       },
     },
     favourites: {
@@ -3532,6 +3588,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       inviteNone:
         'أنت تدير مجموعة، لكن هذا الشخص عضو أو في الانتظار أو مدعو أصلًا في كل مجموعاتك.',
       backToDirectory: 'العودة إلى الدليل',
+      internalNote:
+        'زرّ «رسالة» يفتح المراسلة الداخلية التجريبية (في هذا المتصفح فقط، دون وقت حقيقي).',
+      externalNote:
+        'البريد الخارجي: لا يُعرض أي بريد شخصي ولا يوجد أي إرسال بريد في العرض التجريبي. جهة الاتصال الوحيدة المؤكدة هي الجامعة (لا الكلية): {email} — معروضة كنص، دون رابط إرسال.',
     },
     moderation: {
       title: 'الإشراف',
@@ -3563,6 +3623,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       actionDone: 'تم تسجيل الإجراء في السجل.',
       openCount: '{count} بلاغًا قيد الانتظار',
       byActor: 'بواسطة {actor}',
+      targetMessage: 'رسالة خاصة مُبلَّغ عنها',
+      messageSnapshotNote:
+        'معاينة للرسالة المُبلَّغ عنها فقط، كما كانت وقت الإبلاغ. المحادثة كاملة غير متاحة هنا، حتى للإدارة.',
+      messageRemoveNote:
+        'بالنسبة إلى رسالة خاصة: «الإبقاء» يغلق البلاغ دون المساس بالرسالة؛ و«حذف» يستبدلها بـ«رسالة محذوفة من الإشراف» لدى المشاركين (قرار موثّق، دون استعادة).',
+      messageAlreadyDeleted:
+        'حذف صاحب هذه الرسالة رسالته أصلًا: استعمل «الإبقاء» لإغلاق البلاغ.',
+      messageDecisionRefused:
+        'رُفض القرار: لم يعد يمكن معالجة هذا البلاغ بهذه الطريقة (فُحص أصلًا، أو محتوى بلا مالك للقراءة فقط).',
     },
     blocking: {
       title: 'المستخدمون المحظورون (تجريبي)',
@@ -3700,6 +3769,19 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'مراسلة داخلية تجريبية، مخصّصة للأعضاء النشطين في المجموعة؛ تبقى الرسائل في هذا المتصفح، دون وقت حقيقي.',
       groupConversationNeedsMembers:
         'يلزم عضوان نشطان مؤهلان آخران على الأقل لإنشاء محادثة المجموعة.',
+      externalLabel: 'البريد الخارجي',
+      internalCardNote:
+        'محادثات بين حسابات تجريبية، مخزّنة في هذا المتصفح فقط. لا إرسال إلى الخارج ولا وقت حقيقي.',
+      externalCardNote:
+        'لا يوجد أي إرسال بريد في هذا العرض التجريبي: لا نموذج ولا رابط إرسال. لا تُعرض البريدات الشخصية أبدًا.',
+      externalVerifiedContact:
+        'جهة الاتصال الوحيدة المؤكدة بالبريد في الدليل: {email} (جامعة القيروان، لا الكلية) — نص فقط، دون إمكانية إرسال هنا.',
+      openDirectory: 'فتح الدليل',
+      reportMessage: 'الإبلاغ عن هذه الرسالة',
+      reportMessageNote:
+        'ستظهر هذه الرسالة فقط في قائمة الإشراف، أبدًا المحادثة كاملة. لن تُكشف هويتك لصاحب الرسالة.',
+      alreadyReported: 'تم الإبلاغ عن الرسالة',
+      deletedByModeration: 'رسالة محذوفة من الإشراف',
       refusals: {
         'not-authenticated':
           'سجّل الدخول بحساب تجريبي لاستعمال المراسلة.',
@@ -3726,6 +3808,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'message-deleted': 'حُذفت هذه الرسالة أصلًا.',
         'own-message': 'لا يمكنك الإبلاغ عن رسالتك الخاصة.',
         'duplicate-report': 'لقد أبلغت عن هذه الرسالة أصلًا.',
+        'invalid-report-reason':
+          'اختر فئة إبلاغ صالحة (التفاصيل: 500 حرف كحد أقصى).',
         'community-group-not-found': 'مجموعة المجتمع غير موجودة.',
         'not-community-group-member':
           'يجب أن يكون كل المشاركين أعضاء نشطين في مجموعة المجتمع المرتبطة.',
@@ -3766,7 +3850,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       preferencesLogin:
         'سجّل الدخول بحساب تجريبي لضبط تفضيلات الإشعارات الخاصة بك.',
       preferenceMessageNote:
-        'جاهز للمراسلة (الدفعة 4): لا يوجد منتج لهذا النوع حاليًا.',
+        'رسائل جديدة من المراسلة الداخلية التجريبية. المحادثة الصامتة لا تنتج أي إشعار، حتى لو كان هذا النوع مفعّلًا.',
       producer: {
         replyToPostTitle: 'ردّ جديد على منشورك',
         replyToPostBody: 'علّق أحد الأعضاء على منشورك. افتحه لقراءة الردّ.',
@@ -3794,6 +3878,10 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         groupApprovedBody: 'تمت الموافقة على طلبك للانضمام إلى مجموعة {group}.',
         groupRefusedTitle: 'تم رفض طلب الانضمام',
         groupRefusedBody: 'تم رفض طلبك للانضمام إلى مجموعة {group}.',
+        messagePrivateTitle: 'رسالة جديدة من {sender}',
+        messageGroupTitle: 'رسالة جديدة من {sender} في {group}',
+        messageBody:
+          'تلقيت رسالة جديدة في المراسلة الداخلية التجريبية. افتح المحادثة لقراءتها.',
       },
     },
     favourites: {

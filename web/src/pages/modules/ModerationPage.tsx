@@ -6,7 +6,9 @@ import { Card } from '../../components/ui/Card'
 import { FormField } from '../../components/ui/FormField'
 import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
-import { createId, formatDate } from '../../features/demo/utils'
+import { createId, formatDate, formatDateTime } from '../../features/demo/utils'
+import { PersonRoleBadge } from '../../components/demo/messagingUi'
+import { decideMessageReport } from '../../features/demo/messagingService'
 import { lookupDemoProfile } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { notifyLocal } from '../../features/demo/notifications'
@@ -73,7 +75,7 @@ function ReportRow({
     report: CommunityReport,
     action: DecisionAction,
     reason: string,
-  ) => Promise<void>
+  ) => Promise<boolean>
 }) {
   const { language, copy } = useDemoCopy()
   const [reason, setReason] = useState('')
@@ -82,6 +84,12 @@ function ReportRow({
   const [done, setDone] = useState(false)
 
   const isUserTarget = report.targetType === 'user'
+  const isMessageTarget = report.targetType === 'message'
+  // L4.7: a message report shows ONLY its stored snapshot — this
+  // page never loads conversations or messages, so the thread,
+  // the other messages and the participant list are unreachable
+  // here, admin included.
+  const snapshot = isMessageTarget ? report.messageSnapshot : undefined
   const target =
     report.targetType === 'post'
       ? targetPost
@@ -91,14 +99,18 @@ function ReportRow({
   // D14: seeded ownerless content is read-only for everyone, including
   // the demo admin — only "keep" (dismiss the report) is possible.
   // A 'user' target has no content and no ownerless state.
-  const ownerless = target !== undefined && target.authorId == null
+  const ownerless = isMessageTarget
+    ? snapshot === undefined || snapshot.authorId == null
+    : target !== undefined && target.authorId == null
   const targetLabel =
     report.targetType === 'post'
       ? targetPost?.title ?? copy.community.deletedComment
       : report.targetType === 'comment'
         ? targetComment?.body ?? copy.community.deletedComment
-        : (lookupDemoProfile(report.targetId)?.name ??
-          copy.moderation.targetUser)
+        : isMessageTarget
+          ? (snapshot?.body ?? copy.community.deletedComment)
+          : (lookupDemoProfile(report.targetId)?.name ??
+            copy.moderation.targetUser)
 
   const decide = async (action: DecisionAction) => {
     if (busy || done) return
@@ -111,9 +123,12 @@ function ReportRow({
     }
     setReasonError('')
     setBusy(true)
-    await onDecide(report, action, reason.trim())
+    const decided = await onDecide(report, action, reason.trim())
     setBusy(false)
-    setDone(true)
+    // A refused decision (e.g. message already deleted by its
+    // author) keeps the row open so the admin can still close it
+    // with "keep".
+    if (decided) setDone(true)
   }
 
   if (done) return null
@@ -126,8 +141,17 @@ function ReportRow({
             ? copy.moderation.targetPost
             : report.targetType === 'comment'
               ? copy.moderation.targetComment
-              : copy.moderation.targetUser}
+              : isMessageTarget
+                ? copy.moderation.targetMessage
+                : copy.moderation.targetUser}
         </Badge>
+        {isMessageTarget && snapshot ? (
+          <Badge tone="neutral">
+            {snapshot.conversationType === 'group'
+              ? copy.messages.groupType
+              : copy.messages.privateType}
+          </Badge>
+        ) : null}
         <Badge tone="blue">
           {copy.community.reportReasons[report.reason]}
         </Badge>
@@ -135,9 +159,18 @@ function ReportRow({
           {formatDate(report.createdAt.slice(0, 10), language)}
         </span>
       </div>
-      <p className="mt-3 text-sm font-bold leading-6 text-campus-navy">
+      <p className="mt-3 whitespace-pre-wrap break-words text-sm font-bold leading-6 text-campus-navy">
         {targetLabel}
       </p>
+      {isMessageTarget && snapshot ? (
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-campus-navy/60">
+          <span className="font-semibold">{snapshot.authorName}</span>
+          <PersonRoleBadge userId={snapshot.authorId} />
+          <span>
+            · {formatDateTime(snapshot.messageCreatedAt, language)}
+          </span>
+        </p>
+      ) : null}
       {report.detail ? (
         <p className="mt-1 text-sm leading-6 text-campus-navy/70">
           {report.detail}
@@ -162,6 +195,15 @@ function ReportRow({
           {copy.moderation.userTargetNote}
         </p>
       ) : null}
+      {isMessageTarget ? (
+        <p
+          role="note"
+          className="mt-3 rounded-xl border border-campus-blue/20 bg-campus-blue/5 px-4 py-2.5 text-xs font-semibold leading-5 text-campus-navy/70"
+        >
+          {copy.moderation.messageSnapshotNote}{' '}
+          {copy.moderation.messageRemoveNote}
+        </p>
+      ) : null}
       <div className="mt-3">
         <FormField
           label={copy.moderation.actionReasonLabel}
@@ -182,16 +224,18 @@ function ReportRow({
         <Button size="sm" onClick={() => void decide('kept')} disabled={busy}>
           {copy.moderation.keep}
         </Button>
+        {!isUserTarget && !isMessageTarget ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void decide('hidden')}
+            disabled={busy || ownerless}
+          >
+            {copy.moderation.hide}
+          </Button>
+        ) : null}
         {!isUserTarget ? (
           <>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void decide('hidden')}
-              disabled={busy || ownerless}
-            >
-              {copy.moderation.hide}
-            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -203,14 +247,16 @@ function ReportRow({
             </Button>
           </>
         ) : null}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void decide('warned')}
-          disabled={busy || ownerless}
-        >
-          {isUserTarget ? copy.moderation.warnUser : copy.moderation.warn}
-        </Button>
+        {!isMessageTarget ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void decide('warned')}
+            disabled={busy || ownerless}
+          >
+            {isUserTarget ? copy.moderation.warnUser : copy.moderation.warn}
+          </Button>
+        ) : null}
       </div>
     </Card>
   )
@@ -230,8 +276,13 @@ function ReportRow({
  * - A 'user' target can only be kept or warned: hiding/removing an
  *   account has no meaning in the demo (documented in the UI).
  * - The reporter is never revealed to the author; the audit trail
- *   is admin-only. Private message content never appears here:
- *   the queue shows reported targets only, never conversations.
+ *   is admin-only. Lot 4 (L4.7): a reported private message shows
+ *   ONLY its stored snapshot (text, author + role, timestamp,
+ *   conversation kind) — this page never loads conversations or
+ *   messages, so the thread stays unreachable for a non-participant
+ *   admin. Message decisions are keep / remove only (soft delete
+ *   with a moderation placeholder, traced, no restore), via the
+ *   transactional `decideMessageReport` service.
  * Nothing here is real enforcement: the guards are demo JavaScript,
  * the data lives in this browser's localStorage, and the real
  * moderation arrives with the Supabase bascule.
@@ -269,18 +320,55 @@ export default function ModerationPage() {
     report: CommunityReport,
     action: DecisionAction,
     reason: string,
-  ) => {
-    if (!isDemoAdmin || sessionProfileId === null) return
+  ): Promise<boolean> => {
+    if (!isDemoAdmin || sessionProfileId === null) return false
     // Defence in depth (the row UI already enforces both): a reason
     // is mandatory for hide/remove/warn, and a 'user' target can
     // only be kept or warned.
-    if (action !== 'kept' && !reason.trim()) return
+    if (action !== 'kept' && !reason.trim()) return false
     if (
       report.targetType === 'user' &&
       action !== 'kept' &&
       action !== 'warned'
     )
-      return
+      return false
+    // L4.7: a reported message is decided transactionally by the
+    // messaging service (keep / remove only) — never routed to
+    // the post/comment/user handling below.
+    if (report.targetType === 'message') {
+      if (action !== 'kept' && action !== 'removed') return false
+      const result = await decideMessageReport(
+        sessionProfileId,
+        report.id,
+        action,
+        reason,
+        {
+          authorTitle: copy.notifications.producer.moderationAuthorTitle,
+          authorBody: copy.notifications.producer.moderationAuthorBody,
+          decisions: {
+            kept: copy.notifications.producer.moderationDecisions.kept,
+            removed:
+              copy.notifications.producer.moderationDecisions.removed,
+          },
+          reporterTitle: copy.notifications.producer.moderationReporterTitle,
+          reporterBody: copy.notifications.producer.moderationReporterBody,
+          fallbackReason:
+            language === 'ar'
+              ? 'قرار إشراف تجريبي'
+              : 'Décision de modération démo',
+        },
+      )
+      if (!result.ok) {
+        setNotice(
+          result.reason === 'already-deleted'
+            ? copy.moderation.messageAlreadyDeleted
+            : copy.moderation.messageDecisionRefused,
+        )
+        return false
+      }
+      setNotice(copy.moderation.actionDone)
+      return true
+    }
     const fallbackReason =
       language === 'ar' ? 'قرار إشراف تجريبي' : 'Décision de modération démo'
     const finalReason = reason.trim() || fallbackReason
@@ -324,8 +412,10 @@ export default function ModerationPage() {
         : report.targetType === 'post'
           ? posts.items.find((item) => item.id === report.targetId)
               ?.authorId
-          : comments.items.find((item) => item.id === report.targetId)
-              ?.authorId
+          : report.targetType === 'comment'
+            ? comments.items.find((item) => item.id === report.targetId)
+                ?.authorId
+            : undefined
     await notifyLocal({
       userId: authorId,
       type: 'moderation',
@@ -341,7 +431,9 @@ export default function ModerationPage() {
           ? 'profile'
           : report.targetType === 'post'
             ? 'post'
-            : 'comment',
+            : report.targetType === 'comment'
+              ? 'comment'
+              : 'community',
       targetId: report.targetId,
       actorId: sessionProfileId,
       blocks: blocks.items,
@@ -363,6 +455,7 @@ export default function ModerationPage() {
       })
     }
     setNotice(copy.moderation.actionDone)
+    return true
   }
 
   const handleRestore = async (
@@ -492,7 +585,9 @@ export default function ModerationPage() {
                   (entry.targetType === 'user'
                     ? (lookupDemoProfile(entry.targetId)?.name ??
                       copy.moderation.targetUser)
-                    : entry.targetId)
+                    : entry.targetType === 'message'
+                      ? copy.moderation.targetMessage
+                      : entry.targetId)
                 const labels =
                   language === 'ar' ? ACTION_LABELS_AR : ACTION_LABELS_FR
                 const hiddenOrRemoved =
@@ -516,7 +611,9 @@ export default function ModerationPage() {
                           ? copy.moderation.targetPost
                           : entry.targetType === 'comment'
                             ? copy.moderation.targetComment
-                            : copy.moderation.targetUser}
+                            : entry.targetType === 'message'
+                              ? copy.moderation.targetMessage
+                              : copy.moderation.targetUser}
                       </Badge>
                       <span className="text-xs text-campus-navy/45">
                         {formatDate(entry.createdAt.slice(0, 10), language)}

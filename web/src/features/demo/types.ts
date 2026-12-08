@@ -414,7 +414,14 @@ export interface PostReaction {
   createdAt: string
 }
 
-export type ReportTargetType = 'post' | 'comment' | 'user'
+/**
+ * Lot 4 (L4.7): `message` joins the report targets. A message
+ * report NEVER grants access to its conversation: the moderation
+ * queue only ever sees the minimal snapshot stored on the report
+ * (see `ReportedMessageSnapshot`), never the thread, the other
+ * messages or the participant list.
+ */
+export type ReportTargetType = 'post' | 'comment' | 'user' | 'message'
 export type ReportReason =
   | 'spam'
   | 'inappropriate'
@@ -430,6 +437,25 @@ export type ReportStatus = 'open' | 'reviewed'
  * author. Reports on seeded ownerless content can be filed but no
  * moderation action is ever taken on them (D14).
  */
+/**
+ * Lot 4 (L4.7) — minimal snapshot of a reported private message,
+ * captured at report time. This is ALL the moderation queue may
+ * see of a conversation: the reported text itself, its author
+ * (name + platform role, `authorId: null` = seeded ownerless,
+ * D14), its timestamp and the conversation KIND. Deliberately
+ * absent: conversation id/title, other messages, participant
+ * list, reporter identity. The snapshot also freezes what was
+ * reported if the author later edits or deletes the message.
+ */
+export interface ReportedMessageSnapshot {
+  body: string
+  authorId: string | null
+  authorName: string
+  authorRole: 'student' | 'teacher' | 'admin' | null
+  messageCreatedAt: string
+  conversationType: ConversationType
+}
+
 export interface CommunityReport {
   id: string
   targetType: ReportTargetType
@@ -439,6 +465,8 @@ export interface CommunityReport {
   detail?: string
   status: ReportStatus
   createdAt: string
+  /** Lot 4 (L4.7): only on `targetType: 'message'` reports. */
+  messageSnapshot?: ReportedMessageSnapshot
 }
 
 /** Lot 2 (moderation lite): every moderation decision is traced. */
@@ -714,6 +742,15 @@ export interface Message {
    * body is excluded from search/previews by the messaging helpers.
    */
   deletedAt?: string | null
+  /**
+   * Lot 4 (L4.7): set (with `deletedAt`) when moderation removes
+   * the message after a report. Renders as « Message supprimé par
+   * la modération » for the participants — never a silent
+   * disappearance, never an edit. The decision is traced in
+   * `moderationActions`; there is no restore for a reported
+   * private message.
+   */
+  moderationRemovedAt?: string | null
 }
 
 /**
@@ -804,6 +841,13 @@ export interface NotificationItem {
     // the Messages page guards decide what is shown.
     | 'conversation'
   targetId?: string
+  /**
+   * Lot 4 (L4.5): id of the event that produced this notification
+   * (the message id for `type: 'message'`). Deduplication key with
+   * (`userId`, `type`): one message never notifies a participant
+   * twice, even if the producer runs again.
+   */
+  sourceId?: string
   createdAt: string
   read: boolean
 }

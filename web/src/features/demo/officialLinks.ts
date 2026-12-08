@@ -36,6 +36,14 @@ export const OFFICIAL_PHONE = '+216 76 636 260'
  */
 export const OFFICIAL_FAX = '+216 76 634 383'
 
+/**
+ * The ONE verified email entry of the directory (extension audit,
+ * 2026-12-06): the UNIVERSITY of Kairouan contact, not a faculty
+ * address and not a person's address. Displayed as plain text
+ * only (Lot 4 L4.8): no mailto, no sending form in the demo.
+ */
+export const OFFICIAL_UNIVERSITY_EMAIL = 'contact@univ-k.rnu.tn'
+
 /** Dean (Directeur / Doyen), University of Kairouan faculty page. */
 export const OFFICIAL_DEAN = 'Krouma Abdelmajid'
 

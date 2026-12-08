@@ -8,12 +8,14 @@ import {
 } from './groups'
 import type { DirectoryPerson } from './groups'
 import type {
+  CommunityReport,
   Conversation,
   ConversationParticipant,
   DemoDatabase,
   Message,
   MessageRead,
   MessageStatus,
+  ReportReason,
 } from './types'
 import { createId } from './utils'
 
@@ -47,13 +49,17 @@ import { createId } from './utils'
  *   navigateur. `delivered` = ligne stockée localement, visible
  *   dans ce navigateur uniquement ; aucun temps réel, aucun envoi
  *   externe, aucune pièce jointe (type seul, voir `types.ts`).
- * - Les notifications de nouveaux messages (L4.5) et le
- *   signalement de message (L4.7) ne sont PAS produits ici :
- *   `canReportMessage` prépare la garde, l'UI/file arrivent aux
- *   sous-étapes suivantes. Étendre `ReportTargetType` dès
- *   maintenant ferait router un signalement « message » comme un
- *   signalement « utilisateur » dans la file de modération
- *   actuelle : on ne le fait donc pas dans cette fondation.
+ * - Notifications de nouveaux messages (L4.5) :
+ *   `messageNotificationRecipients` calcule ici les destinataires
+ *   (participants actifs, hors expéditeur, hors muets, hors
+ *   blocages) ; la rédaction et l'écriture transactionnelle sont
+ *   dans `notifications.ts` / `messagingService.ts`. Le texte du
+ *   message n'entre JAMAIS dans une notification.
+ * - Signalement de message (L4.7) : `reportMessage` écrit un
+ *   signalement `targetType: 'message'` portant le seul snapshot
+ *   minimal du message signalé. La file de modération ne charge
+ *   jamais les conversations : un Admin non participant ne voit
+ *   que ce snapshot, rien d'autre du fil.
  */
 
 /** Longueur maximale d'un message (alignée sur le compositeur actuel). */
@@ -96,6 +102,7 @@ export type MessagingRefusal =
   | 'message-deleted'
   | 'own-message'
   | 'duplicate-report'
+  | 'invalid-report-reason'
   | 'community-group-not-found'
   | 'not-community-group-member'
   | 'too-few-participants'
@@ -603,6 +610,8 @@ export interface LastMessageSummary {
   body: string | null
   createdAt: string
   deleted: boolean
+  /** Vrai si la suppression vient de la modération (L4.7). */
+  moderationRemoved: boolean
 }
 
 /** Aperçu du dernier message, participant actif uniquement. */
@@ -621,6 +630,7 @@ export function lastMessageSummaryForUser(
     body: last.deletedAt != null ? null : last.body,
     createdAt: last.createdAt,
     deleted: last.deletedAt != null,
+    moderationRemoved: last.moderationRemovedAt != null,
   }
 }
 
@@ -683,13 +693,14 @@ export function searchConversationsForUser(
 }
 
 /**
- * Garde de signalement d'un message (fondation L4.7, sans UI ni
- * écriture) : participant actif uniquement, jamais son propre
- * message, jamais un message supprimé, pas de doublon ouvert du
- * même signaleur. Un message seedé sans propriétaire PEUT être
- * signalé (comme les posts D14) mais aucune action de modération
- * ne pourra le toucher. La file ne devra montrer que LE message
- * signalé, jamais la conversation (T9.D3).
+ * Garde de signalement d'un message (L4.7) : participant actif
+ * uniquement, jamais son propre message, jamais un message
+ * supprimé, pas de doublon ouvert du même signaleur. Un message
+ * seedé sans propriétaire PEUT être signalé (comme les posts D14)
+ * mais aucune action destructive de modération ne pourra le
+ * toucher : seule la clôture « conserver » sera possible. Le
+ * blocage et l'archivage n'empêchent PAS de signaler : c'est un
+ * geste de sécurité, pas un contact.
  */
 export type MessageReportEligibility =
   | { eligible: true }
@@ -716,13 +727,117 @@ export function canReportMessage(
   }
   const duplicate = data.communityReports.some(
     (report) =>
-      (report.targetType as string) === 'message' &&
+      report.targetType === 'message' &&
       report.targetId === messageId &&
       report.reporterId === actorId &&
       report.status === 'open',
   )
   if (duplicate) return { eligible: false, reason: 'duplicate-report' }
   return { eligible: true }
+}
+
+/** Catégories de signalement acceptées (alignées sur L3.5). */
+export const REPORT_REASONS: readonly ReportReason[] = [
+  'spam',
+  'inappropriate',
+  'harassment',
+  'misinformation',
+  'rights',
+  'other',
+]
+
+/** Longueur maximale du détail libre d'un signalement de message. */
+export const MAX_REPORT_DETAIL_LENGTH = 500
+
+/**
+ * Signaler un message (L4.7) : écrit le signalement avec le
+ * snapshot MINIMAL du seul message signalé (texte, auteur + rôle,
+ * horodatage, type de conversation — voir
+ * `ReportedMessageSnapshot`). Ni l'id ni le titre de la
+ * conversation, ni les autres messages, ni la liste des
+ * participants n'entrent dans le signalement : la file de
+ * modération n'aura rien d'autre à montrer, et un Admin non
+ * participant reste sans aucun accès au fil. L'identité du
+ * signaleur est stockée pour la déduplication et la notification
+ * générique de clôture, jamais révélée à l'auteur.
+ */
+export function reportMessage(
+  data: MessagingData,
+  actorId: string | null | undefined,
+  messageId: string,
+  reason: ReportReason,
+  detail: string,
+  options?: MessagingOptions,
+): MessagingResult<{ report: CommunityReport }> {
+  const eligibility = canReportMessage(data, actorId, messageId)
+  if (!eligibility.eligible) return fail(eligibility.reason)
+  if (!REPORT_REASONS.includes(reason)) {
+    return fail('invalid-report-reason')
+  }
+  const cleanDetail = detail.trim()
+  if (cleanDetail.length > MAX_REPORT_DETAIL_LENGTH) {
+    return fail('invalid-report-reason')
+  }
+  const message = data.messages.find(
+    (item) => item.id === messageId,
+  ) as Message
+  const conversation = data.conversations.find(
+    (item) => item.id === message.conversationId,
+  ) as Conversation
+  const author =
+    message.authorId != null ? demoPersonById(message.authorId) : null
+  const report: CommunityReport = {
+    id: nextId(options, 'rep'),
+    targetType: 'message',
+    targetId: message.id,
+    reporterId: actorId as string,
+    reason,
+    detail: cleanDetail || undefined,
+    status: 'open',
+    createdAt: nowIso(options),
+    messageSnapshot: {
+      body: message.body,
+      authorId: message.authorId ?? null,
+      authorName: message.author,
+      authorRole: author?.role ?? null,
+      messageCreatedAt: message.createdAt,
+      conversationType: conversation.type,
+    },
+  }
+  data.communityReports.unshift(report)
+  return { ok: true, value: { report } }
+}
+
+/**
+ * Destinataires d'une notification « nouveau message » (L4.5) :
+ * participants ACTIFS connus de la conversation, hors expéditeur,
+ * hors conversation en muet pour eux, hors blocage dans un sens
+ * ou dans l'autre (L3.6), dédupliqués par utilisateur. Un
+ * participant parti, un non-participant, un participant legacy
+ * `userId: null` et l'expéditeur ne reçoivent jamais rien. La
+ * préférence `message` de chacun est appliquée par le producteur
+ * (`notifications.ts`), qui ne reçoit jamais le texte du message.
+ */
+export function messageNotificationRecipients(
+  data: MessagingData,
+  conversationId: string,
+  senderId: string,
+): string[] {
+  const recipients: string[] = []
+  for (const row of activeParticipants(data, conversationId)) {
+    if (row.userId === null || row.userId === senderId || row.muted) {
+      continue
+    }
+    if (recipients.includes(row.userId)) continue
+    if (
+      isBlockedBy(data.userBlocks, senderId, row.userId) ||
+      isBlockedBy(data.userBlocks, row.userId, senderId)
+    ) {
+      continue
+    }
+    recipients.push(row.userId)
+  }
+  return recipients
 }
 
 // ---------------------------------------------------------------------------
@@ -1119,8 +1234,9 @@ function validateBody(body: string): string | null {
  * la création), seul le blocage le referme. `replyToId` doit viser
  * un message non supprimé du même fil. Le nouveau message
  * désarchive le fil pour les autres participants (il resurgit),
- * sans toucher à leur muet. Aucune notification n'est produite ici
- * (producteur L4.5, sous-étape suivante).
+ * sans toucher à leur muet. La notification L4.5 est planifiée
+ * par le service dans la même transaction (voir
+ * `messageNotificationRecipients`).
  */
 export function sendMessage(
   data: MessagingData,
@@ -1410,6 +1526,14 @@ export function normalizeMessagingDatabase(database: DemoDatabase): DemoDatabase
     }
     if (message.editedAt !== null) {
       message.editedAt = expandTimestamp(message.editedAt, message.createdAt)
+    }
+    if (message.moderationRemovedAt === undefined) {
+      message.moderationRemovedAt = null
+    } else if (message.moderationRemovedAt !== null) {
+      message.moderationRemovedAt = expandTimestamp(
+        message.moderationRemovedAt,
+        message.createdAt,
+      )
     }
   }
 

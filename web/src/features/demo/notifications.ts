@@ -1,6 +1,10 @@
 import { isBlockedBy } from './groups'
+import { messageNotificationRecipients } from './messaging'
+import type { MessagingData } from './messaging'
 import { createRecord, listCollection } from './store'
 import type {
+  Conversation,
+  Message,
   NotificationItem,
   NotificationPreference,
   NotificationPreferenceType,
@@ -15,8 +19,13 @@ import { createId } from './utils'
  * collection: every producer (community reply/reaction, group post,
  * moderation decision, group invitation/approval) goes through
  * `notifyLocal`, never through a direct `createRecord('notifications')`
- * call site. The seeded global notifications (no `userId`) are the
- * only rows not written here.
+ * call site. The one transactional exception is the Lot 4 message
+ * producer (`planMessageNotifications` below): it only PLANS rows,
+ * and `messagingService` appends them inside the same store
+ * transaction that creates the message, so a message and its
+ * notifications are all-or-nothing and never duplicated. The
+ * seeded global notifications (no `userId`) are the only rows not
+ * written here.
  *
  * Honest boundary (Voie A): a notification produced here lives in
  * this browser's localStorage only — no push, no email, no delivery
@@ -134,4 +143,95 @@ export async function notifyLocal(input: NotifyLocalInput): Promise<boolean> {
     read: false,
   })
   return true
+}
+
+/**
+ * Lot 4 (L4.5) — wording of a « new message » notification, in the
+ * sender's language at send time (same documented demo limit as
+ * the other producers). Templates carry `{sender}` and, for a
+ * group, `{group}` (the conversation name its participants
+ * already know). They must NEVER carry the message text: the
+ * planner below does not even read `message.body`.
+ */
+export interface MessageNotificationWording {
+  /** Private thread title, e.g. « Nouveau message de {sender} ». */
+  privateTitle: string
+  /** Group thread title, e.g. « Nouveau message de {sender} dans {group} ». */
+  groupTitle: string
+  /** Generic body — no private content, ever. */
+  body: string
+}
+
+export interface PlanMessageNotificationsInput {
+  data: MessagingData
+  preferences: NotificationPreference[]
+  /** Rows already in the collection, for the dedupe check. */
+  existing: NotificationItem[]
+  conversation: Conversation
+  message: Message
+  senderId: string
+  senderName: string
+  wording: MessageNotificationWording
+  /** Id factory (injectable for tests/determinism). */
+  idFactory?: (prefix: string) => string
+}
+
+/**
+ * Plan the local `message` notifications for one new message.
+ * Pure: returns the rows to append, writes nothing.
+ *
+ * Recipients (`messageNotificationRecipients`): other ACTIVE
+ * participants only — never the sender, never a departed or
+ * non-participant, never a legacy name-only row — minus muted
+ * conversations and cross-block pairs, then minus anyone who
+ * disabled the `message` preference. Dedupe: a participant who
+ * already has a `message` notification with `sourceId` = this
+ * message id gets no second row, so re-running the producer for
+ * the same message is a no-op. The deep link targets the
+ * conversation; the Messages page re-checks participation before
+ * showing anything.
+ */
+export function planMessageNotifications(
+  input: PlanMessageNotificationsInput,
+): NotificationItem[] {
+  const { data, conversation, message, senderId, senderName, wording } =
+    input
+  const title =
+    conversation.type === 'group'
+      ? wording.groupTitle
+          .replace('{sender}', senderName)
+          .replace('{group}', conversation.title)
+      : wording.privateTitle.replace('{sender}', senderName)
+  const planned: NotificationItem[] = []
+  for (const userId of messageNotificationRecipients(
+    data,
+    conversation.id,
+    senderId,
+  )) {
+    if (
+      !notificationPreferenceEnabled(input.preferences, userId, 'message')
+    ) {
+      continue
+    }
+    const already = [...input.existing, ...planned].some(
+      (row) =>
+        row.userId === userId &&
+        row.type === 'message' &&
+        row.sourceId === message.id,
+    )
+    if (already) continue
+    planned.push({
+      id: input.idFactory ? input.idFactory('notif') : createId('notif'),
+      userId,
+      type: 'message',
+      title,
+      body: wording.body.replace('{sender}', senderName),
+      targetType: 'conversation',
+      targetId: conversation.id,
+      sourceId: message.id,
+      createdAt: message.createdAt,
+      read: false,
+    })
+  }
+  return planned
 }

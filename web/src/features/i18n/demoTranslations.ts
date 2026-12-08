@@ -1212,6 +1212,7 @@ export interface DemoTranslation {
     officialContactIntro: string
     decreeText: string
     addressLabel: string
+    emailLabel: string
     phoneLabel: string
     faxLabel: string
     faxSourceNote: string
@@ -1581,7 +1582,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         roles: {
           student: 'Étudiant',
           teacher: 'Enseignant',
-          admin: 'Administration',
+          admin: 'Administrateur',
         },
         statuses: {
           draft: 'Brouillon',
@@ -2838,6 +2839,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       decreeText:
         "La faculté des Sciences et Techniques à Sidi Bouzid est un établissement relevant de l'Université de Kairouan. Il est créé par le décret n° 1645-2012 du 04 septembre 2012.",
       addressLabel: 'Adresse',
+      emailLabel: 'E-mail (université)',
       phoneLabel: 'Téléphone',
       faxLabel: 'Fax',
       faxSourceNote:
@@ -3201,7 +3203,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         roles: {
           student: 'طالب',
           teacher: 'أستاذ',
-          admin: 'إدارة',
+          admin: 'مسؤول',
         },
         statuses: {
           draft: 'مسودة',
@@ -4436,6 +4438,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       decreeText:
         'كلية العلوم والتقنيات بسيدي بوزيد مؤسسة تابعة لجامعة القيروان. أُحدثت بمقتضى المرسوم عدد 1645-2012 بتاريخ 04 سبتمبر 2012.',
       addressLabel: 'العنوان',
+      emailLabel: 'البريد الإلكتروني (الجامعة)',
       phoneLabel: 'الهاتف',
       faxLabel: 'الفاكس',
       faxSourceNote:

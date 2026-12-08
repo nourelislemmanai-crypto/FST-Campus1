@@ -14,6 +14,7 @@ import {
   OFFICIAL_FAX,
   OFFICIAL_PHONE,
   OFFICIAL_SECRETARY_GENERAL,
+  OFFICIAL_UNIVERSITY_EMAIL,
   OFFICIAL_URLS,
 } from '../../features/demo/officialLinks'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -59,6 +60,9 @@ export default function ServicesPage() {
   const officialContactRows = [
     { label: copy.services.addressLabel, value: OFFICIAL_ADDRESS },
     { label: copy.services.phoneLabel, value: OFFICIAL_PHONE },
+    // The single verified e-mail (university, not faculty) — same
+    // value the directory/messages external-contact cards show.
+    { label: copy.services.emailLabel, value: OFFICIAL_UNIVERSITY_EMAIL },
     { label: copy.services.faxLabel, value: OFFICIAL_FAX },
     { label: copy.services.deanLabel, value: OFFICIAL_DEAN },
     { label: copy.services.secretaryLabel, value: OFFICIAL_SECRETARY_GENERAL },

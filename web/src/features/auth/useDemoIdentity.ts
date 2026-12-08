@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { useAuth } from './useAuth'
-import { DEMO_ADMIN_PERMISSIONS } from './demoUsers'
+import { hasAdminPermissionSync } from '../demo/permissions'
+import { subscribeCollection } from '../demo/store'
 
 /**
  * ONE shared demo-identity helper (Phase 0, §5.1 Vague 0).
@@ -29,15 +31,25 @@ export function useDemoIdentity() {
   /** Demo admin persona only — the D16 announcements gate. */
   const isDemoAdmin = demoSession !== null && role === 'admin'
   /**
-   * Admin moderation (`moderate_content`). In Demo Mode the permission
-   * is the documented demo list; for a real session the frontend holds
-   * no admin_permissions row, so the admin role stands in here — the
-   * real enforcement point is RLS in the Supabase bascule (later
-   * phase), not this demo UI.
+   * Admin moderation (`moderate_content`). Lot 8: in Demo Mode the
+   * permission is the actual switch stored in the demo database
+   * (toggled from the admin dashboard, seeded enabled) — turning it
+   * off really suspends moderation here and in the queue. For a real
+   * session the frontend holds no admin_permissions row, so the
+   * admin role stands in — the real enforcement point is RLS in the
+   * Supabase bascule (later phase), not this demo UI.
    */
+  const [, setPermissionsTick] = useState(0)
+  useEffect(
+    () =>
+      subscribeCollection('adminPermissions', () =>
+        setPermissionsTick((tick) => tick + 1),
+      ),
+    [],
+  )
   const canModerate =
     role === 'admin' &&
-    (demoSession ? DEMO_ADMIN_PERMISSIONS.includes('moderate_content') : true)
+    (demoSession ? hasAdminPermissionSync('moderate_content') : true)
   /**
    * True only for content actually created by the current session:
    * the stored `authorId` must be present and equal the session

@@ -17,6 +17,61 @@ export interface Announcement {
   author: string
   publishedAt: string
   pinned: boolean
+  /**
+   * Lot 8: demo owner id of the creating admin session
+   * (`demo-admin`). Absent/null on seeded announcements: they are
+   * ownerless showcase content, read-only for everyone including
+   * the demo admin (D14) — never silently edited or deleted.
+   */
+  authorId?: string | null
+  /**
+   * Lot 8: publication state. `draft` is visible to the demo admin
+   * only; absent on seeded/pre-Lot 8 rows = `published`.
+   */
+  status?: 'draft' | 'published'
+}
+
+/**
+ * Lot 8 — one demo admin permission switch. The five names mirror
+ * the real `admin_permissions` table (`AdminPermissionName`); in the
+ * demo they live in localStorage, are toggled from the admin
+ * dashboard, and are actually enforced by the demo UI/store helpers.
+ * This is demo JavaScript, not real security: anyone with browser
+ * access can reset the demo data. Real enforcement is RLS (later).
+ */
+export interface AdminPermissionSetting {
+  /** The permission name itself (`manage_users`, …). */
+  id: string
+  enabled: boolean
+  /** ISO timestamp of the last toggle (absent on the seed). */
+  updatedAt?: string
+  /** Demo profile id that last toggled it (absent on the seed). */
+  updatedBy?: string
+}
+
+/**
+ * Lot 8 — trace of an administration action that has no dedicated
+ * journal yet (announcements, permission toggles, academic content
+ * writes). Moderation decisions keep `moderationActions` and grade
+ * workflow steps keep `gradeAudit`; the admin audit page merges the
+ * three. Entries are never editable/deletable through the UI.
+ */
+export interface AdminAuditEntry {
+  id: string
+  /** Demo profile id of the actor (`demo-admin`, …). */
+  actorId: string
+  /** Display-name snapshot of the actor. */
+  actorLabel: string
+  /** Machine action name, e.g. `announcement_created`. */
+  action: string
+  /** Target family, e.g. `announcement`, `permission`, `subject`. */
+  targetType: string
+  targetId: string
+  /** Human-readable target snapshot (title/name at action time). */
+  targetLabel?: string
+  reason?: string
+  /** Full ISO timestamp. */
+  at: string
 }
 
 export interface AcademicYear {
@@ -979,6 +1034,10 @@ export interface DemoDatabase {
   messageReads: MessageRead[]
   notifications: NotificationItem[]
   favourites: Favourite[]
+  /** Lot 8: demo admin permission switches (seeded all enabled). */
+  adminPermissions: AdminPermissionSetting[]
+  /** Lot 8: administration action trace (see AdminAuditEntry). */
+  adminAudit: AdminAuditEntry[]
   studyNotes: StudyNote[]
   flashcardDecks: FlashcardDeck[]
   flashcards: Flashcard[]

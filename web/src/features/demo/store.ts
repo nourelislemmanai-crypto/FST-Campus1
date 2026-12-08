@@ -195,6 +195,16 @@ export async function replaceCollection<K extends DemoCollection>(
 }
 
 /**
+ * Synchronous snapshot of the whole demo database (Lot 8). Reserved
+ * for permission checks inside identity helpers that cannot await
+ * the simulated latency; UI data still goes through
+ * `useDemoCollection`. Same localStorage content, cloned.
+ */
+export function readDemoDatabaseSync(): DemoDatabase {
+  return clone(readDatabase())
+}
+
+/**
  * Consistent snapshot of the whole demo database (one latency
  * round-trip instead of one per collection). Used by service
  * layers that need several collections at once (messaging).

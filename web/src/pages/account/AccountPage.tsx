@@ -9,7 +9,10 @@ import { Container } from '../../components/ui/Container'
 import { FormField } from '../../components/ui/FormField'
 import { PageLoader } from '../../components/ui/PageLoader'
 import { useAuth, roleHome, type ValidationErrorKey } from '../../features/auth'
-import { DEMO_ADMIN_PERMISSIONS } from '../../features/auth/demoUsers'
+import {
+  ADMIN_PERMISSION_NAMES,
+  useAdminPermissions,
+} from '../../features/demo/permissions'
 import { useLanguage, type Language } from '../../features/i18n'
 import { supabase } from '../../integrations/supabase'
 import type {
@@ -247,11 +250,14 @@ export default function AccountPage() {
   >([])
   const [resetSent, setResetSent] = useState(false)
   const [resetError, setResetError] = useState(false)
-  // Demo Mode: no real `admin_permissions` rows exist — the fixed demo
-  // permission set is derived here, never fetched from Supabase.
+  // Demo Mode: no real `admin_permissions` rows exist. Lot 8: the
+  // demo permission switches live in the local demo database and are
+  // toggled from the admin dashboard — this card shows the ones
+  // currently enabled, never anything fetched from Supabase.
+  const adminPermissions = useAdminPermissions()
   const permissions =
     demoSession && profile?.role === 'admin'
-      ? [...DEMO_ADMIN_PERMISSIONS]
+      ? ADMIN_PERMISSION_NAMES.filter((name) => adminPermissions.has(name))
       : fetchedPermissions
 
   usePageTitle(t.auth.accountTitle)

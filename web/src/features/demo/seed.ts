@@ -2415,4 +2415,18 @@ export const seedDatabase: DemoDatabase = {
       source: 'manual',
     },
   ],
+  // Lot 8: demo admin permission switches, all enabled by default.
+  // Toggling one in the admin dashboard really disables the matching
+  // demo surface (announcements, moderation, academic writes, audit
+  // views, users card). Demo reset restores this seed.
+  adminPermissions: [
+    { id: 'manage_users', enabled: true },
+    { id: 'manage_academic_structure', enabled: true },
+    { id: 'manage_announcements', enabled: true },
+    { id: 'moderate_content', enabled: true },
+    { id: 'view_audit_logs', enabled: true },
+  ],
+  // Lot 8: administration trace starts empty — entries are only ever
+  // written by real demo actions, never seeded with invented history.
+  adminAudit: [],
 }

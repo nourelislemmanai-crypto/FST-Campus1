@@ -5,6 +5,7 @@ import { DemoToolbar, DemoFilterSelect } from '../../../components/demo/DemoTool
 import { DemoEmpty, DemoError, DemoLoading } from '../../../components/demo/States'
 import { formatDate, pick } from '../../demo/utils'
 import { useDemoCopy } from '../../demo/useDemoCopy'
+import { adminCopy } from '../../demo/adminCopy'
 import type {
   Announcement,
   AnnouncementCategory,
@@ -127,6 +128,13 @@ export function AnnouncementList({
                   </Badge>
                   {item.pinned ? (
                     <Badge tone="teal">★ {copy.announcements.fields.pinned}</Badge>
+                  ) : null}
+                  {/* Lot 8: drafts only ever reach the admin list
+                      (public/teacher pages filter them out). */}
+                  {(item.status ?? 'published') === 'draft' ? (
+                    <Badge tone="accent">
+                      {adminCopy(language).announcementDraft}
+                    </Badge>
                   ) : null}
                   <span className="ms-auto text-xs text-campus-navy/45">
                     {formatDate(item.publishedAt, language)}

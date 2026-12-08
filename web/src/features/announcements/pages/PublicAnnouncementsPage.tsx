@@ -21,7 +21,10 @@ export default function PublicAnnouncementsPage() {
   const { copy } = useDemoCopy()
   const collection = useDemoCollection('announcements')
 
-  const items = collection.items.filter((item) => item.audience === 'all')
+  const items = collection.items.filter(
+    (item) =>
+      item.audience === 'all' && (item.status ?? 'published') === 'published',
+  )
 
   return (
     <AnnouncementsShell

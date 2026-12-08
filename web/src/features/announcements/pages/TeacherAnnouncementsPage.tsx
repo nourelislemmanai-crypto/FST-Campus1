@@ -14,7 +14,9 @@ export default function TeacherAnnouncementsPage() {
   const collection = useDemoCollection('announcements')
 
   const items = collection.items.filter(
-    (item) => item.audience === 'all' || item.audience === 'teacher',
+    (item) =>
+      (item.audience === 'all' || item.audience === 'teacher') &&
+      (item.status ?? 'published') === 'published',
   )
 
   return (

@@ -14,6 +14,11 @@ import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
+import { adminCopy } from '../../features/demo/adminCopy'
+import {
+  logAdminAction,
+  useAdminPermissions,
+} from '../../features/demo/permissions'
 import type {
   Announcement,
   AnnouncementCategory,
@@ -32,6 +37,7 @@ interface AnnouncementDraft {
   category: AnnouncementCategory
   audience: Audience
   pinned: boolean
+  status: 'draft' | 'published'
 }
 
 const emptyDraft: AnnouncementDraft = {
@@ -42,11 +48,22 @@ const emptyDraft: AnnouncementDraft = {
   category: 'campus',
   audience: 'all',
   pinned: false,
+  status: 'published',
 }
 
 export default function AnnouncementsPage() {
   const { language, copy } = useDemoCopy()
-  const { isDemoAdmin } = useDemoIdentity()
+  const { isDemoAdmin, role, sessionProfileId, displayName } =
+    useDemoIdentity()
+  const admin = adminCopy(language)
+  const permissions = useAdminPermissions()
+  // Lot 8: announcement writes need the demo admin session AND the
+  // manage_announcements switch. While permissions load, write
+  // controls stay hidden (no flash of enabled controls).
+  const canWrite =
+    isDemoAdmin && permissions.ready && permissions.has('manage_announcements')
+  const permissionOff =
+    isDemoAdmin && permissions.ready && !permissions.has('manage_announcements')
   const collection = useDemoCollection('announcements')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -77,6 +94,14 @@ export default function AnnouncementsPage() {
 
     return collection.items
       .filter((item) => {
+        // Lot 8 audience/draft visibility: the demo admin sees
+        // everything (drafts included); anyone else sees published
+        // announcements aimed at everyone or at their own role. A
+        // visitor (no role) sees audience 'all' only.
+        if (!isDemoAdmin) {
+          if ((item.status ?? 'published') !== 'published') return false
+          if (item.audience !== 'all' && item.audience !== role) return false
+        }
         if (category !== 'all' && item.category !== category) return false
         if (audience !== 'all' && item.audience !== audience) return false
         if (!query) return true
@@ -89,10 +114,10 @@ export default function AnnouncementsPage() {
         if (left.pinned !== right.pinned) return left.pinned ? -1 : 1
         return right.publishedAt.localeCompare(left.publishedAt)
       })
-  }, [collection.items, search, category, audience])
+  }, [collection.items, search, category, audience, isDemoAdmin, role])
 
   const openCreate = () => {
-    if (!isDemoAdmin) return
+    if (!canWrite) return
     setEditing(null)
     setDraft(emptyDraft)
     setFormError('')
@@ -101,8 +126,9 @@ export default function AnnouncementsPage() {
 
   const openEdit = (item: Announcement) => {
     // Defence in depth: the buttons are hidden for non-admins, but
-    // the handler refuses as well.
-    if (!isDemoAdmin) return
+    // the handler refuses as well. Seeded ownerless announcements
+    // (authorId null, D14) are read-only even for the admin.
+    if (!canWrite || item.authorId == null) return
     setEditing(item)
     setDraft({
       titleFr: item.title.fr,
@@ -112,13 +138,15 @@ export default function AnnouncementsPage() {
       category: item.category,
       audience: item.audience,
       pinned: item.pinned,
+      status: item.status ?? 'published',
     })
     setFormError('')
     setEditorOpen(true)
   }
 
   const handleSave = async () => {
-    if (!isDemoAdmin) return
+    if (!canWrite || sessionProfileId === null) return
+    if (editing && editing.authorId == null) return
     if (
       !draft.titleFr.trim() ||
       !draft.titleAr.trim() ||
@@ -135,20 +163,61 @@ export default function AnnouncementsPage() {
       category: draft.category,
       audience: draft.audience,
       pinned: draft.pinned,
+      status: draft.status,
     }
+    const actorLabel = displayName ?? 'Administrateur Démo'
 
     if (editing) {
       await collection.update(editing.id, payload)
+      await logAdminAction({
+        actorId: sessionProfileId,
+        actorLabel,
+        action: 'announcement_updated',
+        targetType: 'announcement',
+        targetId: editing.id,
+        targetLabel: payload.title.fr,
+      })
     } else {
+      const id = createId('ann')
       await collection.create({
-        id: createId('ann'),
+        id,
         ...payload,
         author: language === 'ar' ? 'إدارة تجريبية' : 'Administration démo',
+        authorId: sessionProfileId,
         publishedAt: new Date().toISOString().slice(0, 10),
+      })
+      await logAdminAction({
+        actorId: sessionProfileId,
+        actorLabel,
+        action:
+          draft.status === 'draft'
+            ? 'announcement_created'
+            : 'announcement_published',
+        targetType: 'announcement',
+        targetId: id,
+        targetLabel: payload.title.fr,
       })
     }
 
     setEditorOpen(false)
+    setSaved(true)
+  }
+
+  const togglePublish = async (item: Announcement) => {
+    if (!canWrite || sessionProfileId === null || item.authorId == null) return
+    const next = (item.status ?? 'published') === 'draft' ? 'published' : 'draft'
+    await collection.update(item.id, { status: next })
+    await logAdminAction({
+      actorId: sessionProfileId,
+      actorLabel: displayName ?? 'Administrateur Démo',
+      action:
+        next === 'published'
+          ? 'announcement_published'
+          : 'announcement_unpublished',
+      targetType: 'announcement',
+      targetId: item.id,
+      targetLabel: item.title.fr,
+    })
     setSaved(true)
   }
 
@@ -177,7 +246,7 @@ export default function AnnouncementsPage() {
       title={copy.announcements.title}
       description={copy.announcements.description}
       actions={
-        isDemoAdmin ? (
+        canWrite ? (
           <Button onClick={openCreate}>{copy.announcements.add}</Button>
         ) : undefined
       }
@@ -194,6 +263,19 @@ export default function AnnouncementsPage() {
           >
             {loginLabel}
           </Link>
+        </p>
+      ) : null}
+      {permissionOff ? (
+        <p
+          role="note"
+          className="mb-5 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
+        >
+          {admin.permissionOffNote}
+        </p>
+      ) : null}
+      {!isDemoAdmin ? (
+        <p className="mb-5 text-xs font-semibold text-campus-navy/50">
+          {admin.announcementAudienceHiddenNote}
         </p>
       ) : null}
       <DemoToolbar
@@ -249,6 +331,9 @@ export default function AnnouncementsPage() {
                   {item.pinned ? (
                     <Badge tone="teal">★ {copy.announcements.fields.pinned}</Badge>
                   ) : null}
+                  {isDemoAdmin && (item.status ?? 'published') === 'draft' ? (
+                    <Badge tone="accent">{admin.announcementDraft}</Badge>
+                  ) : null}
                   <span className="ms-auto text-xs text-campus-navy/45">
                     {formatDate(item.publishedAt, language)}
                   </span>
@@ -261,8 +346,22 @@ export default function AnnouncementsPage() {
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-campus-navy/10 pt-3">
                   <span className="text-xs text-campus-navy/45">{item.author}</span>
-                  {isDemoAdmin ? (
+                  {isDemoAdmin && item.authorId == null ? (
+                    <span className="text-xs font-semibold text-amber-700">
+                      {admin.announcementSeededReadOnly}
+                    </span>
+                  ) : null}
+                  {canWrite && item.authorId != null ? (
                     <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void togglePublish(item)}
+                      >
+                        {(item.status ?? 'published') === 'draft'
+                          ? admin.announcementPublish
+                          : admin.announcementUnpublish}
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -392,6 +491,20 @@ export default function AnnouncementsPage() {
               setDraft((current) => ({ ...current, pinned }))
             }
           />
+          <SelectField
+            label={admin.announcementStatusLabel}
+            value={draft.status}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                status: event.target.value as 'draft' | 'published',
+              }))
+            }
+            options={[
+              { value: 'published', label: admin.announcementPublished },
+              { value: 'draft', label: admin.announcementDraft },
+            ]}
+          />
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">
               {formError}
@@ -406,8 +519,21 @@ export default function AnnouncementsPage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting || !isDemoAdmin) return
-          void collection.remove(deleting.id)
+          if (!deleting || !canWrite || deleting.authorId == null) return
+          const target = deleting
+          void (async () => {
+            await collection.remove(target.id)
+            if (sessionProfileId !== null) {
+              await logAdminAction({
+                actorId: sessionProfileId,
+                actorLabel: displayName ?? 'Administrateur Démo',
+                action: 'announcement_deleted',
+                targetType: 'announcement',
+                targetId: target.id,
+                targetLabel: target.title.fr,
+              })
+            }
+          })()
           setDeleting(null)
         }}
       />

@@ -169,8 +169,8 @@ export default function AdminDashboardPage() {
 
             <WidgetCard
               title={copy.dashboards.recentAudit}
-              to="/espace/administration/audit"
-              linkLabel={copy.dashboards.viewAll}
+              to={canViewAudit ? '/espace/administration/audit' : undefined}
+              linkLabel={canViewAudit ? copy.dashboards.viewAll : undefined}
               empty={canViewAudit ? copy.dashboards.noAudit : admin.auditDenied}
               isEmpty={!canViewAudit || recentAudit.length === 0}
             >

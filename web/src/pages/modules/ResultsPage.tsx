@@ -13,9 +13,12 @@ import { useAuth } from '../../features/auth'
 import {
   createId,
   formatDate,
+  formatDateTime,
   formatNumber,
   pick,
 } from '../../features/demo/utils'
+import { adminCopy } from '../../features/demo/adminCopy'
+import { useAdminPermissions } from '../../features/demo/permissions'
 import {
   gradeStatus,
   weightedAverage,
@@ -123,6 +126,18 @@ export default function ResultsPage() {
   const [formError, setFormError] = useState('')
   const [deleting, setDeleting] = useState<ResultRecord | null>(null)
   const [saved, setSaved] = useState(false)
+  // Lot 8: mandatory rejection reason per review-queue row + audit
+  // search. The reason is traced in the grade audit log.
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>(
+    {},
+  )
+  const [rejectError, setRejectError] = useState('')
+  const [auditSearch, setAuditSearch] = useState('')
+  const admin = adminCopy(language)
+  const permissions = useAdminPermissions()
+  const canViewAudit =
+    isTeacher ||
+    (isAdmin && permissions.ready && permissions.has('view_audit_logs'))
 
   usePageTitle(copy.results.title)
 
@@ -210,7 +225,7 @@ export default function ResultsPage() {
       recordId,
       action,
       actor,
-      at: todayIso(),
+      at: new Date().toISOString(),
       ...(note ? { note } : {}),
     })
   }
@@ -220,7 +235,24 @@ export default function ResultsPage() {
     status: GradeWorkflowStatus,
     actor: string,
     action: string,
+    note?: string,
   ) => {
+    // Lot 8 defence in depth: submission is the teacher's step,
+    // review/publication/rejection are the admin's. The buttons are
+    // already role-gated; the handler refuses as well.
+    if (status === 'submitted' && !isTeacher) return
+    if (
+      (status === 'under_review' ||
+        status === 'published' ||
+        status === 'rejected') &&
+      !isAdmin
+    )
+      return
+    if (status === 'rejected' && !note?.trim()) {
+      setRejectError(admin.resultsRejectReasonRequired)
+      return
+    }
+    setRejectError('')
     const patch: Partial<ResultRecord> =
       status === 'published'
         ? { status, reviewedBy: actor, publishedAt: todayIso() }
@@ -230,11 +262,12 @@ export default function ResultsPage() {
             ? { status, submittedBy: actor }
             : { status }
     await results.update(item.id, patch)
-    await logAudit(item.id, action, actor)
+    await logAudit(item.id, action, actor, note?.trim() || undefined)
     setSaved(true)
   }
 
   const openCreate = () => {
+    if (!isTeacher) return
     setEditing(null)
     setDraft({
       studentId: activeStudentId,
@@ -249,6 +282,7 @@ export default function ResultsPage() {
   }
 
   const openEdit = (item: ResultRecord) => {
+    if (!isTeacher) return
     // D18 — a published grade is frozen for the teacher: no in-place
     // edit. The buttons are hidden for published rows; this is
     // defence in depth.
@@ -289,6 +323,9 @@ export default function ResultsPage() {
     editing !== null && workflowStatus(editing) === 'published'
 
   const handleSave = async () => {
+    // Teacher entry/edit, or admin correction of a published grade
+    // (checked again below). Students/visitors never write grades.
+    if (!isTeacher && !isAdmin) return
     const cc = Number(draft.cc)
     const exam = Number(draft.exam)
     if (
@@ -576,7 +613,20 @@ export default function ResultsPage() {
                     {' / 20'}
                     {item.submittedBy ? ` · ${item.submittedBy}` : ''}
                   </span>
-                  <span className="flex flex-wrap gap-1">
+                  <span className="flex flex-wrap items-center gap-1">
+                    <input
+                      type="text"
+                      value={rejectReasons[item.id] ?? ''}
+                      onChange={(event) =>
+                        setRejectReasons((current) => ({
+                          ...current,
+                          [item.id]: event.target.value,
+                        }))
+                      }
+                      placeholder={admin.resultsRejectReasonLabel}
+                      aria-label={admin.resultsRejectReasonLabel}
+                      className="min-w-44 rounded-lg border border-campus-navy/15 bg-campus-white px-2.5 py-1.5 text-xs text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+                    />
                     {workflowStatus(item) === 'submitted' ? (
                       <Button
                         variant="outline"
@@ -603,7 +653,13 @@ export default function ResultsPage() {
                       size="sm"
                       className="text-red-600 hover:bg-red-50"
                       onClick={() =>
-                        void transition(item, 'rejected', displayName, 'rejected')
+                        void transition(
+                          item,
+                          'rejected',
+                          displayName,
+                          'rejected',
+                          rejectReasons[item.id] ?? '',
+                        )
                       }
                     >
                       {workflow.reject}
@@ -613,6 +669,11 @@ export default function ResultsPage() {
               ))}
             </ul>
           )}
+          {rejectError ? (
+            <p role="alert" className="mt-2 text-sm font-medium text-red-600">
+              {rejectError}
+            </p>
+          ) : null}
         </Card>
       ) : null}
 
@@ -765,20 +826,52 @@ export default function ResultsPage() {
         )}
       </div>
 
-      {isAdmin ? (
+      {isAdmin || isTeacher ? (
         <Card className="mt-6 p-4 sm:p-5">
           <h2 className="text-base font-bold text-campus-navy">
             {workflow.auditLog}
           </h2>
-          {audit.items.length === 0 ? (
+          {!canViewAudit ? (
+            <p
+              role="note"
+              className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900"
+            >
+              {admin.auditDenied}
+            </p>
+          ) : audit.items.length === 0 ? (
             <p className="mt-2 text-sm text-campus-navy/55">
               {workflow.auditEmpty}
             </p>
           ) : (
+            <>
+            <input
+              type="search"
+              value={auditSearch}
+              onChange={(event) => setAuditSearch(event.target.value)}
+              placeholder={admin.resultsAuditSearchPlaceholder}
+              aria-label={admin.resultsAuditSearchPlaceholder}
+              className="mt-3 w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+            />
             <ul className="mt-3 space-y-2">
               {[...audit.items]
                 .sort((a, b) => b.at.localeCompare(a.at))
-                .slice(0, 10)
+                .filter((entry) => {
+                  const query = auditSearch.trim().toLowerCase()
+                  if (!query) return true
+                  const record = results.items.find(
+                    (item) => item.id === entry.recordId,
+                  )
+                  return [
+                    entry.action,
+                    entry.actor,
+                    entry.note ?? '',
+                    record ? studentName(record.studentId) : '',
+                    record ? subjectName(record.subjectId) : '',
+                  ]
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(query)
+                })
                 .map((entry) => {
                   const record = results.items.find(
                     (item) => item.id === entry.recordId,
@@ -795,13 +888,17 @@ export default function ResultsPage() {
                           : ''}
                       </span>
                       <span className="mt-0.5 block text-xs text-campus-navy/50">
-                        {entry.actor} · {formatDate(entry.at, language)}
+                        {entry.actor} ·{' '}
+                        {entry.at.includes('T')
+                          ? formatDateTime(entry.at, language)
+                          : formatDate(entry.at, language)}
                         {entry.note ? ` · ${entry.note}` : ''}
                       </span>
                     </li>
                   )
                 })}
             </ul>
+            </>
           )}
         </Card>
       ) : null}
@@ -954,7 +1051,7 @@ export default function ResultsPage() {
         description={copy.common.demoActionNote}
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          if (!deleting) return
+          if (!deleting || !isTeacher) return
           // D18 — defence in depth: a published grade cannot be
           // deleted by anyone in the demo. No admin withdrawal flow
           // is added: the fiche leaves it to a user decision and its

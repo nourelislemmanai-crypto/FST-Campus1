@@ -6,6 +6,12 @@ import { Card } from '../../components/ui/Card'
 import { FormField } from '../../components/ui/FormField'
 import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
+import {
+  DemoFilterSelect,
+  DemoToolbar,
+} from '../../components/demo/DemoToolbar'
+import { adminCopy } from '../../features/demo/adminCopy'
+import { useAdminPermissions } from '../../features/demo/permissions'
 import { createId, formatDate, formatDateTime } from '../../features/demo/utils'
 import { PersonRoleBadge } from '../../components/demo/messagingUi'
 import { decideMessageReport } from '../../features/demo/messagingService'
@@ -289,7 +295,16 @@ function ReportRow({
  */
 export default function ModerationPage() {
   const { language, copy } = useDemoCopy()
-  const { isDemoAdmin, sessionProfileId } = useDemoIdentity()
+  const { isDemoAdmin, canModerate, sessionProfileId } = useDemoIdentity()
+  const admin = adminCopy(language)
+  const permissions = useAdminPermissions()
+  const canViewAudit =
+    permissions.ready && permissions.has('view_audit_logs')
+  const [queueSearch, setQueueSearch] = useState('')
+  const [queueTarget, setQueueTarget] = useState('all')
+  const [queueReason, setQueueReason] = useState('all')
+  const [auditSearch, setAuditSearch] = useState('')
+  const [auditAction, setAuditAction] = useState('all')
   const reports = useDemoCollection('communityReports')
   const moderation = useDemoCollection('moderationActions')
   const posts = useDemoCollection('communityPosts')
@@ -316,12 +331,66 @@ export default function ModerationPage() {
     [moderation.items],
   )
 
+  // Lot 8: queue filters/search. Search covers the reported content
+  // label, the report detail and the reason — never the reporter
+  // (anonymity: reporterId is not searchable here).
+  const filteredReports = useMemo(() => {
+    const query = queueSearch.trim().toLowerCase()
+    return openReports.filter((report) => {
+      if (queueTarget !== 'all' && report.targetType !== queueTarget)
+        return false
+      if (queueReason !== 'all' && report.reason !== queueReason)
+        return false
+      if (!query) return true
+      const targetText =
+        report.targetType === 'post'
+          ? (posts.items.find((item) => item.id === report.targetId)
+              ?.title ?? '')
+          : report.targetType === 'comment'
+            ? (comments.items.find((item) => item.id === report.targetId)
+                ?.body ?? '')
+            : report.targetType === 'message'
+              ? (report.messageSnapshot?.body ?? '')
+              : (lookupDemoProfile(report.targetId)?.name ?? '')
+      return [targetText, report.detail ?? '', copy.community.reportReasons[report.reason]]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    })
+  }, [openReports, queueSearch, queueTarget, queueReason, posts.items, comments.items, copy])
+
+  const filteredAudit = useMemo(() => {
+    const query = auditSearch.trim().toLowerCase()
+    const labels = language === 'ar' ? ACTION_LABELS_AR : ACTION_LABELS_FR
+    return audit.filter((entry) => {
+      if (auditAction !== 'all' && entry.action !== auditAction) return false
+      if (!query) return true
+      const targetText =
+        entry.targetType === 'post'
+          ? (posts.items.find((item) => item.id === entry.targetId)?.title ?? '')
+          : entry.targetType === 'comment'
+            ? (comments.items.find((item) => item.id === entry.targetId)?.body ?? '')
+            : entry.targetType === 'user'
+              ? (lookupDemoProfile(entry.targetId)?.name ?? '')
+              : ''
+      return [
+        labels[entry.action],
+        entry.reason,
+        ACTOR_LABELS[entry.actorId] ?? entry.actorId,
+        targetText,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    })
+  }, [audit, auditSearch, auditAction, language, posts.items, comments.items])
+
   const handleDecide = async (
     report: CommunityReport,
     action: DecisionAction,
     reason: string,
   ): Promise<boolean> => {
-    if (!isDemoAdmin || sessionProfileId === null) return false
+    if (!isDemoAdmin || !canModerate || sessionProfileId === null) return false
     // Defence in depth (the row UI already enforces both): a reason
     // is mandatory for hide/remove/warn, and a 'user' target can
     // only be kept or warned.
@@ -462,7 +531,7 @@ export default function ModerationPage() {
     targetType: 'post' | 'comment',
     targetId: string,
   ) => {
-    if (!isDemoAdmin || sessionProfileId === null) return
+    if (!isDemoAdmin || !canModerate || sessionProfileId === null) return
     if (targetType === 'post') await posts.update(targetId, { status: 'visible' })
     else await comments.update(targetId, { status: 'visible' })
     await moderation.create({
@@ -490,15 +559,17 @@ export default function ModerationPage() {
     comments.error ||
     blocks.error
 
-  if (!isDemoAdmin) {
+  if (!isDemoAdmin || !canModerate) {
     return (
       <DemoPage title={copy.moderation.title} description={copy.moderation.description}>
         <DemoEmpty
           title={language === 'ar' ? 'تم رفض الوصول' : 'Accès refusé'}
           description={
-            language === 'ar'
-              ? 'هذه الصفحة مخصصة لمسؤول العرض التجريبي.'
-              : 'Cette page est réservée à l’administrateur démo.'
+            isDemoAdmin
+              ? admin.moderationDeniedPermission
+              : language === 'ar'
+                ? 'هذه الصفحة مخصصة لمسؤول العرض التجريبي.'
+                : 'Cette page est réservée à l’administrateur démo.'
           }
         />
       </DemoPage>
@@ -541,13 +612,49 @@ export default function ModerationPage() {
             {copy.moderation.queueTitle} ·{' '}
             {copy.moderation.openCount.replace('{count}', String(openReports.length))}
           </h2>
+          <div className="mt-4">
+            <DemoToolbar
+              search={queueSearch}
+              onSearchChange={setQueueSearch}
+              placeholder={admin.queueSearchPlaceholder}
+              resultCount={filteredReports.length}
+            >
+              <DemoFilterSelect
+                label={admin.queueFilterTarget}
+                value={queueTarget}
+                onChange={setQueueTarget}
+                options={[
+                  { value: 'all', label: `${admin.queueFilterTarget} — ${copy.common.all}` },
+                  { value: 'post', label: copy.moderation.targetPost },
+                  { value: 'comment', label: copy.moderation.targetComment },
+                  { value: 'message', label: copy.moderation.targetMessage },
+                  { value: 'user', label: copy.moderation.targetUser },
+                ]}
+              />
+              <DemoFilterSelect
+                label={admin.queueFilterReason}
+                value={queueReason}
+                onChange={setQueueReason}
+                options={[
+                  { value: 'all', label: `${admin.queueFilterReason} — ${copy.common.all}` },
+                  ...Object.entries(copy.community.reportReasons).map(
+                    ([value, label]) => ({ value, label }),
+                  ),
+                ]}
+              />
+            </DemoToolbar>
+          </div>
           {openReports.length === 0 ? (
             <p className="mt-2 text-sm text-campus-navy/55">
               {copy.moderation.queueEmpty}
             </p>
+          ) : filteredReports.length === 0 ? (
+            <p className="mt-2 text-sm text-campus-navy/55">
+              {admin.queueNoMatch}
+            </p>
           ) : (
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              {openReports.map((report) => (
+              {filteredReports.map((report) => (
                 <ReportRow
                   key={report.id}
                   report={report}
@@ -564,13 +671,49 @@ export default function ModerationPage() {
           <h2 className="mt-10 text-lg font-bold text-campus-navy">
             {copy.moderation.auditTitle}
           </h2>
-          {audit.length === 0 ? (
+          {!canViewAudit ? (
+            <p
+              role="note"
+              className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900"
+            >
+              {admin.auditDenied}
+            </p>
+          ) : audit.length === 0 ? (
             <p className="mt-2 text-sm text-campus-navy/55">
               {copy.moderation.auditEmpty}
             </p>
           ) : (
+            <>
+            <div className="mt-4">
+              <DemoToolbar
+                search={auditSearch}
+                onSearchChange={setAuditSearch}
+                placeholder={admin.auditSearchModerationPlaceholder}
+                resultCount={filteredAudit.length}
+              >
+                <DemoFilterSelect
+                  label={copy.moderation.auditTitle}
+                  value={auditAction}
+                  onChange={setAuditAction}
+                  options={[
+                    {
+                      value: 'all',
+                      label: `${copy.moderation.auditTitle} — ${copy.common.all}`,
+                    },
+                    ...Object.entries(
+                      language === 'ar' ? ACTION_LABELS_AR : ACTION_LABELS_FR,
+                    ).map(([value, label]) => ({ value, label })),
+                  ]}
+                />
+              </DemoToolbar>
+            </div>
+            {filteredAudit.length === 0 ? (
+              <p className="mt-2 text-sm text-campus-navy/55">
+                {admin.auditEmpty}
+              </p>
+            ) : (
             <ul className="mt-4 space-y-3">
-              {audit.map((entry) => {
+              {filteredAudit.map((entry) => {
                 const postTarget =
                   entry.targetType === 'post'
                     ? posts.items.find((item) => item.id === entry.targetId)
@@ -594,8 +737,14 @@ export default function ModerationPage() {
                   entry.action === 'hidden' || entry.action === 'removed'
                 // Lot 3: only posts/comments can be restored — a 'user'
                 // report target has no content status to restore.
+                // Lot 8: restore is only offered while the content is
+                // actually hidden/removed — not again after a restore
+                // (no dead/repeat action in the audit trail).
+                const currentStatus =
+                  postTarget?.status ?? commentTarget?.status ?? 'visible'
                 const restorable =
                   hiddenOrRemoved &&
+                  currentStatus !== 'visible' &&
                   (entry.targetType === 'post' || entry.targetType === 'comment')
                 return (
                   <li
@@ -616,7 +765,7 @@ export default function ModerationPage() {
                               : copy.moderation.targetUser}
                       </Badge>
                       <span className="text-xs text-campus-navy/45">
-                        {formatDate(entry.createdAt.slice(0, 10), language)}
+                        {formatDateTime(entry.createdAt, language)}
                       </span>
                       {restorable ? (
                         <Button
@@ -651,6 +800,8 @@ export default function ModerationPage() {
                 )
               })}
             </ul>
+            )}
+            </>
           )}
         </>
       )}

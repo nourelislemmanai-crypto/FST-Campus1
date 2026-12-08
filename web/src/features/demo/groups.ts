@@ -647,12 +647,13 @@ function normalizeParticipantName(name: string): string {
 }
 
 /**
- * Conversation existante entre deux personnes (L3.4) : les
- * participants sont des noms affichés (convention du seed, ex.
- * conv-1 « Étudiant démo » / « Étudiante démo »), comparés sans
- * tenir compte de la casse — le persona s'appelle « Étudiante
- * Démo », le seed écrit « Étudiante démo ». Aucune conversation
- * n'est créée ici : la création arrive au Lot 4.
+ * Conversation PRIVÉE existante entre deux personnes (L3.4, gardé
+ * pour compatibilité) : les participants sont des noms affichés
+ * (convention du seed), comparés sans tenir compte de la casse — le
+ * persona s'appelle « Étudiante Démo », le seed écrit « Étudiante
+ * démo ». Depuis le Lot 4, un fil de GROUPE contenant les deux noms
+ * n'est plus retourné comme fil privé ; le nouveau code doit
+ * utiliser `findPrivateConversation` (par ids, `messaging.ts`).
  */
 export function findConversationBetween(
   conversations: Conversation[],
@@ -666,6 +667,7 @@ export function findConversationBetween(
   }
   return (
     conversations.find((conversation) => {
+      if (conversation.type === 'group') return false
       const names = conversation.participants.map(normalizeParticipantName)
       return names.includes(viewer) && names.includes(target)
     }) ?? null

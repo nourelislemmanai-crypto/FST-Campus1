@@ -106,7 +106,9 @@ export default function MessagesPage() {
   const unreadByConversation = useMemo(() => {
     const counts = new Map<string, number>()
     for (const message of messages.items) {
-      if (!message.read) {
+      // Lot 4 : un message que je viens d'envoyer n'est pas « non lu »
+      // pour moi (compteur par utilisateur complet à la sous-étape UI).
+      if (!message.read && message.authorId !== sessionProfileId) {
         counts.set(
           message.conversationId,
           (counts.get(message.conversationId) ?? 0) + 1,
@@ -114,7 +116,7 @@ export default function MessagesPage() {
       }
     }
     return counts
-  }, [messages.items])
+  }, [messages.items, sessionProfileId])
 
   const lastMessage = (conversationId: string) => {
     const items = messages.items.filter(
@@ -147,8 +149,15 @@ export default function MessagesPage() {
       author: displayName,
       authorId: sessionProfileId,
       body: draft.trim(),
-      createdAt: new Date().toISOString().slice(0, 10),
-      read: true,
+      // Lot 4 (L4.3) : horodatage complet + état initial. L'envoi
+      // via le service gardé (participants uniquement) arrive avec
+      // la sous-étape UI du Lot 4 ; ici, adaptation minimale.
+      createdAt: new Date().toISOString(),
+      read: false,
+      status: 'delivered',
+      replyToId: null,
+      editedAt: null,
+      deletedAt: null,
     })
     setDraft('')
     setFormError('')

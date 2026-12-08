@@ -585,11 +585,102 @@ export interface NotificationPreference {
   enabled: boolean
 }
 
+/**
+ * Lot 4 (L4.1/L4.2) — internal messaging conversation.
+ * Mirrors the planned Supabase table `conversations` (PLAN.md §2):
+ * `type` (`private` / `group`), `title`, plus the demo-only fields
+ * below. Honest boundary (Voie A): rows live in this browser's
+ * localStorage only — no real delivery, no realtime, no server.
+ *
+ * `participants` is the LEGACY display-name array (pre-Lot 4 seed
+ * convention). Since Lot 4 the source of truth is the
+ * `conversationParticipants` collection; this array is kept in sync
+ * with the ACTIVE participants' display names so existing pages keep
+ * compiling/rendering during the Lot 4 UI steps. New code must use
+ * `conversationParticipants` (ids + roles), never match on names.
+ *
+ * `createdBy` follows the ownerless convention (D14/D17): null on
+ * seeded conversations, the creating session's profile id on new
+ * ones. A seeded conversation has no owner and no conversation
+ * admin: its membership is frozen (nobody can add/remove/rename).
+ */
+export type ConversationType = 'private' | 'group'
+
 export interface Conversation {
   id: string
-  participants: string[]
+  type: ConversationType
+  /**
+   * Group name (required for `group`), or an optional subject for a
+   * seeded `private` thread. New private conversations store `''`
+   * and the UI derives the title from the other participant
+   * (`conversationDisplayTitle` in `messaging.ts`).
+   */
   title: string
+  /** Legacy display names of active participants — see header. */
+  participants: string[]
+  /** Creator profile id, or null on seeded ownerless rows (D14). */
+  createdBy?: string | null
+  /** Full ISO timestamp (date + time) since Lot 4 (L4.3). */
+  createdAt: string
+  /** Full ISO timestamp of the last activity (message / membership). */
+  updatedAt: string
+  /**
+   * Optional link to a Community group (L4.2, both directions).
+   * Null/absent = standalone conversation. The link never grants
+   * access by itself: only active conversation participants can
+   * read the thread (L4.7).
+   */
+  communityGroupId?: string | null
 }
+
+/**
+ * Lot 4 (L4.2) — membership of one person in one conversation.
+ * Mirrors the planned Supabase table `conversation_participants`:
+ * (`conversation_id`, `user_id`, `role` member/admin, `muted`,
+ * `archived`, `joined_at`, `left_at`), unique per
+ * (conversationId, userId) for known users.
+ *
+ * `userId: null` is the documented legacy case: a seeded participant
+ * known only by display name (« Étudiant démo ») with no demo
+ * persona id. Such a row is ownerless/read-only (D14): it grants
+ * access to NO session, can never send/edit/be removed, and is
+ * never an eligible recipient — inventing an id for it would invent
+ * an identity. `displayName` is the snapshot shown in lists.
+ *
+ * `archived` / `muted` / `manualUnread` are PER PARTICIPANT (L4.6):
+ * changing them touches only this row, never the other members.
+ * `leftAt` set = the person left/was removed: history is kept for
+ * the remaining participants, the departed person loses access.
+ */
+export interface ConversationParticipant {
+  id: string
+  conversationId: string
+  /** Demo profile id, or null for a legacy seeded name (see header). */
+  userId: string | null
+  /** Display-name snapshot (persona name or legacy seeded name). */
+  displayName: string
+  /** `admin` manages group membership/title; private rows are `member`. */
+  role: 'member' | 'admin'
+  /** Per-participant mute (L4.5/L4.6): silences message notifications. */
+  muted: boolean
+  /** Per-participant archive (L4.6). */
+  archived: boolean
+  /** Manually marked unread (L4.6) without deleting read receipts. */
+  manualUnread: boolean
+  /** Full ISO timestamp of (re)joining. */
+  joinedAt: string
+  /** Full ISO timestamp of leaving/removal, or null while active. */
+  leftAt?: string | null
+}
+
+/**
+ * Lot 4 (L4.3) — delivery state of a message. In the local demo
+ * there is no realtime and no server: `delivered` only means the
+ * row is stored in this browser's demo store, visible to the other
+ * participants in this same browser. `read` is derived from
+ * `messageReads` (all known other active participants have read).
+ */
+export type MessageStatus = 'sent' | 'delivered' | 'read'
 
 export interface Message {
   id: string
@@ -599,12 +690,61 @@ export interface Message {
    * Same ownerless convention as CommunityPost.authorId (D17): null on
    * seeded messages, the creating session's profile id on new ones.
    * Only a message whose authorId matches the current session renders
-   * as "Vous".
+   * as "Vous". Seeded ownerless messages are read-only for everyone,
+   * including the demo admin (D14): nobody can edit/delete them.
    */
   authorId?: string | null
   body: string
+  /** Full ISO timestamp (date + time) since Lot 4 (L4.3). */
   createdAt: string
+  /**
+   * Legacy global read flag (pre-Lot 4), kept in sync by the
+   * messaging service: true only when `status` is `read`. New code
+   * must use `messageReads` / `status`, not this flag.
+   */
   read: boolean
+  status: MessageStatus
+  /** Id of the quoted message in the same conversation (L4.4). */
+  replyToId?: string | null
+  /** Set when the author edits their own message (L4.4). */
+  editedAt?: string | null
+  /**
+   * Soft delete by the author (L4.4): the row is kept until the demo
+   * reset (T9.D5 default), renders as « Message supprimé », and its
+   * body is excluded from search/previews by the messaging helpers.
+   */
+  deletedAt?: string | null
+}
+
+/**
+ * Lot 4 (L4.3) — one read receipt. Mirrors the planned Supabase
+ * table `message_reads` (`message_id`, `user_id`, `read_at`),
+ * unique per (messageId, userId). Receipts are never deleted:
+ * « mark unread » is the per-participant `manualUnread` flag.
+ */
+export interface MessageRead {
+  id: string
+  messageId: string
+  userId: string
+  /** Full ISO timestamp. */
+  readAt: string
+}
+
+/**
+ * Lot 4 — message attachment, TYPE ONLY (doc Lot 4 table:
+ * `messageAttachments` forme définie, aucune donnée). There is no
+ * collection, no upload and no file UI in Voie A: attachments need
+ * Storage (F9.4, Voie B). This shape only prepares the bascule.
+ */
+export interface MessageAttachment {
+  id: string
+  messageId: string
+  fileName: string
+  mimeType?: string
+  sizeBytes?: number
+  /** Future Storage path (Voie B) — never set in the demo. */
+  storagePath?: string
+  createdAt: string
 }
 
 /**
@@ -652,7 +792,17 @@ export interface NotificationItem {
    * itself — used when there is no content to open for the recipient
    * (report reviewed, membership refused) without revealing anything.
    */
-  targetType?: 'post' | 'comment' | 'group' | 'profile' | 'report' | 'community'
+  targetType?:
+    | 'post'
+    | 'comment'
+    | 'group'
+    | 'profile'
+    | 'report'
+    | 'community'
+    // Lot 4 (L4.5 preparation): deep link to a conversation the
+    // recipient participates in. The link carries no message text;
+    // the Messages page guards decide what is shown.
+    | 'conversation'
   targetId?: string
   createdAt: string
   read: boolean
@@ -767,7 +917,11 @@ export interface DemoDatabase {
   /** Lot 3 (L3.7): per-user, per-type notification preferences. */
   notificationPreferences: NotificationPreference[]
   conversations: Conversation[]
+  /** Lot 4 (L4.2): conversation memberships (source of truth). */
+  conversationParticipants: ConversationParticipant[]
   messages: Message[]
+  /** Lot 4 (L4.3): per-user read receipts. */
+  messageReads: MessageRead[]
   notifications: NotificationItem[]
   favourites: Favourite[]
   studyNotes: StudyNote[]

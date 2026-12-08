@@ -2033,16 +2033,84 @@ export const seedDatabase: DemoDatabase = {
       enabled: true,
     },
   ],
+  // Lot 4 (L4.1/L4.2/L4.3) — conversations de démonstration
+  // fictives. `conv-1` est un groupe de révision seedé SANS admin ni
+  // propriétaire (createdBy null, D14) : son appartenance est figée.
+  // « Étudiant démo » n'a aucun persona démo : participant legacy
+  // `userId: null`, lecture seule, ne donne accès à aucune session.
+  // « Étudiante démo » / « Enseignant démo » correspondent aux
+  // personas demo-student / demo-teacher. L'Admin démo ne participe
+  // à aucun fil seedé et ne voit donc aucun contenu (L4.7).
   conversations: [
     {
       id: 'conv-1',
+      type: 'group',
       participants: ['Étudiant démo', 'Étudiante démo'],
       title: 'Groupe de révision — Développement web',
+      createdBy: null,
+      createdAt: '2026-12-04T08:55:00.000Z',
+      updatedAt: '2026-12-04T09:05:00.000Z',
+      communityGroupId: null,
     },
     {
       id: 'conv-2',
+      type: 'private',
       participants: ['Étudiant démo', 'Enseignant démo'],
       title: 'Question — TD Algorithmique',
+      createdBy: null,
+      createdAt: '2026-12-03T08:55:00.000Z',
+      updatedAt: '2026-12-03T09:10:00.000Z',
+      communityGroupId: null,
+    },
+  ],
+  conversationParticipants: [
+    {
+      id: 'cpart-conv-1-etudiant-demo',
+      conversationId: 'conv-1',
+      userId: null,
+      displayName: 'Étudiant démo',
+      role: 'member',
+      muted: false,
+      archived: false,
+      manualUnread: false,
+      joinedAt: '2026-12-04T08:55:00.000Z',
+      leftAt: null,
+    },
+    {
+      id: 'cpart-conv-1-demo-student',
+      conversationId: 'conv-1',
+      userId: 'demo-student',
+      displayName: 'Étudiante Démo',
+      role: 'member',
+      muted: false,
+      archived: false,
+      manualUnread: false,
+      joinedAt: '2026-12-04T08:55:00.000Z',
+      leftAt: null,
+    },
+    {
+      id: 'cpart-conv-2-etudiant-demo',
+      conversationId: 'conv-2',
+      userId: null,
+      displayName: 'Étudiant démo',
+      role: 'member',
+      muted: false,
+      archived: false,
+      manualUnread: false,
+      joinedAt: '2026-12-03T08:55:00.000Z',
+      leftAt: null,
+    },
+    {
+      id: 'cpart-conv-2-demo-teacher',
+      conversationId: 'conv-2',
+      userId: 'demo-teacher',
+      displayName: 'Enseignant Démo',
+      role: 'member',
+      muted: false,
+      archived: false,
+      manualUnread: false,
+      joinedAt: '2026-12-03T08:55:00.000Z',
+      leftAt: null,
     },
   ],
   messages: [
@@ -2052,8 +2120,12 @@ export const seedDatabase: DemoDatabase = {
       author: 'Étudiante démo',
       authorId: null,
       body: 'On se retrouve demain à 10 h pour réviser les composants React ?',
-      createdAt: '2026-12-04',
+      createdAt: '2026-12-04T09:00:00.000Z',
       read: true,
+      status: 'read',
+      replyToId: null,
+      editedAt: null,
+      deletedAt: null,
     },
     {
       id: 'msg-2',
@@ -2061,8 +2133,12 @@ export const seedDatabase: DemoDatabase = {
       author: 'Étudiant démo',
       authorId: null,
       body: 'D’accord, j’apporte mes fiches de démonstration.',
-      createdAt: '2026-12-04',
+      createdAt: '2026-12-04T09:05:00.000Z',
       read: true,
+      status: 'read',
+      replyToId: null,
+      editedAt: null,
+      deletedAt: null,
     },
     {
       id: 'msg-3',
@@ -2070,8 +2146,12 @@ export const seedDatabase: DemoDatabase = {
       author: 'Enseignant démo',
       authorId: null,
       body: 'Le corrigé fictif du TD sera disponible après la séance de démonstration.',
-      createdAt: '2026-12-03',
+      createdAt: '2026-12-03T09:00:00.000Z',
       read: false,
+      status: 'delivered',
+      replyToId: null,
+      editedAt: null,
+      deletedAt: null,
     },
     {
       id: 'msg-4',
@@ -2079,8 +2159,34 @@ export const seedDatabase: DemoDatabase = {
       author: 'Étudiant démo',
       authorId: null,
       body: 'Merci, je préparerai mes questions sur la recherche dichotomique.',
-      createdAt: '2026-12-03',
+      createdAt: '2026-12-03T09:10:00.000Z',
       read: true,
+      status: 'read',
+      replyToId: null,
+      editedAt: null,
+      deletedAt: null,
+    },
+  ],
+  // Accusés seedés cohérents avec les anciens flags `read` : msg-3
+  // (non lu, destinataire legacy sans id) n'a aucun accusé.
+  messageReads: [
+    {
+      id: 'mread-msg-1-demo-student',
+      messageId: 'msg-1',
+      userId: 'demo-student',
+      readAt: '2026-12-04T09:02:00.000Z',
+    },
+    {
+      id: 'mread-msg-2-demo-student',
+      messageId: 'msg-2',
+      userId: 'demo-student',
+      readAt: '2026-12-04T09:06:00.000Z',
+    },
+    {
+      id: 'mread-msg-4-demo-teacher',
+      messageId: 'msg-4',
+      userId: 'demo-teacher',
+      readAt: '2026-12-03T09:12:00.000Z',
     },
   ],
   notifications: [

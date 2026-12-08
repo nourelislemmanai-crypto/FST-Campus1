@@ -1,3 +1,4 @@
+import { normalizeMessagingDatabase } from './messaging'
 import { seedDatabase } from './seed'
 import type { DemoCollection, DemoDatabase } from './types'
 
@@ -35,13 +36,25 @@ function readDatabase(): DemoDatabase {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) {
-      return defaults
+      return normalizeMessagingDatabase(defaults)
     }
 
     const parsed = JSON.parse(raw) as Partial<DemoDatabase>
-    return { ...defaults, ...parsed }
+    const merged: DemoDatabase = { ...defaults, ...parsed }
+    // Lot 4 migration: a pre-Lot 4 stored database has no
+    // `conversationParticipants` / `messageReads`. They must be
+    // DERIVED from the stored conversations/messages, never filled
+    // from the fresh seed (which would resurrect seeded rows for
+    // conversations the stored database no longer has).
+    if (!('conversationParticipants' in parsed)) {
+      merged.conversationParticipants = []
+    }
+    if (!('messageReads' in parsed)) {
+      merged.messageReads = []
+    }
+    return normalizeMessagingDatabase(merged)
   } catch {
-    return defaults
+    return normalizeMessagingDatabase(defaults)
   }
 }
 
@@ -80,6 +93,20 @@ function notifyCollection(collection: DemoCollection): void {
 function notifyAllCollections(): void {
   collectionListeners.forEach((listeners) => {
     listeners.forEach((listener) => listener())
+  })
+}
+
+// Lot 4 (L4.3): another tab/instance of the SAME browser writing the
+// demo store notifies this tab's collections, so a message sent in
+// one instance appears in the other without a reload. This is local
+// synchronisation only — no realtime, no server, nothing leaves the
+// browser. The `storage` event never fires in the writing tab, so
+// there is no notification loop.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      notifyAllCollections()
+    }
   })
 }
 
@@ -147,6 +174,40 @@ export async function replaceCollection<K extends DemoCollection>(
   writeDatabase(database)
   notifyCollection(collection)
   return clone(database[collection])
+}
+
+/**
+ * Consistent snapshot of the whole demo database (one latency
+ * round-trip instead of one per collection). Used by service
+ * layers that need several collections at once (messaging).
+ */
+export async function loadDemoDatabaseSnapshot(): Promise<DemoDatabase> {
+  await delay()
+  return clone(readDatabase())
+}
+
+/**
+ * Atomic multi-collection mutation (Lot 4): the mutator runs on a
+ * normalized draft; if it throws, nothing is written. On success
+ * the whole database is written once and the listed collections
+ * are notified. This is what makes « create conversation +
+ * participants » or « send + unarchive » all-or-nothing in the
+ * local demo store. A mutator that refuses (guard failure) should
+ * return its refusal WITHOUT mutating: the write then only persists
+ * the Lot 4 normalization of the stored database.
+ */
+export async function transactDemoDatabase<T>(
+  collections: DemoCollection[],
+  mutator: (database: DemoDatabase) => T,
+): Promise<T> {
+  await delay()
+  const database = readDatabase()
+  const result = mutator(database)
+  writeDatabase(database)
+  for (const collection of collections) {
+    notifyCollection(collection)
+  }
+  return clone(result)
 }
 
 export async function resetDemoData(): Promise<void> {

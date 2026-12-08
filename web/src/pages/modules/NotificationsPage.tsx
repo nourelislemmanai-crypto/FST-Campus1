@@ -129,6 +129,9 @@ export default function NotificationsPage() {
       return `/modules/community/groupes/${item.targetId}`
     }
     if (item.targetType === 'profile') return `/profils/${item.targetId}`
+    if (item.targetType === 'conversation') {
+      return `/modules/messages?conversation=${item.targetId}`
+    }
     if (item.targetType === 'report') {
       return '/espace/administration/moderation'
     }

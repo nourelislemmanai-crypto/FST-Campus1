@@ -10,7 +10,9 @@ export function formatDate(
   language: Language,
   options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
 ): string {
-  const date = new Date(`${iso}T12:00:00`)
+  // Accepte une date seule (legacy, midi local pour éviter les
+  // décalages de fuseau) comme un horodatage ISO complet (Lot 4).
+  const date = new Date(iso.includes('T') ? iso : `${iso}T12:00:00`)
   if (Number.isNaN(date.getTime())) {
     return iso
   }
@@ -18,6 +20,14 @@ export function formatDate(
     language === 'ar' ? 'ar-TN' : 'fr-FR',
     options,
   ).format(date)
+}
+
+/** Date + heure localisées (horodatage complet messagerie, L4.3). */
+export function formatDateTime(iso: string, language: Language): string {
+  return formatDate(iso, language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
 }
 
 export function formatNumber(value: number, language: Language): string {

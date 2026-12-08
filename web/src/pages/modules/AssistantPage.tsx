@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { isRealModule } from '../../features/connection/cutover'
+import { connectionCopy } from '../../features/connection/copy'
+import { RealAssistant } from '../../features/connection/RealAssistant'
+import { RealPage } from '../../features/connection/RealPage'
+import { useLanguage } from '../../features/i18n'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -178,7 +183,7 @@ function route(input: string): string {
   return ''
 }
 
-export default function AssistantPage() {
+function DemoAssistantPage() {
   const { isRtl, copy } = useDemoCopy()
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 'welcome', role: 'assistant', answerKey: 'welcome' },
@@ -430,4 +435,23 @@ export default function AssistantPage() {
       </p>
     </DemoPage>
   )
+}
+
+export default function AssistantPage() {
+  const { language } = useLanguage()
+  const { copy } = useDemoCopy()
+  const realCopy = connectionCopy[language]
+
+  // Cut-over module: the real assistant calls the Edge Function with
+  // the user's JWT when Supabase is configured; the local keyword
+  // demo assistant only runs in explicit Demo Mode.
+  if (isRealModule('assistant')) {
+    return (
+      <RealPage title={copy.assistant.title} description={realCopy.assistant.description}>
+        <RealAssistant />
+      </RealPage>
+    )
+  }
+
+  return <DemoAssistantPage />
 }

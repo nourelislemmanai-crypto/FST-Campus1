@@ -8,6 +8,9 @@ import {
   OfficialSectionHeading,
 } from '../../../components/demo/OfficialLinks'
 import { Card } from '../../../components/ui/Card'
+import { isRealModule } from '../../connection/cutover'
+import { RealAnnouncements } from '../../connection/RealAnnouncements'
+import { RealPage } from '../../connection/RealPage'
 
 /**
  * Public announcements (/annonces). Read-only, local demo data:
@@ -16,8 +19,9 @@ import { Card } from '../../../components/ui/Card'
  * news pages — no old news items are imported, and the demo
  * announcements stay labelled demo.
  */
-export default function PublicAnnouncementsPage() {
+function DemoPublicAnnouncementsPage() {
   const { t } = useLanguage()
+
   const { copy } = useDemoCopy()
   const collection = useDemoCollection('announcements')
 
@@ -67,4 +71,26 @@ export default function PublicAnnouncementsPage() {
       }
     />
   )
+}
+
+export default function PublicAnnouncementsPage() {
+  const { t } = useLanguage()
+  const { copy } = useDemoCopy()
+
+  // Cut-over module: real announcements from Supabase (RLS) when
+  // configured; the labelled demo list only in explicit Demo Mode.
+  if (isRealModule('announcements')) {
+    return (
+      <RealPage
+        title={copy.announcements.publicTitle}
+        description={copy.announcements.publicDescription}
+        backTo="/"
+        backLabel={t.nav.home}
+      >
+        <RealAnnouncements variant="public" />
+      </RealPage>
+    )
+  }
+
+  return <DemoPublicAnnouncementsPage />
 }

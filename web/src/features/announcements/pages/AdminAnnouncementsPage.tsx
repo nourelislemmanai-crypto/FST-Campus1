@@ -4,6 +4,9 @@ import { useDemoCollection } from '../../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../../features/demo/useDemoCopy'
 import { useLanguage } from '../../../features/i18n'
 import { AnnouncementsShell } from '../../../features/announcements/components/AnnouncementsShell'
+import { isRealModule } from '../../connection/cutover'
+import { RealAnnouncements } from '../../connection/RealAnnouncements'
+import { RealPage } from '../../connection/RealPage'
 
 /**
  * Admin announcements (/espace/administration/annonces). Read-only,
@@ -11,9 +14,10 @@ import { AnnouncementsShell } from '../../../features/announcements/components/A
  * the demo module (/modules/announcements); the Supabase-backed
  * publishing flow is a later batch.
  */
-export default function AdminAnnouncementsPage() {
+function DemoAdminAnnouncementsPage() {
   const { t } = useLanguage()
   const { copy } = useDemoCopy()
+
   const collection = useDemoCollection('announcements')
 
   return (
@@ -37,4 +41,26 @@ export default function AdminAnnouncementsPage() {
       }
     />
   )
+}
+
+export default function AdminAnnouncementsPage() {
+  const { t } = useLanguage()
+  const { copy } = useDemoCopy()
+
+  // Cut-over module: real announcements from Supabase (RLS) when
+  // configured; the labelled demo list only in explicit Demo Mode.
+  if (isRealModule('announcements')) {
+    return (
+      <RealPage
+        title={copy.announcements.adminTitle}
+        description={copy.announcements.adminDescription}
+        backTo="/espace/administration"
+        backLabel={t.auth.dashboard.adminTitle}
+      >
+        <RealAnnouncements variant="admin" />
+      </RealPage>
+    )
+  }
+
+  return <DemoAdminAnnouncementsPage />
 }

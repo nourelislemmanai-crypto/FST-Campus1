@@ -25,6 +25,10 @@ import type {
   Audience,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealAnnouncements } from '../../features/connection/RealAnnouncements'
+import { RealPage } from '../../features/connection/RealPage'
+import { useAuth } from '../../features/auth'
 
 type CategoryFilter = AnnouncementCategory | 'all'
 type AudienceFilter = Audience | 'all'
@@ -51,7 +55,7 @@ const emptyDraft: AnnouncementDraft = {
   status: 'published',
 }
 
-export default function AnnouncementsPage() {
+function DemoAnnouncementsPage() {
   const { language, copy } = useDemoCopy()
   const { isDemoAdmin, role, sessionProfileId, displayName } =
     useDemoIdentity()
@@ -539,4 +543,27 @@ export default function AnnouncementsPage() {
       />
     </DemoPage>
   )
+}
+
+export default function AnnouncementsPage() {
+  const { copy } = useDemoCopy()
+  const { role } = useAuth()
+
+  // Cut-over module: in real mode this route serves the real
+  // announcements (admin variant includes management), never the
+  // local demo collection.
+  if (isRealModule('announcements')) {
+    return (
+      <RealPage
+        title={copy.announcements.title}
+        description={copy.announcements.publicDescription}
+      >
+        <RealAnnouncements
+          variant={role === 'admin' ? 'admin' : role === 'teacher' ? 'teacher' : 'public'}
+        />
+      </RealPage>
+    )
+  }
+
+  return <DemoAnnouncementsPage />
 }

@@ -1,4 +1,9 @@
 import { useMemo, useState } from 'react'
+import { isRealModule } from '../../features/connection/cutover'
+import { connectionCopy } from '../../features/connection/copy'
+import { RealNotifications } from '../../features/connection/RealNotifications'
+import { RealPage } from '../../features/connection/RealPage'
+import { useLanguage } from '../../features/i18n'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -64,7 +69,7 @@ const typeTone: Record<NotificationType, 'blue' | 'accent' | 'teal'> = {
  * toggles, only a login note. Everything here is local to this
  * browser: no push, no email, no real delivery.
  */
-export default function NotificationsPage() {
+function DemoNotificationsPage() {
   const { language, copy } = useDemoCopy()
   const { sessionProfileId, isLoggedIn } = useDemoIdentity()
   const collection = useDemoCollection('notifications')
@@ -392,4 +397,24 @@ export default function NotificationsPage() {
       </Card>
     </DemoPage>
   )
+}
+
+export default function NotificationsPage() {
+  const { language } = useLanguage()
+  const copy = connectionCopy[language]
+
+  // Cut-over module: the signed-in user's real notifications when
+  // Supabase is configured; local demo notifications only in Demo Mode.
+  if (isRealModule('notifications')) {
+    return (
+      <RealPage
+        title={copy.notifications.title}
+        description={copy.notifications.description}
+      >
+        <RealNotifications />
+      </RealPage>
+    )
+  }
+
+  return <DemoNotificationsPage />
 }

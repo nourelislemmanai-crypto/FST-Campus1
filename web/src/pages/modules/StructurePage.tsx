@@ -1,4 +1,9 @@
 import { useState } from 'react'
+import { isRealModule } from '../../features/connection/cutover'
+import { connectionCopy } from '../../features/connection/copy'
+import { RealPage } from '../../features/connection/RealPage'
+import { RealStructure } from '../../features/connection/RealStructure'
+import { useLanguage } from '../../features/i18n'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -86,7 +91,7 @@ const emptyDraft: StructureDraft = {
 
 type EditorState = { tab: StructureTab; id?: string } | null
 
-export default function StructurePage() {
+function DemoStructurePage() {
   const { language, copy } = useDemoCopy()
   // Lot 8: academic-structure writes are reserved to the demo admin
   // with the manage_academic_structure switch; reading stays open.
@@ -1422,4 +1427,21 @@ function SpecialtyCard({
       />
     </Card>
   )
+}
+
+export default function StructurePage() {
+  const { language } = useLanguage()
+  const copy = connectionCopy[language]
+
+  // Cut-over module: real departments/levels/groups from Supabase
+  // when configured; the labelled demo structure only in Demo Mode.
+  if (isRealModule('academicStructure')) {
+    return (
+      <RealPage title={copy.structure.title} description={copy.structure.description}>
+        <RealStructure />
+      </RealPage>
+    )
+  }
+
+  return <DemoStructurePage />
 }

@@ -350,6 +350,26 @@ export function conversationBlockedForUser(
   )
 }
 
+/**
+ * Vrai si l'utilisateur a lui-même bloqué un participant actif.
+ * Sert à choisir le texte de l'avis de conversation bloquée : le
+ * bloqueur voit « Vous avez bloqué un participant… », la personne
+ * bloquée ne voit qu'un avis neutre qui ne révèle pas le blocage.
+ */
+export function viewerBlockedParticipant(
+  data: MessagingData,
+  conversationId: string,
+  userId: string | null | undefined,
+): boolean {
+  if (!userId) return false
+  return activeParticipants(data, conversationId).some(
+    (row) =>
+      row.userId !== null &&
+      row.userId !== userId &&
+      isBlockedBy(data.userBlocks, userId, row.userId),
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Destinataires éligibles (L4.1)
 // ---------------------------------------------------------------------------

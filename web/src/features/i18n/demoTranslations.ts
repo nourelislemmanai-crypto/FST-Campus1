@@ -748,6 +748,7 @@ export interface DemoTranslation {
     messageRefused: string
     inviteRefused: string
     conversationNotice: string
+    conversationNoticeBlocked: string
     since: string
   }
   messages: {
@@ -2142,6 +2143,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Vous avez bloqué cette personne : vous ne pouvez pas l’inviter dans un groupe. Débloquez-la d’abord.',
       conversationNotice:
         'Vous avez bloqué un participant de cette conversation : il ne peut plus vous contacter dans la démonstration, et l’envoi de messages est désactivé ici.',
+      conversationNoticeBlocked:
+        'L’envoi de messages est désactivé dans cette conversation pour le moment.',
       since: 'Bloqué le {date}',
     },
     messages: {
@@ -3652,6 +3655,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'لقد حظرت هذا الشخص: لا يمكنك دعوته إلى مجموعة. ألغِ الحظر أولًا.',
       conversationNotice:
         'لقد حظرت أحد المشاركين في هذه المحادثة: لا يمكنه الاتصال بك في العرض التجريبي، وإرسال الرسائل معطّل هنا.',
+      conversationNoticeBlocked:
+        'إرسال الرسائل معطّل في هذه المحادثة حاليًا.',
       since: 'حُظر في {date}',
     },
     messages: {

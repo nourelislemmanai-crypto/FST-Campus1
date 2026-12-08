@@ -35,6 +35,7 @@ import {
   recipientEligibility,
   searchConversationsForUser,
   totalUnreadCountForUser,
+  viewerBlockedParticipant,
   visibleConversationsForUser,
 } from '../../features/demo/messaging'
 import type {
@@ -278,6 +279,11 @@ export default function MessagesPage() {
   const selectedBlocked =
     selected !== null &&
     conversationBlockedForUser(data, selected.id, sessionProfileId)
+  // Le bloqueur voit l'avis explicite ; la personne bloquée ne voit
+  // qu'un avis neutre, sans révélation du blocage.
+  const selectedViewerBlocked =
+    selected !== null &&
+    viewerBlockedParticipant(data, selected.id, sessionProfileId)
   const selectedIsGroupAdmin =
     selected !== null &&
     isConversationAdmin(data, selected.id, sessionProfileId)
@@ -1735,7 +1741,9 @@ export default function MessagesPage() {
                           role="note"
                           className="mt-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold leading-6 text-amber-900"
                         >
-                          {copy.blocking.conversationNotice}
+                          {selectedViewerBlocked
+                            ? copy.blocking.conversationNotice
+                            : copy.blocking.conversationNoticeBlocked}
                         </p>
                       ) : selectedState.archived ? (
                         <div

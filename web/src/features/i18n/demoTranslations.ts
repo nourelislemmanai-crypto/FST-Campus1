@@ -1,4 +1,5 @@
 import type { Language } from './translations'
+import type { MessagingRefusal } from '../demo/messaging'
 
 export interface DemoTranslation {
   nav: string
@@ -682,7 +683,6 @@ export interface DemoTranslation {
     recentPosts: string
     noPosts: string
     message: string
-    messageLot4: string
     messageRefused: string
     messageLogin: string
     itsYou: string
@@ -748,12 +748,97 @@ export interface DemoTranslation {
     placeholder: string
     send: string
     markRead: string
+    markUnread: string
     unread: string
     emptyConversations: string
+    emptyConversationsText: string
+    emptyArchived: string
+    emptyArchivedText: string
+    emptySearch: string
+    emptySearchText: string
     emptyMessages: string
     selectConversation: string
     you: string
     participants: string
+    /** Lot 4 (L4.1-L4.6) — messagerie interne démo. */
+    internalLabel: string
+    demoNote: string
+    privacyNote: string
+    loginNote: string
+    login: string
+    newMessage: string
+    newPrivate: string
+    newGroup: string
+    inbox: string
+    archivedView: string
+    archivedBadge: string
+    mutedBadge: string
+    privateType: string
+    groupType: string
+    backToList: string
+    totalUnread: string
+    matchedMessages: string
+    recipientSearchPlaceholder: string
+    recipients: string
+    recipientsNote: string
+    noRecipients: string
+    groupTitle: string
+    groupTitlePlaceholder: string
+    communityGroupLink: string
+    noCommunityGroupLink: string
+    communityGroupLinkNote: string
+    createGroup: string
+    openConversation: string
+    groupNeedsTwo: string
+    createdNotice: string
+    reusedNotice: string
+    groupCreatedNotice: string
+    archive: string
+    unarchive: string
+    mute: string
+    unmute: string
+    archivedNotice: string
+    reply: string
+    replyingTo: string
+    cancelReply: string
+    edited: string
+    deletedMessage: string
+    statusSent: string
+    statusDelivered: string
+    statusRead: string
+    statusNote: string
+    threadSearchPlaceholder: string
+    threadSearchResults: string
+    clearSearch: string
+    noThreadResults: string
+    loadOlder: string
+    manageGroup: string
+    members: string
+    conversationAdmin: string
+    conversationMember: string
+    rename: string
+    addMember: string
+    addSelected: string
+    removeMember: string
+    promote: string
+    demote: string
+    leaveGroup: string
+    leaveConfirmTitle: string
+    leaveConfirmText: string
+    removeConfirmTitle: string
+    removeConfirmText: string
+    deleteConfirmTitle: string
+    deleteConfirmText: string
+    onlyAdminManages: string
+    seededMembersNote: string
+    joinedOn: string
+    linkedCommunityGroup: string
+    openCommunityGroup: string
+    groupConversation: string
+    createGroupConversation: string
+    groupConversationNote: string
+    groupConversationNeedsMembers: string
+    refusals: Record<MessagingRefusal, string>
   }
   notifications: {
     title: string
@@ -1945,8 +2030,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       recentPosts: 'Publications récentes',
       noPosts: 'Aucune publication visible pour vous.',
       message: 'Message',
-      messageLot4:
-        'Aucune conversation n’existe encore avec cette personne : la création de conversation arrive au Lot 4.',
       messageRefused:
         'Cette personne a limité qui peut la contacter : vous ne pouvez pas lui écrire pour le moment.',
       messageLogin:
@@ -2027,18 +2110,153 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     messages: {
       title: 'Messages',
       description:
-        'Conversations de démonstration stockées localement dans votre navigateur.',
-      searchPlaceholder: 'Rechercher une conversation…',
+        'Messagerie interne de démonstration : conversations stockées localement dans ce navigateur uniquement.',
+      searchPlaceholder: 'Rechercher une conversation ou un message…',
       placeholder: 'Écrire un message…',
       send: 'Envoyer',
       markRead: 'Marquer comme lu',
+      markUnread: 'Marquer comme non lu',
       unread: '{count} non lu(s)',
       emptyConversations: 'Aucune conversation',
+      emptyConversationsText:
+        'Vous ne participez à aucune conversation pour le moment. Démarrez-en une avec « Nouveau message » : seules des personnes de l’annuaire démo peuvent être destinataires.',
+      emptyArchived: 'Aucune conversation archivée',
+      emptyArchivedText:
+        'Les conversations que vous archivez apparaîtront ici ; vous pourrez les désarchiver à tout moment.',
+      emptySearch: 'Aucun résultat',
+      emptySearchText:
+        'Aucune de vos conversations ne correspond à cette recherche (titre, participants ou contenu des messages).',
       emptyMessages: 'Aucun message dans cette conversation.',
       selectConversation:
         'Sélectionnez une conversation pour afficher les messages.',
       you: 'Vous',
       participants: 'Participants',
+      internalLabel: 'Messagerie interne',
+      demoNote:
+        'Démonstration locale : les messages sont visibles dans ce navigateur uniquement, sans livraison en temps réel et sans envoi externe. Aucun message n’est réellement livré à qui que ce soit.',
+      privacyNote:
+        'Seuls les participants actifs d’une conversation peuvent la voir et la lire — y compris l’administration démo, qui n’a aucun accès au contenu des conversations auxquelles elle ne participe pas. En démo, cette garde est du JavaScript dans le navigateur, pas une sécurité serveur.',
+      loginNote:
+        'Connectez-vous avec un compte démo pour voir vos conversations et écrire. Les conversations des autres comptes ne sont jamais affichées.',
+      login: 'Se connecter',
+      newMessage: 'Nouveau message',
+      newPrivate: 'Conversation privée',
+      newGroup: 'Conversation de groupe',
+      inbox: 'Boîte de réception',
+      archivedView: 'Archivées',
+      archivedBadge: 'Archivée',
+      mutedBadge: 'En muet',
+      privateType: 'Privée',
+      groupType: 'Groupe',
+      backToList: 'Retour aux conversations',
+      totalUnread: '{count} message(s) non lu(s) au total',
+      matchedMessages: '{count} message(s) correspondant(s)',
+      recipientSearchPlaceholder: 'Rechercher une personne…',
+      recipients: 'Destinataire(s)',
+      recipientsNote:
+        'Seules les personnes de l’annuaire démo sont proposées — jamais un club. Une personne bloquée ou ayant fermé « qui peut me contacter » ne peut pas être choisie.',
+      noRecipients: 'Aucune personne ne correspond à cette recherche.',
+      groupTitle: 'Nom de la conversation de groupe',
+      groupTitlePlaceholder: 'Ex. : Révision — Algorithmique',
+      communityGroupLink: 'Lier à un groupe Community (optionnel)',
+      noCommunityGroupLink: 'Aucun lien',
+      communityGroupLinkNote:
+        'Si vous liez un groupe Community, tous les participants doivent en être membres actifs.',
+      createGroup: 'Créer le groupe de discussion',
+      openConversation: 'Ouvrir la conversation',
+      groupNeedsTwo:
+        'Choisissez au moins deux destinataires et un nom pour créer un groupe (un seul destinataire = conversation privée).',
+      createdNotice: 'Conversation créée.',
+      reusedNotice: 'Conversation existante rouverte (aucun doublon créé).',
+      groupCreatedNotice: 'Conversation de groupe créée.',
+      archive: 'Archiver',
+      unarchive: 'Désarchiver',
+      mute: 'Mettre en muet',
+      unmute: 'Réactiver les notifications',
+      archivedNotice:
+        'Cette conversation est archivée pour vous. Désarchivez-la pour reprendre l’échange ; les autres participants ne sont pas affectés.',
+      reply: 'Répondre',
+      replyingTo: 'En réponse à {name}',
+      cancelReply: 'Annuler la citation',
+      edited: 'Modifié',
+      deletedMessage: 'Message supprimé',
+      statusSent: 'Envoyé (démo)',
+      statusDelivered: 'Stocké dans ce navigateur (démo)',
+      statusRead: 'Lu',
+      statusNote:
+        'États de démonstration : « stocké dans ce navigateur » ne signifie aucune livraison réelle ; « lu » vient des accusés de lecture locaux des participants.',
+      threadSearchPlaceholder: 'Rechercher dans cette conversation…',
+      threadSearchResults: '{count} résultat(s) dans cette conversation',
+      clearSearch: 'Effacer la recherche',
+      noThreadResults: 'Aucun message ne correspond à cette recherche.',
+      loadOlder: 'Charger les messages plus anciens ({count})',
+      manageGroup: 'Gérer le groupe',
+      members: 'Membres de la conversation',
+      conversationAdmin: 'Admin de la conversation',
+      conversationMember: 'Membre',
+      rename: 'Renommer',
+      addMember: 'Ajouter un membre',
+      addSelected: 'Ajouter la sélection',
+      removeMember: 'Retirer',
+      promote: 'Promouvoir admin',
+      demote: 'Rétrograder membre',
+      leaveGroup: 'Quitter le groupe',
+      leaveConfirmTitle: 'Quitter cette conversation de groupe ?',
+      leaveConfirmText:
+        'Vous perdrez l’accès à cette conversation. L’historique reste visible pour les autres participants.',
+      removeConfirmTitle: 'Retirer ce membre ?',
+      removeConfirmText:
+        '{name} perdra l’accès à cette conversation. L’historique reste visible pour les autres participants.',
+      deleteConfirmTitle: 'Supprimer ce message ?',
+      deleteConfirmText:
+        'Le message sera remplacé par « Message supprimé » pour tous les participants.',
+      onlyAdminManages:
+        'Seul un admin de la conversation peut renommer, ajouter ou retirer des membres.',
+      seededMembersNote:
+        'Conversation de démonstration sans admin : sa composition est figée (contenu seedé en lecture seule).',
+      joinedOn: 'Depuis le {date}',
+      linkedCommunityGroup: 'Groupe Community lié : {group}',
+      openCommunityGroup: 'Ouvrir le groupe Community',
+      groupConversation: 'Conversation du groupe',
+      createGroupConversation: 'Créer la conversation du groupe',
+      groupConversationNote:
+        'Messagerie interne démo, réservée aux membres actifs du groupe ; les messages restent dans ce navigateur, sans temps réel.',
+      groupConversationNeedsMembers:
+        'Il faut au moins deux autres membres actifs éligibles pour créer la conversation du groupe.',
+      refusals: {
+        'not-authenticated':
+          'Connectez-vous avec un compte démo pour utiliser la messagerie.',
+        'unknown-person': 'Cette personne n’existe pas dans l’annuaire démo.',
+        self: 'Vous ne pouvez pas vous écrire à vous-même.',
+        blocked:
+          'Contact refusé : un blocage empêche cet échange dans la démonstration.',
+        'privacy-closed':
+          'Cette personne a limité qui peut la contacter : vous ne pouvez pas lui écrire pour le moment.',
+        'conversation-not-found': 'Conversation introuvable.',
+        'message-not-found': 'Message introuvable.',
+        'not-participant':
+          'Vous ne participez pas à cette conversation : son contenu n’est pas accessible.',
+        'not-conversation-admin':
+          'Seul un admin de la conversation peut faire cela.',
+        'not-group-conversation':
+          'Cette action ne concerne que les conversations de groupe (une conversation privée s’archive, elle ne se quitte pas).',
+        'already-participant': 'Cette personne participe déjà à la conversation.',
+        'last-admin':
+          'Dernier admin : promouvez d’abord un autre membre admin avant de partir ou de rétrograder.',
+        'invalid-title': 'Indiquez un nom de groupe (80 caractères maximum).',
+        'invalid-body': 'Écrivez un message (500 caractères maximum).',
+        'reply-target-invalid':
+          'Le message cité n’est plus disponible dans cette conversation.',
+        'not-author': 'Vous ne pouvez modifier ou supprimer que vos propres messages.',
+        'message-deleted': 'Ce message a déjà été supprimé.',
+        'own-message': 'Vous ne pouvez pas signaler votre propre message.',
+        'duplicate-report': 'Vous avez déjà signalé ce message.',
+        'community-group-not-found': 'Groupe Community introuvable.',
+        'not-community-group-member':
+          'Tous les participants doivent être membres actifs du groupe Community lié.',
+        'too-few-participants':
+          'Choisissez au moins deux destinataires pour un groupe.',
+      },
     },
     notifications: {
       title: 'Notifications',
@@ -3291,8 +3509,6 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       recentPosts: 'المنشورات الأخيرة',
       noPosts: 'لا توجد منشورات ظاهرة لك.',
       message: 'رسالة',
-      messageLot4:
-        'لا توجد محادثة بعد مع هذا الشخص: إنشاء المحادثات يصل في المرحلة 4.',
       messageRefused:
         'حدّد هذا الشخص من يمكنه الاتصال به: لا يمكنك مراسلته الآن.',
       messageLogin: 'سجّل الدخول للاتصال بهذا الشخص.',
@@ -3371,17 +3587,150 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
     },
     messages: {
       title: 'الرسائل',
-      description: 'محادثات تجريبية مخزنة محليًا في متصفحك.',
-      searchPlaceholder: 'ابحث عن محادثة…',
+      description:
+        'مراسلة داخلية تجريبية: محادثات مخزّنة محليًا في هذا المتصفح فقط.',
+      searchPlaceholder: 'ابحث عن محادثة أو رسالة…',
       placeholder: 'اكتب رسالة…',
       send: 'إرسال',
       markRead: 'وضع علامة مقروءة',
+      markUnread: 'وضع علامة غير مقروءة',
       unread: '{count} غير مقروءة',
       emptyConversations: 'لا توجد محادثات',
+      emptyConversationsText:
+        'أنت لا تشارك في أي محادثة حاليًا. ابدأ واحدة عبر «رسالة جديدة»: يمكن اختيار أشخاص من الدليل التجريبي فقط.',
+      emptyArchived: 'لا توجد محادثات مؤرشفة',
+      emptyArchivedText:
+        'ستظهر هنا المحادثات التي تؤرشفها؛ ويمكنك إلغاء أرشفتها في أي وقت.',
+      emptySearch: 'لا توجد نتائج',
+      emptySearchText:
+        'لا تطابق أي محادثة من محادثاتك هذا البحث (العنوان أو المشاركون أو محتوى الرسائل).',
       emptyMessages: 'لا توجد رسائل في هذه المحادثة.',
       selectConversation: 'اختر محادثة لعرض الرسائل.',
       you: 'أنت',
       participants: 'المشاركون',
+      internalLabel: 'المراسلة الداخلية',
+      demoNote:
+        'عرض تجريبي محلي: الرسائل ظاهرة في هذا المتصفح فقط، دون تسليم في الوقت الحقيقي ودون إرسال خارجي. لا تُسلَّم أي رسالة فعليًا إلى أي شخص.',
+      privacyNote:
+        'يمكن للمشاركين النشطين فقط رؤية المحادثة وقراءتها — بما في ذلك الإدارة التجريبية، التي لا تملك أي وصول إلى محتوى المحادثات التي لا تشارك فيها. في العرض التجريبي، هذه الحماية برمجية في المتصفح وليست أمانًا على الخادم.',
+      loginNote:
+        'سجّل الدخول بحساب تجريبي لرؤية محادثاتك والكتابة. لا تُعرض محادثات الحسابات الأخرى أبدًا.',
+      login: 'تسجيل الدخول',
+      newMessage: 'رسالة جديدة',
+      newPrivate: 'محادثة خاصة',
+      newGroup: 'محادثة مجموعة',
+      inbox: 'صندوق الوارد',
+      archivedView: 'المؤرشفة',
+      archivedBadge: 'مؤرشفة',
+      mutedBadge: 'صامتة',
+      privateType: 'خاصة',
+      groupType: 'مجموعة',
+      backToList: 'العودة إلى المحادثات',
+      totalUnread: '{count} رسالة غير مقروءة في المجموع',
+      matchedMessages: '{count} رسالة مطابقة',
+      recipientSearchPlaceholder: 'ابحث عن شخص…',
+      recipients: 'المستلم(ون)',
+      recipientsNote:
+        'يُقترح أشخاص الدليل التجريبي فقط — أبدًا نادٍ. لا يمكن اختيار شخص محظور أو أغلق «من يمكنه الاتصال بي».',
+      noRecipients: 'لا يوجد شخص يطابق هذا البحث.',
+      groupTitle: 'اسم محادثة المجموعة',
+      groupTitlePlaceholder: 'مثال: مراجعة — الخوارزميات',
+      communityGroupLink: 'الربط بمجموعة مجتمع (اختياري)',
+      noCommunityGroupLink: 'بدون ربط',
+      communityGroupLinkNote:
+        'إذا ربطت مجموعة مجتمع، يجب أن يكون كل المشاركين أعضاء نشطين فيها.',
+      createGroup: 'إنشاء مجموعة النقاش',
+      openConversation: 'فتح المحادثة',
+      groupNeedsTwo:
+        'اختر مستلمَين على الأقل واسمًا لإنشاء مجموعة (مستلم واحد = محادثة خاصة).',
+      createdNotice: 'تم إنشاء المحادثة.',
+      reusedNotice: 'أُعيد فتح المحادثة الموجودة (لم يُنشأ أي تكرار).',
+      groupCreatedNotice: 'تم إنشاء محادثة المجموعة.',
+      archive: 'أرشفة',
+      unarchive: 'إلغاء الأرشفة',
+      mute: 'كتم',
+      unmute: 'إعادة تفعيل الإشعارات',
+      archivedNotice:
+        'هذه المحادثة مؤرشفة بالنسبة إليك. ألغِ أرشفتها لاستئناف التبادل؛ لا يتأثر المشاركون الآخرون.',
+      reply: 'ردّ',
+      replyingTo: 'ردًّا على {name}',
+      cancelReply: 'إلغاء الاقتباس',
+      edited: 'معدّلة',
+      deletedMessage: 'رسالة محذوفة',
+      statusSent: 'أُرسلت (تجريبي)',
+      statusDelivered: 'مخزّنة في هذا المتصفح (تجريبي)',
+      statusRead: 'قُرئت',
+      statusNote:
+        'حالات تجريبية: «مخزّنة في هذا المتصفح» لا تعني أي تسليم حقيقي؛ و«قُرئت» تأتي من إشعارات القراءة المحلية للمشاركين.',
+      threadSearchPlaceholder: 'ابحث في هذه المحادثة…',
+      threadSearchResults: '{count} نتيجة في هذه المحادثة',
+      clearSearch: 'مسح البحث',
+      noThreadResults: 'لا توجد رسالة تطابق هذا البحث.',
+      loadOlder: 'تحميل الرسائل الأقدم ({count})',
+      manageGroup: 'إدارة المجموعة',
+      members: 'أعضاء المحادثة',
+      conversationAdmin: 'مشرف المحادثة',
+      conversationMember: 'عضو',
+      rename: 'إعادة التسمية',
+      addMember: 'إضافة عضو',
+      addSelected: 'إضافة المحدّدين',
+      removeMember: 'إزالة',
+      promote: 'ترقية إلى مشرف',
+      demote: 'تنزيل إلى عضو',
+      leaveGroup: 'مغادرة المجموعة',
+      leaveConfirmTitle: 'مغادرة محادثة المجموعة هذه؟',
+      leaveConfirmText:
+        'ستفقد الوصول إلى هذه المحادثة. يبقى السجل ظاهرًا للمشاركين الآخرين.',
+      removeConfirmTitle: 'إزالة هذا العضو؟',
+      removeConfirmText:
+        'سيفقد {name} الوصول إلى هذه المحادثة. يبقى السجل ظاهرًا للمشاركين الآخرين.',
+      deleteConfirmTitle: 'حذف هذه الرسالة؟',
+      deleteConfirmText:
+        'ستُستبدل الرسالة بـ«رسالة محذوفة» لدى كل المشاركين.',
+      onlyAdminManages:
+        'يمكن لمشرف المحادثة فقط إعادة التسمية أو إضافة الأعضاء أو إزالتهم.',
+      seededMembersNote:
+        'محادثة تجريبية بلا مشرف: تركيبتها مجمّدة (محتوى مزروع للقراءة فقط).',
+      joinedOn: 'منذ {date}',
+      linkedCommunityGroup: 'مجموعة المجتمع المرتبطة: {group}',
+      openCommunityGroup: 'فتح مجموعة المجتمع',
+      groupConversation: 'محادثة المجموعة',
+      createGroupConversation: 'إنشاء محادثة المجموعة',
+      groupConversationNote:
+        'مراسلة داخلية تجريبية، مخصّصة للأعضاء النشطين في المجموعة؛ تبقى الرسائل في هذا المتصفح، دون وقت حقيقي.',
+      groupConversationNeedsMembers:
+        'يلزم عضوان نشطان مؤهلان آخران على الأقل لإنشاء محادثة المجموعة.',
+      refusals: {
+        'not-authenticated':
+          'سجّل الدخول بحساب تجريبي لاستعمال المراسلة.',
+        'unknown-person': 'هذا الشخص غير موجود في الدليل التجريبي.',
+        self: 'لا يمكنك مراسلة نفسك.',
+        blocked: 'رُفض الاتصال: حظر يمنع هذا التبادل في العرض التجريبي.',
+        'privacy-closed':
+          'حدّد هذا الشخص من يمكنه الاتصال به: لا يمكنك مراسلته الآن.',
+        'conversation-not-found': 'المحادثة غير موجودة.',
+        'message-not-found': 'الرسالة غير موجودة.',
+        'not-participant':
+          'أنت لا تشارك في هذه المحادثة: محتواها غير متاح.',
+        'not-conversation-admin': 'يمكن لمشرف المحادثة فقط القيام بذلك.',
+        'not-group-conversation':
+          'يخص هذا الإجراء محادثات المجموعة فقط (المحادثة الخاصة تُؤرشف ولا تُغادَر).',
+        'already-participant': 'هذا الشخص يشارك أصلًا في المحادثة.',
+        'last-admin':
+          'المشرف الأخير: رقِّ عضوًا آخر إلى مشرف أولًا قبل المغادرة أو التنزيل.',
+        'invalid-title': 'اذكر اسم مجموعة (80 حرفًا كحد أقصى).',
+        'invalid-body': 'اكتب رسالة (500 حرف كحد أقصى).',
+        'reply-target-invalid':
+          'الرسالة المقتبسة لم تعد متاحة في هذه المحادثة.',
+        'not-author': 'يمكنك تعديل أو حذف رسائلك الخاصة فقط.',
+        'message-deleted': 'حُذفت هذه الرسالة أصلًا.',
+        'own-message': 'لا يمكنك الإبلاغ عن رسالتك الخاصة.',
+        'duplicate-report': 'لقد أبلغت عن هذه الرسالة أصلًا.',
+        'community-group-not-found': 'مجموعة المجتمع غير موجودة.',
+        'not-community-group-member':
+          'يجب أن يكون كل المشاركين أعضاء نشطين في مجموعة المجتمع المرتبطة.',
+        'too-few-participants': 'اختر مستلمَين على الأقل للمجموعة.',
+      },
     },
     notifications: {
       title: 'الإشعارات',

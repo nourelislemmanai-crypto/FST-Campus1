@@ -10,19 +10,19 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
 import { createId, formatDate } from '../../features/demo/utils'
 import {
-  canMessageUser,
   canViewProfile,
   demoDirectoryPeople,
-  findConversationBetween,
   groupMemberCount,
   isBlockedBy,
   isGroupArchived,
   isGroupManager,
   isGroupMember,
-  lookupDemoProfile,
   privacyForUser,
   visiblePostsForUser,
 } from '../../features/demo/groups'
+import { recipientEligibility } from '../../features/demo/messaging'
+import type { MessagingData } from '../../features/demo/messaging'
+import { MessageEntryButton } from '../../components/demo/messagingUi'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { notifyLocal } from '../../features/demo/notifications'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
@@ -48,10 +48,10 @@ const PRIVACY_OPTIONS: PrivacyVisibility[] = ['everyone', 'groups', 'nobody']
  *   visiteur n'est pas membre. Posts récents via
  *   `visiblePostsForUser` (fail-closed), posts anonymes exclus
  *   (les afficher ici désanonymiserait leur auteur).
- * - « Message » : lien réel vers la conversation existante
- *   (présélection `?conversation=`) si elle existe ; sinon avis
- *   explicite « création au Lot 4 » — jamais de faux bouton.
- *   `whoCanMessage` fermé → refus poli. Jamais vers soi-même.
+ * - « Message » (Lot 4, L4.1) : crée ou rouvre (désarchivée) la
+ *   conversation privée via le service gardé, puis navigue vers le
+ *   fil. Blocage (deux sens) ou `whoCanMessage` fermé → refus poli
+ *   sans révéler le sens du blocage. Jamais vers soi-même.
  * - Son propre profil : formulaire de confidentialité enregistré
  *   dans `privacySettings` (update, ou create si la ligne manque).
  * - Un manager peut inviter la personne dans un groupe qu'il gère
@@ -72,7 +72,6 @@ export default function ProfilePage() {
   const memberships = useDemoCollection('groupMemberships')
   const posts = useDemoCollection('communityPosts')
   const privacy = useDemoCollection('privacySettings')
-  const conversations = useDemoCollection('conversations')
   const blocks = useDemoCollection('userBlocks')
   const reports = useDemoCollection('communityReports')
 
@@ -172,17 +171,13 @@ export default function ProfilePage() {
     memberships.loading ||
     posts.loading ||
     privacy.loading ||
-    blocks.loading ||
-    reports.loading ||
-    conversations.loading
+    blocks.loading || reports.loading
   const error =
     groups.error ||
     memberships.error ||
     posts.error ||
     privacy.error ||
-    blocks.error ||
-    reports.error ||
-    conversations.error
+    blocks.error || reports.error
   const reload = () => {
     groups.reload()
     memberships.reload()
@@ -190,7 +185,6 @@ export default function ProfilePage() {
     privacy.reload()
     blocks.reload()
     reports.reload()
-    conversations.reload()
   }
 
   const roleTone =
@@ -444,21 +438,24 @@ export default function ProfilePage() {
     )
   }
 
-  // --- Message (L3.4) -----------------------------------------------------
-  const viewerName =
-    sessionProfileId !== null
-      ? (lookupDemoProfile(sessionProfileId)?.name ?? null)
-      : null
-  const existingConversation =
-    viewerName !== null
-      ? findConversationBetween(conversations.items, viewerName, person.name)
-      : null
-  const mayMessage = canMessageUser(
-    privacy.items,
-    memberships.items,
+  // --- Message (Lot 4, L4.1) ---------------------------------------------
+  // Éligibilité complète de la couche messagerie (blocage deux sens,
+  // whoCanMessage) ; le bouton crée/réutilise via le service gardé.
+  const messagingData: MessagingData = {
+    conversations: [],
+    conversationParticipants: [],
+    messages: [],
+    messageReads: [],
+    privacySettings: privacy.items,
+    groupMemberships: memberships.items,
+    userBlocks: blocks.items,
+    communityGroups: [],
+    communityReports: [],
+  }
+  const messageEligibility = recipientEligibility(
+    messagingData,
     sessionProfileId,
     person.id,
-    blocks.items,
   )
 
   const handleSavePrivacy = async () => {
@@ -555,21 +552,12 @@ export default function ProfilePage() {
           <p role="note" className="text-sm leading-6 text-campus-navy/70">
             {copy.blocking.messageRefused}
           </p>
-        ) : !mayMessage ? (
+        ) : !messageEligibility.eligible ? (
           <p role="note" className="text-sm leading-6 text-campus-navy/70">
             {copy.directory.messageRefused}
           </p>
-        ) : existingConversation ? (
-          <Link
-            to={`/modules/messages?conversation=${existingConversation.id}`}
-            className="inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
-          >
-            {copy.directory.message}
-          </Link>
         ) : (
-          <p role="note" className="text-sm leading-6 text-campus-navy/70">
-            {copy.directory.messageLot4}
-          </p>
+          <MessageEntryButton targetId={person.id} size="md" />
         )}
       </Card>
 

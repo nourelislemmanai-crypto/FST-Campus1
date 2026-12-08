@@ -9,6 +9,10 @@ import {
   canViewProfile,
   demoDirectoryPeople,
 } from '../../features/demo/groups'
+import { recipientEligibility } from '../../features/demo/messaging'
+import type { MessagingData } from '../../features/demo/messaging'
+import { MessageEntryButton } from '../../components/demo/messagingUi'
+import { messagingRefusalText } from '../../features/demo/messagingRefusal'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
@@ -34,6 +38,7 @@ export default function DirectoryPage() {
   const { sessionProfileId, isLoggedIn } = useDemoIdentity()
   const memberships = useDemoCollection('groupMemberships')
   const privacy = useDemoCollection('privacySettings')
+  const blocks = useDemoCollection('userBlocks')
   const [search, setSearch] = useState('')
 
   usePageTitle(copy.directory.title)
@@ -60,11 +65,27 @@ export default function DirectoryPage() {
     )
   }, [search, privacy.items, memberships.items, sessionProfileId])
 
-  const loading = memberships.loading || privacy.loading
-  const error = memberships.error || privacy.error
+  const loading = memberships.loading || privacy.loading || blocks.loading
+  const error = memberships.error || privacy.error || blocks.error
   const reload = () => {
     memberships.reload()
     privacy.reload()
+    blocks.reload()
+  }
+
+  // Lot 4 (L4.1) : point d'entrée messagerie — éligibilité réelle
+  // (blocage deux sens, « qui peut me contacter ») avant d'offrir le
+  // bouton ; le service revérifie à la création/réouverture.
+  const messagingData: MessagingData = {
+    conversations: [],
+    conversationParticipants: [],
+    messages: [],
+    messageReads: [],
+    privacySettings: privacy.items,
+    groupMemberships: memberships.items,
+    userBlocks: blocks.items,
+    communityGroups: [],
+    communityReports: [],
   }
 
   const roleTone = (role: string) =>
@@ -125,13 +146,32 @@ export default function DirectoryPage() {
                 <p className="mt-3 flex-1 text-sm text-campus-navy/60">
                   {copy.directory.departmentNotSpecified}
                 </p>
-                <div className="mt-3 border-t border-campus-navy/10 pt-3">
+                <div className="mt-3 flex flex-wrap items-start gap-2 border-t border-campus-navy/10 pt-3">
                   <Link
                     to={`/profils/${person.id}`}
                     className="inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                   >
                     {copy.directory.viewProfile}
                   </Link>
+                  {isLoggedIn && person.id !== sessionProfileId ? (
+                    (() => {
+                      const eligibility = recipientEligibility(
+                        messagingData,
+                        sessionProfileId,
+                        person.id,
+                      )
+                      return eligibility.eligible ? (
+                        <MessageEntryButton
+                          targetId={person.id}
+                          variant="outline"
+                        />
+                      ) : (
+                        <p role="note" className="w-full text-xs leading-5 text-campus-navy/60">
+                          {messagingRefusalText(copy, eligibility.reason)}
+                        </p>
+                      )
+                    })()
+                  ) : null}
                 </div>
               </Card>
             ))}

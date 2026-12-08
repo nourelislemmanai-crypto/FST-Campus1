@@ -13,6 +13,7 @@ import { createId, formatDate } from '../../features/demo/utils'
 import {
   canViewGroup,
   checkPostRateLimit,
+  demoDirectoryPeople,
   findDuplicatePost,
   groupActiveMemberships,
   groupMemberCount,
@@ -27,6 +28,11 @@ import {
   lookupDemoProfile,
 } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import {
+  canAccessConversation,
+  recipientEligibility,
+} from '../../features/demo/messaging'
+import type { MessagingData } from '../../features/demo/messaging'
 import { notifyLocal } from '../../features/demo/notifications'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
@@ -149,6 +155,13 @@ export default function GroupPage() {
   const moderation = useDemoCollection('moderationActions')
   const subjects = useDemoCollection('subjects')
   const blocks = useDemoCollection('userBlocks')
+  // Lot 4 (L4.2) : conversation de groupe liée, si elle existe et si
+  // la session y participe (jamais de contenu pour un non-participant).
+  const conversations = useDemoCollection('conversations')
+  const conversationParticipants = useDemoCollection(
+    'conversationParticipants',
+  )
+  const privacy = useDemoCollection('privacySettings')
   const favourites = useFavourites()
 
   const group = groups.items.find((item) => item.id === id) ?? null
@@ -231,7 +244,10 @@ export default function GroupPage() {
     reports.loading ||
     moderation.loading ||
     blocks.loading ||
-    subjects.loading
+    subjects.loading ||
+    conversations.loading ||
+    conversationParticipants.loading ||
+    privacy.loading
   const error =
     groups.error ||
     memberships.error ||
@@ -242,7 +258,10 @@ export default function GroupPage() {
     reports.error ||
     moderation.error ||
     blocks.error ||
-    subjects.error
+    subjects.error ||
+    conversations.error ||
+    conversationParticipants.error ||
+    privacy.error
   const reload = () => {
     groups.reload()
     memberships.reload()
@@ -254,7 +273,49 @@ export default function GroupPage() {
     moderation.reload()
     blocks.reload()
     subjects.reload()
+    conversations.reload()
+    conversationParticipants.reload()
+    privacy.reload()
   }
+
+  // Lot 4 (L4.2) : lien groupe Community ↔ conversation. La
+  // conversation liée n'est proposée qu'à un membre actif du groupe
+  // qui participe aussi à la conversation ; la création passe par
+  // la page Messages (membres actifs éligibles pré-cochés, service
+  // gardé qui revérifie appartenance, blocage et confidentialité).
+  const messagingData: MessagingData = {
+    conversations: conversations.items,
+    conversationParticipants: conversationParticipants.items,
+    messages: [],
+    messageReads: [],
+    privacySettings: privacy.items,
+    groupMemberships: memberships.items,
+    userBlocks: blocks.items,
+    communityGroups: groups.items,
+    communityReports: [],
+  }
+  const linkedConversation =
+    group !== null && isMember
+      ? (conversations.items.find(
+          (conversation) =>
+            conversation.communityGroupId === group.id &&
+            canAccessConversation(
+              messagingData,
+              conversation.id,
+              sessionProfileId,
+            ),
+        ) ?? null)
+      : null
+  const eligibleGroupMembers =
+    group === null || sessionProfileId === null
+      ? []
+      : demoDirectoryPeople().filter(
+          (person) =>
+            person.id !== sessionProfileId &&
+            isGroupMember(memberships.items, group.id, person.id) &&
+            recipientEligibility(messagingData, sessionProfileId, person.id)
+              .eligible,
+        )
 
   /**
    * L3.5/L3.6 visibility (same as CommunityPage): hidden_pending is
@@ -1540,6 +1601,35 @@ export default function GroupPage() {
             </Button>
           )}
         </div>
+        {isMember ? (
+          <div className="mt-4 border-t border-campus-navy/10 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="teal">{copy.messages.internalLabel}</Badge>
+              {linkedConversation ? (
+                <Link
+                  to={`/modules/messages?conversation=${linkedConversation.id}`}
+                  className="inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                >
+                  {copy.messages.groupConversation}
+                </Link>
+              ) : archived ? null : eligibleGroupMembers.length >= 2 ? (
+                <Link
+                  to={`/modules/messages?communityGroup=${group.id}`}
+                  className="inline-flex items-center rounded-xl bg-campus-blue px-4 py-2 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                >
+                  {copy.messages.createGroupConversation}
+                </Link>
+              ) : (
+                <p role="note" className="text-sm leading-6 text-campus-navy/60">
+                  {copy.messages.groupConversationNeedsMembers}
+                </p>
+              )}
+            </div>
+            <p className="mt-2 text-xs leading-5 text-campus-navy/55">
+              {copy.messages.groupConversationNote}
+            </p>
+          </div>
+        ) : null}
       </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_280px]">

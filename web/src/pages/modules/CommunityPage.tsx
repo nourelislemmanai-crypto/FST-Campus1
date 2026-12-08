@@ -32,6 +32,7 @@ import {
   visiblePostsForUser,
 } from '../../features/demo/groups'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
+import { MessageEntryButton } from '../../components/demo/messagingUi'
 import { notifyLocal } from '../../features/demo/notifications'
 import { useFavourites } from '../../features/demo/useFavourites'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
@@ -1642,6 +1643,15 @@ export default function CommunityPage() {
                   >
                     {selected.pinned ? copy.community.unpin : copy.community.pin}
                   </Button>
+                ) : null}
+                {canWrite &&
+                selected.authorId &&
+                !selected.anonymous &&
+                !isOwnAuthorId(selected.authorId) ? (
+                  <MessageEntryButton
+                    targetId={selected.authorId}
+                    variant="outline"
+                  />
                 ) : null}
                 {canReport(selected) ? (
                   <Button

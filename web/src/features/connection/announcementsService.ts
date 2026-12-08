@@ -11,7 +11,7 @@ import {
   resolveClient,
   type DbClient,
   type ServiceResult,
-} from './client'
+} from './client.ts'
 
 /**
  * Real announcements service (academic_announcements, SQL 01+04).

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { supabase } from '../../integrations/supabase'
-import { supabaseConfigError } from '../../integrations/supabase/env'
+import { supabase } from '../../integrations/supabase/client.ts'
+import { supabaseConfigError } from '../../integrations/supabase/env.ts'
 import type { Database } from '../../types/database'
 
 /**

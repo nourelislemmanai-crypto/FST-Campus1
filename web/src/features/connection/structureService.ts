@@ -12,7 +12,7 @@ import {
   resolveClient,
   type DbClient,
   type ServiceResult,
-} from './client'
+} from './client.ts'
 
 /**
  * Real academic structure service (academic_departments / levels /

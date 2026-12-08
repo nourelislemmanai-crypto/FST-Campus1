@@ -1,6 +1,9 @@
-const url = import.meta.env.VITE_SUPABASE_URL?.trim() ?? ''
-const publishableKey =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
+// `import.meta.env` exists under Vite; the fallback keeps this module
+// importable from plain Node (unit tests) without changing behaviour.
+const viteEnv =
+  (import.meta as { env?: Record<string, string | undefined> }).env ?? {}
+const url = viteEnv.VITE_SUPABASE_URL?.trim() ?? ''
+const publishableKey = viteEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
 
 export type SupabaseConfigError = 'missing' | 'secret_key'
 

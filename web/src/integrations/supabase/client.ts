@@ -4,7 +4,7 @@ import {
   supabaseConfigError,
   supabasePublishableKey,
   supabaseUrl,
-} from './env'
+} from './env.ts'
 
 function createSupabaseClient(): SupabaseClient<Database> {
   if (supabaseConfigError) {

@@ -6,7 +6,7 @@ import {
   resolveClient,
   type DbClient,
   type ServiceResult,
-} from './client'
+} from './client.ts'
 
 /**
  * Real notifications service (notifications table, SQL 01).

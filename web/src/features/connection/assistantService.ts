@@ -5,7 +5,7 @@ import {
   resolveClient,
   type DbClient,
   type ServiceResult,
-} from './client'
+} from './client.ts'
 
 /**
  * Assistant client wiring: calls the `assistant` Edge Function with

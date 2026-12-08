@@ -9,7 +9,7 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
-import { createId, pick } from '../../features/demo/utils'
+import { createId, localTodayIso, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { Flashcard, FlashcardDeck } from '../../features/demo/types'
@@ -53,6 +53,14 @@ export default function FlashcardsPage() {
   const [studyIndex, setStudyIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [studyFinished, setStudyFinished] = useState(false)
+  // Lot 6 study queue: snapshot of card ids for this session (so
+  // marking cards never reorders the session), optional shuffle, and
+  // a simple review queue — an "unknown" card is re-queued once at
+  // the end of the session. This is NOT spaced repetition.
+  const [shuffle, setShuffle] = useState(false)
+  const [studyQueue, setStudyQueue] = useState<string[]>([])
+  const [requeued, setRequeued] = useState<string[]>([])
+  const [sessionReviews, setSessionReviews] = useState(0)
 
   usePageTitle(copy.flashcards.title)
 
@@ -72,10 +80,16 @@ export default function FlashcardsPage() {
     .filter((deck) => {
       if (subjectId !== 'all' && deck.subjectId !== subjectId) return false
       if (!query) return true
-      return [deck.title, subjectName(deck.subjectId)]
+      const inDeck = [deck.title, subjectName(deck.subjectId)]
         .join(' ')
         .toLowerCase()
         .includes(query)
+      const inCards = cards.items.some(
+        (card) =>
+          card.deckId === deck.id &&
+          `${card.question} ${card.answer}`.toLowerCase().includes(query),
+      )
+      return inDeck || inCards
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
@@ -89,10 +103,26 @@ export default function FlashcardsPage() {
     [cards.items, selectedDeckId],
   )
   const deckKnown = deckCards.filter((card) => card.known).length
-  const studyCard = studyActive ? deckCards[studyIndex] : null
+  const deckReviews = deckCards.reduce(
+    (sum, card) => sum + (card.reviews ?? 0),
+    0,
+  )
+  const studyCard = studyActive
+    ? (cards.items.find((card) => card.id === studyQueue[studyIndex]) ?? null)
+    : null
 
   const startStudy = () => {
     if (deckCards.length === 0) return
+    const ids = deckCards.map((card) => card.id)
+    if (shuffle) {
+      for (let index = ids.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(Math.random() * (index + 1))
+        ;[ids[index], ids[swap]] = [ids[swap] as string, ids[index] as string]
+      }
+    }
+    setStudyQueue(ids)
+    setRequeued([])
+    setSessionReviews(0)
     setStudyActive(true)
     setStudyIndex(0)
     setFlipped(false)
@@ -107,9 +137,22 @@ export default function FlashcardsPage() {
 
   const markStudyCard = (known: boolean) => {
     if (!studyCard) return
-    void cards.update(studyCard.id, { known })
+    // Record the review itself (known or unknown) so progress counts
+    // derive from actual answers, not only from the known flag.
+    void cards.update(studyCard.id, {
+      known,
+      reviews: (studyCard.reviews ?? 0) + 1,
+      lastReviewedAt: localTodayIso(),
+    })
+    setSessionReviews((count) => count + 1)
     setFlipped(false)
-    if (studyIndex + 1 >= deckCards.length) {
+    let queue = studyQueue
+    if (!known && !requeued.includes(studyCard.id)) {
+      queue = [...studyQueue, studyCard.id]
+      setStudyQueue(queue)
+      setRequeued((current) => [...current, studyCard.id])
+    }
+    if (studyIndex + 1 >= queue.length) {
       setStudyFinished(true)
     } else {
       setStudyIndex((index) => index + 1)
@@ -149,7 +192,7 @@ export default function FlashcardsPage() {
       await decks.create({
         id: createId('deck'),
         ...payload,
-        createdAt: new Date().toISOString().slice(0, 10),
+        createdAt: localTodayIso(),
       })
     setDeckEditorOpen(false)
     setSaved(true)
@@ -186,7 +229,7 @@ export default function FlashcardsPage() {
         deckId: selectedDeckId,
         ...payload,
         known: false,
-        createdAt: new Date().toISOString().slice(0, 10),
+        createdAt: localTodayIso(),
       })
     setCardEditorOpen(false)
     setSaved(true)
@@ -306,6 +349,18 @@ export default function FlashcardsPage() {
                         {copy.flashcards.progressLabel
                           .replace('{known}', String(deckKnownCount))
                           .replace('{total}', String(deckTotal))}
+                        {' · '}
+                        {copy.flashcards.reviewsLabel.replace(
+                          '{count}',
+                          String(
+                            cards.items
+                              .filter((card) => card.deckId === deck.id)
+                              .reduce(
+                                (sum, card) => sum + (card.reviews ?? 0),
+                                0,
+                              ),
+                          ),
+                        )}
                       </span>
                     </button>
                   </li>
@@ -341,6 +396,11 @@ export default function FlashcardsPage() {
                     {copy.flashcards.studyDone
                       .replace('{known}', String(deckKnown))
                       .replace('{total}', String(deckCards.length))}
+                    {' · '}
+                    {copy.flashcards.sessionReviews.replace(
+                      '{count}',
+                      String(sessionReviews),
+                    )}
                   </p>
                   <div className="mt-4 flex gap-2">
                     <Button onClick={startStudy}>{copy.flashcards.restart}</Button>
@@ -352,7 +412,15 @@ export default function FlashcardsPage() {
               ) : studyCard ? (
                 <div className="mt-4">
                   <p className="text-xs font-semibold text-campus-navy/50">
-                    {studyIndex + 1} / {deckCards.length}
+                    {studyIndex + 1} / {studyQueue.length}
+                    {' · '}
+                    {copy.flashcards.sessionReviews.replace(
+                      '{count}',
+                      String(sessionReviews),
+                    )}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-campus-navy/50">
+                    {copy.flashcards.studyQueueNote}
                   </p>
                   <button
                     type="button"
@@ -399,7 +467,7 @@ export default function FlashcardsPage() {
                       size="sm"
                       className="ms-auto"
                       onClick={() => {
-                        if (studyIndex + 1 >= deckCards.length) {
+                        if (studyIndex + 1 >= studyQueue.length) {
                           setStudyFinished(true)
                         } else {
                           setStudyIndex((index) => index + 1)
@@ -434,6 +502,11 @@ export default function FlashcardsPage() {
                     {copy.flashcards.progressLabel
                       .replace('{known}', String(deckKnown))
                       .replace('{total}', String(deckCards.length))}
+                    {' · '}
+                    {copy.flashcards.reviewsLabel.replace(
+                      '{count}',
+                      String(deckReviews),
+                    )}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -454,9 +527,20 @@ export default function FlashcardsPage() {
                   </Button>
                 </div>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button size="sm" onClick={startStudy} disabled={deckCards.length === 0}>
                   {copy.flashcards.studyMode}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={shuffle ? 'secondary' : 'outline'}
+                  aria-pressed={shuffle}
+                  onClick={() => setShuffle((value) => !value)}
+                >
+                  {copy.flashcards.shuffle} :{' '}
+                  {shuffle
+                    ? copy.flashcards.shuffleOn
+                    : copy.flashcards.shuffleOff}
                 </Button>
                 <Button size="sm" variant="outline" onClick={openCreateCard}>
                   {copy.flashcards.addCard}
@@ -485,6 +569,12 @@ export default function FlashcardsPage() {
                       </div>
                       <p className="mt-1.5 text-sm leading-6 text-campus-navy/65">
                         {card.answer}
+                      </p>
+                      <p className="mt-1 text-xs text-campus-navy/45">
+                        {copy.flashcards.reviewsLabel.replace(
+                          '{count}',
+                          String(card.reviews ?? 0),
+                        )}
                       </p>
                       <div className="mt-3 flex gap-1">
                         <Button

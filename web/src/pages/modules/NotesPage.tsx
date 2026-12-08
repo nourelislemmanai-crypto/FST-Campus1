@@ -9,7 +9,12 @@ import { DemoPage } from '../../components/demo/DemoPage'
 import { ConfirmDialog } from '../../components/demo/ConfirmDialog'
 import { Modal } from '../../components/demo/Modal'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
-import { createId, formatDate, pick } from '../../features/demo/utils'
+import {
+  createId,
+  formatDate,
+  localTodayIso,
+  pick,
+} from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { StudyNote } from '../../features/demo/types'
@@ -37,6 +42,7 @@ export default function NotesPage() {
 
   const [search, setSearch] = useState('')
   const [subjectId, setSubjectId] = useState('all')
+  const [pinnedFilter, setPinnedFilter] = useState<'all' | 'pinned'>('all')
   const [selected, setSelected] = useState<StudyNote | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<StudyNote | null>(null)
@@ -62,13 +68,18 @@ export default function NotesPage() {
   const filtered = collection.items
     .filter((item) => {
       if (subjectId !== 'all' && item.subjectId !== subjectId) return false
+      if (pinnedFilter === 'pinned' && !item.pinned) return false
       if (!query) return true
       return [item.title, item.content, subjectName(item.subjectId)]
         .join(' ')
         .toLowerCase()
         .includes(query)
     })
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+    .sort(
+      (left, right) =>
+        Number(right.pinned ?? false) - Number(left.pinned ?? false) ||
+        right.updatedAt.localeCompare(left.updatedAt),
+    )
 
   const draftChapters = chapters.items.filter(
     (chapter) => !draft.subjectId || chapter.subjectId === draft.subjectId,
@@ -98,7 +109,7 @@ export default function NotesPage() {
       setFormError(copy.common.required)
       return
     }
-    const now = new Date().toISOString().slice(0, 10)
+    const now = localTodayIso()
     const payload = {
       title: draft.title.trim(),
       content: draft.content.trim(),
@@ -122,6 +133,14 @@ export default function NotesPage() {
     }
     setEditorOpen(false)
     setSaved(true)
+  }
+
+  const togglePin = (item: StudyNote) => {
+    const pinned = !item.pinned
+    void collection.update(item.id, { pinned })
+    setSelected((current) =>
+      current && current.id === item.id ? { ...current, pinned } : current,
+    )
   }
 
   const loading =
@@ -157,6 +176,17 @@ export default function NotesPage() {
               label: pick(item.name, language),
             })),
           ]}
+        />
+        <DemoFilterSelect
+          label={copy.notes.pinnedFilterLabel}
+          value={pinnedFilter}
+          onChange={(value) => setPinnedFilter(value as 'all' | 'pinned')}
+          options={(
+            Object.entries(copy.notes.pinnedFilters) as [
+              'all' | 'pinned',
+              string,
+            ][]
+          ).map(([value, label]) => ({ value, label }))}
         />
       </DemoToolbar>
 
@@ -198,6 +228,9 @@ export default function NotesPage() {
                       <span className="text-sm font-bold text-campus-navy">
                         {item.title}
                       </span>
+                      {item.pinned ? (
+                        <Badge tone="accent">{copy.notes.pinned}</Badge>
+                      ) : null}
                       <Badge tone="neutral">
                         {subjectName(item.subjectId)}
                       </Badge>
@@ -246,6 +279,14 @@ export default function NotesPage() {
                 {formatDate(selected.updatedAt, language)}
               </p>
               <div className="mt-4 flex flex-wrap gap-1 border-t border-campus-navy/10 pt-3">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={Boolean(selected.pinned)}
+                  onClick={() => togglePin(selected)}
+                >
+                  {selected.pinned ? copy.notes.unpin : copy.notes.pin}
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"

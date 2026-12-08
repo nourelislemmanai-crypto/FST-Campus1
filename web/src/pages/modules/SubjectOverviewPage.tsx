@@ -28,6 +28,7 @@ export default function SubjectOverviewPage() {
   const cards = useDemoCollection('flashcards')
 
   const [search, setSearch] = useState('')
+  const [semester, setSemester] = useState('all')
 
   usePageTitle(copy.courses.overviewTitle)
 
@@ -60,6 +61,8 @@ export default function SubjectOverviewPage() {
   const query = search.trim().toLowerCase()
   const ordered = [...subjects.items]
     .filter((subject) => {
+      if (semester !== 'all' && subject.semester !== Number(semester))
+        return false
       if (!query) return true
       return [pick(subject.name, 'fr'), pick(subject.name, 'ar'), subject.code]
         .join(' ')
@@ -75,7 +78,7 @@ export default function SubjectOverviewPage() {
       title={copy.courses.overviewTitle}
       description={copy.courses.overviewDescription}
     >
-      <div className="mt-4 max-w-md">
+      <div className="mt-4 flex max-w-xl flex-wrap items-center gap-3">
         <label htmlFor="subjects-search" className="sr-only">
           {copy.courses.searchPlaceholder}
         </label>
@@ -85,8 +88,37 @@ export default function SubjectOverviewPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={copy.courses.searchPlaceholder}
-          className="w-full min-w-0 rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/40 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+          className="min-w-0 flex-1 rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/40 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
         />
+        <label className="block">
+          <span className="sr-only">{copy.resources.fields.semester}</span>
+          <select
+            value={semester}
+            onChange={(event) => setSemester(event.target.value)}
+            className="rounded-xl border border-campus-navy/15 bg-campus-white px-3 py-2.5 text-sm font-medium text-campus-navy shadow-sm outline-none focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+          >
+            <option value="all">
+              {copy.resources.fields.semester} — {copy.common.all}
+            </option>
+            {[1, 2, 3, 4, 5, 6].map((value) => (
+              <option key={value} value={String(value)}>
+                S{value}
+              </option>
+            ))}
+          </select>
+        </label>
+        {search || semester !== 'all' ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('')
+              setSemester('all')
+            }}
+            className="rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-navy/5"
+          >
+            {copy.common.resetFilters}
+          </button>
+        ) : null}
       </div>
       {loading ? (
         <DemoLoading />
@@ -153,6 +185,21 @@ export default function SubjectOverviewPage() {
                       '{count}',
                       String(examCount),
                     )}
+                  </p>
+                  <p className="mt-1.5 text-xs font-semibold text-campus-navy/50">
+                    {(['course', 'td', 'tp', 'exam'] as const)
+                      .map(
+                        (type) =>
+                          `${copy.resources.types[type]} : ${resources.items.filter(
+                            (item) =>
+                              item.subjectId === subject.id &&
+                              item.type === type,
+                          ).length}`,
+                      )
+                      .join(' · ')}
+                    {' · '}
+                    {copy.courses.correctionsSection} :{' '}
+                    {copy.courses.correctionUnavailable}
                   </p>
                   {completion ? (
                     <div className="mt-4">

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -26,12 +26,11 @@ import { cn } from '../../utils/cn'
 
 type WorkspaceTab = 'courses' | 'exams' | 'saved'
 
-const sectionTypes: ResourceType[] = [
-  'course',
-  'td',
-  'tp',
-  'correction',
-]
+// Lot 5: the subject workspace is organized as Cours / TD / TP /
+// Examens / Corrigés. Examens and Corrigés get their own sections
+// below (papers + exam resources; corrigés with the honesty notice),
+// so only the three teaching sections use the generic renderer.
+const sectionTypes: ResourceType[] = ['course', 'td', 'tp']
 
 function CollapsibleSection({
   id,
@@ -89,7 +88,11 @@ export default function SubjectWorkspacePage() {
   const decks = useDemoCollection('flashcardDecks')
   const cards = useDemoCollection('flashcards')
   const favourites = useFavourites()
-  const [tab, setTab] = useState<WorkspaceTab>('courses')
+  const [searchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const [tab, setTab] = useState<WorkspaceTab>(
+    tabParam === 'exams' || tabParam === 'saved' ? tabParam : 'courses',
+  )
 
   const subject = subjects.items.find((entry) => entry.id === subjectId)
 
@@ -123,6 +126,9 @@ export default function SubjectWorkspacePage() {
   )
   const examResources = subjectResources.filter(
     (item) => item.type === 'exam',
+  )
+  const correctionResources = subjectResources.filter(
+    (item) => item.type === 'correction',
   )
   const otherResources = subjectResources.filter(
     (item) => item.type === 'video' || item.type === 'external',
@@ -223,7 +229,14 @@ export default function SubjectWorkspacePage() {
         {formatDate(item.updatedAt, language)}
       </p>
       <div className="mt-3 flex items-center gap-1 border-t border-campus-navy/10 pt-2.5">
-        {item.url ? (
+        {item.type === 'correction' ? (
+          // Lot 5 corrigé honesty: a demo corrigé entry is a fictional
+          // placeholder. It is never downloadable and never presented
+          // as an available correction.
+          <span className="px-3 py-1.5 text-sm font-semibold text-campus-navy/55">
+            {copy.courses.correctionUnavailable}
+          </span>
+        ) : item.url ? (
           <a
             href={item.url}
             target="_blank"
@@ -237,6 +250,7 @@ export default function SubjectWorkspacePage() {
             {copy.common.download} · {copy.common.demoBadge} (.txt)
           </Button>
         )}
+        {item.type === 'correction' ? null : (
         <Button
           variant="ghost"
           size="sm"
@@ -256,6 +270,7 @@ export default function SubjectWorkspacePage() {
             }
           />
         </Button>
+        )}
       </div>
     </Card>
   )
@@ -411,6 +426,38 @@ export default function SubjectWorkspacePage() {
             ) : null}
           </div>
 
+          <nav
+            aria-label={copy.courses.subjectLinks}
+            className="mt-5 flex flex-wrap gap-2"
+          >
+            {[
+              [
+                `/modules/documents?subject=${subject.id}`,
+                copy.courses.viewSubjectDocuments,
+              ],
+              [
+                `/modules/timetable?subject=${subject.id}`,
+                copy.courses.viewSubjectTimetable,
+              ],
+              [
+                `/modules/exams?subject=${subject.id}`,
+                copy.courses.viewSubjectExams,
+              ],
+              [
+                `/modules/resources?subject=${subject.id}`,
+                copy.courses.viewSubjectResources,
+              ],
+            ].map(([to, label]) => (
+              <Link
+                key={to}
+                to={to}
+                className="rounded-full border border-campus-navy/15 bg-campus-white px-4 py-2 text-sm font-semibold text-campus-blue transition-colors hover:bg-campus-blue/5"
+              >
+                {label} →
+              </Link>
+            ))}
+          </nav>
+
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
               <div
@@ -446,6 +493,71 @@ export default function SubjectWorkspacePage() {
               {tab === 'courses' ? (
                 <>
                   {sectionTypes.map(resourceSection)}
+
+                  <CollapsibleSection
+                    id="section-exams"
+                    title={`${copy.courses.tabs.exams} · ${copy.courses.examsCount.replace('{count}', String(subjectExams.length + examResources.length))}`}
+                  >
+                    {subjectExams.length === 0 && examResources.length === 0 ? (
+                      <p className="text-sm text-campus-navy/55">
+                        {copy.courses.noExamsInSubject}
+                      </p>
+                    ) : (
+                      <>
+                        {subjectExams.length > 0 ? (
+                          <ul className="space-y-3">
+                            {subjectExams.map((exam) => (
+                              <li
+                                key={exam.id}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-campus-navy/10 bg-campus-white p-4"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-campus-navy">
+                                    {pick(exam.title, language)}
+                                  </p>
+                                  <p className="mt-0.5 text-xs text-campus-navy/55">
+                                    {copy.exams.sessions[exam.session]} ·{' '}
+                                    {exam.year} · {copy.exams.types[exam.type]}{' '}
+                                    · {exam.pages} p. ·{' '}
+                                    {copy.courses.correctionUnavailable}
+                                  </p>
+                                </div>
+                                <Link
+                                  to={`/modules/exams?subject=${subject.id}`}
+                                >
+                                  <Button variant="outline" size="sm">
+                                    {copy.dashboards.viewAll}
+                                  </Button>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {examResources.length > 0 ? (
+                          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                            {examResources.map(resourceCard)}
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                  </CollapsibleSection>
+
+                  <CollapsibleSection
+                    id="section-corrections"
+                    title={`${copy.courses.correctionsSection} · ${copy.courses.resourcesCount.replace('{count}', String(correctionResources.length))}`}
+                  >
+                    <p
+                      role="note"
+                      className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+                    >
+                      {copy.courses.correctionNotice}
+                    </p>
+                    {correctionResources.length > 0 ? (
+                      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        {correctionResources.map(resourceCard)}
+                      </div>
+                    ) : null}
+                  </CollapsibleSection>
 
                   {otherResources.length > 0 ? (
                     <CollapsibleSection
@@ -566,9 +678,11 @@ export default function SubjectWorkspacePage() {
                                   {exam.semester
                                     ? ` · ${copy.exams.fields.semester} S${exam.semester}`
                                     : ''}
+                                  {' · '}
+                                  {copy.courses.correctionUnavailable}
                                 </p>
                               </div>
-                              <Link to="/modules/exams">
+                              <Link to={`/modules/exams?subject=${subject.id}`}>
                                 <Button variant="outline" size="sm">
                                   {copy.dashboards.viewAll}
                                 </Button>

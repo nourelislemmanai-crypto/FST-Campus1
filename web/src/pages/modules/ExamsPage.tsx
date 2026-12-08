@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -62,15 +63,36 @@ export default function ExamsPage() {
   const specialties = useDemoCollection('specialties')
   const favourites = useFavourites()
 
-  const [search, setSearch] = useState('')
-  const [subjectId, setSubjectId] = useState('all')
-  const [chapterId, setChapterId] = useState('all')
-  const [semesterFilter, setSemesterFilter] = useState('all')
+  // Lot 5 deep links: ?subject=…&chapter=…&semester=…&year=…&session=…&type=…&q=…
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('q') ?? '')
+  const [subjectId, setSubjectId] = useState(
+    searchParams.get('subject') ?? 'all',
+  )
+  const [chapterId, setChapterId] = useState(
+    searchParams.get('chapter') ?? 'all',
+  )
+  const [semesterFilter, setSemesterFilter] = useState(
+    searchParams.get('semester') ?? 'all',
+  )
   const [levelId, setLevelId] = useState('all')
-  const [session, setSession] = useState('all')
-  const [examType, setExamType] = useState('all')
-  const [yearFilter, setYearFilter] = useState('all')
+  const [session, setSession] = useState(searchParams.get('session') ?? 'all')
+  const [examType, setExamType] = useState(searchParams.get('type') ?? 'all')
+  const [yearFilter, setYearFilter] = useState(
+    searchParams.get('year') ?? 'all',
+  )
   const [specialtyId, setSpecialtyId] = useState('all')
+  const resetFilters = () => {
+    setSearch('')
+    setSubjectId('all')
+    setChapterId('all')
+    setSemesterFilter('all')
+    setLevelId('all')
+    setSession('all')
+    setExamType('all')
+    setYearFilter('all')
+    setSpecialtyId('all')
+  }
   const [editing, setEditing] = useState<ExamPaper | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [draft, setDraft] = useState<ExamDraft>(emptyDraft)
@@ -196,10 +218,11 @@ export default function ExamsPage() {
       type: draft.type,
       pages: Number(draft.pages) || 1,
       fileType: 'PDF' as const,
-      hasCorrection: draft.hasCorrection,
-      correctionLabel: draft.hasCorrection
-        ? draft.correctionLabel.trim() || copy.exams.correctionBadge
-        : undefined,
+      // Lot 5 corrigé honesty: no real corrigé file exists in the
+      // demo, so a paper is never saved as having an available
+      // correction. Legacy seeded flags are cleared on edit.
+      hasCorrection: false,
+      correctionLabel: undefined,
       specialtyId: draft.specialtyId || undefined,
     }
 
@@ -278,7 +301,10 @@ export default function ExamsPage() {
         <DemoFilterSelect
           label={copy.exams.fields.subject}
           value={subjectId}
-          onChange={setSubjectId}
+          onChange={(value) => {
+            setSubjectId(value)
+            setChapterId('all')
+          }}
           options={[
             { value: 'all', label: `${copy.exams.fields.subject} — ${copy.common.all}` },
             ...subjects.items.map((item) => ({
@@ -371,7 +397,17 @@ export default function ExamsPage() {
             })),
           ]}
         />
+        <Button variant="outline" size="sm" onClick={resetFilters}>
+          {copy.common.resetFilters}
+        </Button>
       </DemoToolbar>
+
+      <p
+        role="note"
+        className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+      >
+        {copy.courses.correctionNotice}
+      </p>
 
       {saved ? (
         <p
@@ -408,7 +444,16 @@ export default function ExamsPage() {
                   {pick(item.title, language)}
                 </h2>
                 <p className="mt-1 text-sm text-campus-navy/55">
-                  {subjectName(item.subjectId)}
+                  <Link
+                    to={`/cours/${item.subjectId}`}
+                    className="font-semibold text-campus-blue hover:text-campus-navy"
+                  >
+                    {subjectName(item.subjectId)} →
+                  </Link>
+                </p>
+                <p className="mt-1 text-xs font-semibold text-campus-navy/45">
+                  {copy.courses.correctionsSection} :{' '}
+                  {copy.courses.correctionUnavailable}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-navy/60">

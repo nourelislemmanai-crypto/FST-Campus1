@@ -54,6 +54,7 @@ export interface DemoTranslation {
     openModule: string
     none: string
     notSpecified: string
+    resetFilters: string
   }
   /**
    * Verified official information (see features/demo/officialLinks.ts).
@@ -316,6 +317,12 @@ export interface DemoTranslation {
       adminHint: string
       studentHint: string
       publishedOnlyNote: string
+      resubmit: string
+      duplicateGrade: string
+      adminCorrection: string
+      correctionReason: string
+      correctionReasonRequired: string
+      overallPublishedOnly: string
     }
   }
   exams: {
@@ -1030,6 +1037,14 @@ export interface DemoTranslation {
     }
     continueChapter: string
     otherSubjects: string
+    correctionsSection: string
+    correctionUnavailable: string
+    correctionNotice: string
+    subjectLinks: string
+    viewSubjectDocuments: string
+    viewSubjectTimetable: string
+    viewSubjectExams: string
+    viewSubjectResources: string
   }
   notes: {
     title: string
@@ -1221,6 +1236,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       openModule: 'Ouvrir le module',
       none: 'Aucun',
       notSpecified: 'Non précisé',
+      resetFilters: 'Réinitialiser les filtres',
     },
     official: {
       verifiedBadge: 'Informations officielles vérifiées',
@@ -1525,6 +1541,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'Vous ne voyez que vos propres résultats publiés. Les notes non publiées sont masquées.',
         publishedOnlyNote:
           'Seules les notes publiées sont visibles ici. Les brouillons, notes soumises et notes en révision sont masqués.',
+        resubmit: 'Corriger et resoumettre',
+        duplicateGrade:
+          'Une note existe déjà pour cet étudiant, cette matière et ce semestre : modifiez l’enregistrement existant.',
+        adminCorrection: 'Correction administrative tracée',
+        correctionReason: 'Motif de la correction (obligatoire)',
+        correctionReasonRequired:
+          'Le motif de la correction est obligatoire : aucune note publiée n’est modifiée sans justification tracée.',
+        overallPublishedOnly:
+          'Moyenne calculée sur les seules notes publiées de ce semestre (démo).',
       },
     },
     exams: {
@@ -2516,6 +2541,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       continueChapter: 'Poursuivre le chapitre',
       otherSubjects: 'Autres matières',
+      correctionsSection: 'Corrigés',
+      correctionUnavailable: 'Aucun corrigé réel publié',
+      correctionNotice:
+        'Aucun corrigé réel n’est publié dans cette démo : les entrées de type corrigé sont des exemples fictifs, sans fichier téléchargeable ni valeur officielle. Un corrigé ne pourra apparaître ici qu’avec un fichier réel et une autorisation de publication.',
+      subjectLinks: 'Liens de cette matière',
+      viewSubjectDocuments: 'Documents de la matière',
+      viewSubjectTimetable: 'Emploi du temps de la matière',
+      viewSubjectExams: 'Examens de la matière',
+      viewSubjectResources: 'Ressources de la matière',
     },
     notes: {
       title: 'Notes de révision',
@@ -2746,6 +2780,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       openModule: 'فتح الوحدة',
       none: 'لا شيء',
       notSpecified: 'غير محدد',
+      resetFilters: 'إعادة تعيين التصفية',
     },
     official: {
       verifiedBadge: 'معلومات رسمية موثّقة',
@@ -3046,6 +3081,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
           'ترى فقط نتائجك المنشورة. الدرجات غير المنشورة مخفية.',
         publishedOnlyNote:
           'تُعرض هنا الدرجات المنشورة فقط. المسودات والدرجات المرسلة وقيد المراجعة مخفية.',
+        resubmit: 'تصحيح وإعادة إرسال',
+        duplicateGrade:
+          'توجد درجة لهذا الطالب وهذه المادة وهذا السداسي: عدّل السجل الموجود.',
+        adminCorrection: 'تصحيح إداري موثّق',
+        correctionReason: 'سبب التصحيح (إلزامي)',
+        correctionReasonRequired:
+          'سبب التصحيح إلزامي: لا تُعدَّل أي درجة منشورة دون مبرر موثّق.',
+        overallPublishedOnly:
+          'المعدل محسوب على الدرجات المنشورة فقط في هذا السداسي (تجريبي).',
       },
     },
     exams: {
@@ -4018,6 +4062,15 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       },
       continueChapter: 'متابعة الفصل',
       otherSubjects: 'مواد أخرى',
+      correctionsSection: 'التصحيحات',
+      correctionUnavailable: 'لا يوجد تصحيح حقيقي منشور',
+      correctionNotice:
+        'لا يوجد أي تصحيح حقيقي منشور في هذا العرض: عناصر التصحيح أمثلة افتراضية، بدون ملف قابل للتحميل وبدون قيمة رسمية. لن يظهر تصحيح هنا إلا بملف حقيقي وإذن بالنشر.',
+      subjectLinks: 'روابط هذه المادة',
+      viewSubjectDocuments: 'وثائق المادة',
+      viewSubjectTimetable: 'جدول أوقات المادة',
+      viewSubjectExams: 'امتحانات المادة',
+      viewSubjectResources: 'موارد المادة',
     },
     notes: {
       title: 'ملاحظات المراجعة',

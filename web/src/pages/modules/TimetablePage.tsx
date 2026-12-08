@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/ui/FormField'
@@ -53,10 +54,28 @@ export default function TimetablePage() {
   const groups = useDemoCollection('groups')
   const rooms = useDemoCollection('rooms')
 
-  const [search, setSearch] = useState('')
-  const [groupFilter, setGroupFilter] = useState('all')
+  // Lot 5 deep links: ?subject=…&group=…&type=…&q=…
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('q') ?? '')
+  const [subjectFilter, setSubjectFilter] = useState(
+    searchParams.get('subject') ?? 'all',
+  )
+  const [typeFilter, setTypeFilter] = useState(
+    searchParams.get('type') ?? 'all',
+  )
+  const [groupFilter, setGroupFilter] = useState(
+    searchParams.get('group') ?? 'all',
+  )
   const [teacherFilter, setTeacherFilter] = useState('all')
   const [roomFilter, setRoomFilter] = useState('all')
+  const resetFilters = () => {
+    setSearch('')
+    setSubjectFilter('all')
+    setTypeFilter('all')
+    setGroupFilter('all')
+    setTeacherFilter('all')
+    setRoomFilter('all')
+  }
   const [view, setView] = useState<ViewMode>('week')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<TimetableEntry | null>(null)
@@ -84,6 +103,9 @@ export default function TimetablePage() {
   const query = search.trim().toLowerCase()
   const filtered = collection.items
     .filter((item) => {
+      if (subjectFilter !== 'all' && item.subjectId !== subjectFilter)
+        return false
+      if (typeFilter !== 'all' && item.type !== typeFilter) return false
       if (groupFilter !== 'all' && item.groupId !== groupFilter) return false
       if (teacherFilter !== 'all' && item.teacher !== teacherFilter)
         return false
@@ -91,6 +113,9 @@ export default function TimetablePage() {
       if (!query) return true
       return [
         subjectName(item.subjectId),
+        subjects.items.find((entry) => entry.id === item.subjectId)?.code ??
+          '',
+        copy.timetable.types[item.type],
         groupName(item.groupId),
         roomName(item.roomId),
         item.teacher,
@@ -219,6 +244,33 @@ export default function TimetablePage() {
         }
       >
         <DemoFilterSelect
+          label={copy.resources.fields.subject}
+          value={subjectFilter}
+          onChange={setSubjectFilter}
+          options={[
+            {
+              value: 'all',
+              label: `${copy.resources.fields.subject} — ${copy.common.all}`,
+            },
+            ...subjects.items.map((item) => ({
+              value: item.id,
+              label: pick(item.name, language),
+            })),
+          ]}
+        />
+        <DemoFilterSelect
+          label={copy.common.type}
+          value={typeFilter}
+          onChange={setTypeFilter}
+          options={[
+            { value: 'all', label: `${copy.common.type} — ${copy.common.all}` },
+            ...Object.entries(copy.timetable.types).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+        />
+        <DemoFilterSelect
           label={copy.timetable.filters.group}
           value={groupFilter}
           onChange={setGroupFilter}
@@ -245,6 +297,9 @@ export default function TimetablePage() {
             ...rooms.items.map((item) => ({ value: item.id, label: item.code })),
           ]}
         />
+        <Button variant="outline" size="sm" onClick={resetFilters}>
+          {copy.common.resetFilters}
+        </Button>
       </DemoToolbar>
 
       {saved ? (
@@ -387,6 +442,7 @@ export default function TimetablePage() {
         }
       >
         {detail ? (
+          <>
           <dl className="grid gap-4 sm:grid-cols-2">
             {[
               [copy.timetable.fields.group, groupName(detail.groupId)],
@@ -407,6 +463,19 @@ export default function TimetablePage() {
               </div>
             ))}
           </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to={`/cours/${detail.subjectId}`}>
+              <Button variant="outline" size="sm">
+                {copy.courses.workspaceTitle} →
+              </Button>
+            </Link>
+            <Link to={`/modules/documents?subject=${detail.subjectId}`}>
+              <Button variant="outline" size="sm">
+                {copy.courses.viewSubjectDocuments} →
+              </Button>
+            </Link>
+          </div>
+          </>
         ) : null}
       </Modal>
 

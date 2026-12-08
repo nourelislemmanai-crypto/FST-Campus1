@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -60,13 +61,34 @@ export default function DocumentsPage() {
   const chapters = useDemoCollection('chapters')
   const years = useDemoCollection('academicYears')
   const favourites = useFavourites()
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState<string>('all')
+  // Lot 5 deep links: /modules/documents?subject=…&chapter=…&semester=…&year=…&q=…
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('q') ?? '')
+  const [category, setCategory] = useState<string>(
+    searchParams.get('category') ?? 'all',
+  )
   const [audience, setAudience] = useState<string>('all')
-  const [subjectId, setSubjectId] = useState<string>('all')
-  const [chapterId, setChapterId] = useState<string>('all')
-  const [semester, setSemester] = useState<string>('all')
-  const [yearId, setYearId] = useState<string>('all')
+  const [subjectId, setSubjectId] = useState<string>(
+    searchParams.get('subject') ?? 'all',
+  )
+  const [chapterId, setChapterId] = useState<string>(
+    searchParams.get('chapter') ?? 'all',
+  )
+  const [semester, setSemester] = useState<string>(
+    searchParams.get('semester') ?? 'all',
+  )
+  const [yearId, setYearId] = useState<string>(
+    searchParams.get('year') ?? 'all',
+  )
+  const resetFilters = () => {
+    setSearch('')
+    setCategory('all')
+    setAudience('all')
+    setSubjectId('all')
+    setChapterId('all')
+    setSemester('all')
+    setYearId('all')
+  }
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<DocumentItem | null>(null)
   const [draft, setDraft] = useState<DocumentDraft>(emptyDraft)
@@ -277,7 +299,10 @@ export default function DocumentsPage() {
         <DemoFilterSelect
           label={copy.documents.fields.subject}
           value={subjectId}
-          onChange={setSubjectId}
+          onChange={(value) => {
+            setSubjectId(value)
+            setChapterId('all')
+          }}
           options={[
             { value: 'all', label: `${copy.documents.fields.subject} — ${copy.common.all}` },
             ...subjects.items.map((item) => ({
@@ -322,6 +347,9 @@ export default function DocumentsPage() {
             })),
           ]}
         />
+        <Button variant="outline" size="sm" onClick={resetFilters}>
+          {copy.common.resetFilters}
+        </Button>
       </DemoToolbar>
 
       {saved ? (
@@ -378,10 +406,13 @@ export default function DocumentsPage() {
                   {pick(item.description, language)}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-campus-navy/50">
-                  {subjectName(item.subjectId) ? (
-                    <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
-                      {subjectName(item.subjectId)}
-                    </span>
+                  {subjectName(item.subjectId) && item.subjectId ? (
+                    <Link
+                      to={`/cours/${item.subjectId}`}
+                      className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-blue hover:bg-campus-blue/10"
+                    >
+                      {subjectName(item.subjectId)} →
+                    </Link>
                   ) : null}
                   {chapterTitle(item.chapterId) ? (
                     <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">

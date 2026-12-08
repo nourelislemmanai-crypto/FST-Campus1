@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -84,14 +84,32 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
   const cards = useDemoCollection('flashcards')
   const favourites = useFavourites()
 
-  const [search, setSearch] = useState('')
-  const [type, setType] = useState('all')
+  // Lot 5 deep links: ?subject=…&chapter=…&semester=…&year=…&type=…&q=…
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('q') ?? '')
+  const [type, setType] = useState(searchParams.get('type') ?? 'all')
   const [levelId, setLevelId] = useState('all')
-  const [subjectId, setSubjectId] = useState('all')
-  const [chapterId, setChapterId] = useState('all')
-  const [yearId, setYearId] = useState('all')
+  const [subjectId, setSubjectId] = useState(
+    searchParams.get('subject') ?? 'all',
+  )
+  const [chapterId, setChapterId] = useState(
+    searchParams.get('chapter') ?? 'all',
+  )
+  const [yearId, setYearId] = useState(searchParams.get('year') ?? 'all')
   const [specialtyId, setSpecialtyId] = useState('all')
-  const [semester, setSemester] = useState('all')
+  const [semester, setSemester] = useState(
+    searchParams.get('semester') ?? 'all',
+  )
+  const resetFilters = () => {
+    setSearch('')
+    setType('all')
+    setLevelId('all')
+    setSubjectId('all')
+    setChapterId('all')
+    setYearId('all')
+    setSpecialtyId('all')
+    setSemester('all')
+  }
   const [chapterSubjectId, setChapterSubjectId] = useState('all')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ResourceItem | null>(null)
@@ -425,7 +443,10 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
         <DemoFilterSelect
           label={copy.resources.fields.subject}
           value={subjectId}
-          onChange={setSubjectId}
+          onChange={(value) => {
+            setSubjectId(value)
+            setChapterId('all')
+          }}
           options={[
             { value: 'all', label: `${copy.resources.fields.subject} — ${copy.common.all}` },
             ...subjects.items.map((item) => ({
@@ -482,7 +503,17 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
             })),
           ]}
         />
+        <Button variant="outline" size="sm" onClick={resetFilters}>
+          {copy.common.resetFilters}
+        </Button>
       </DemoToolbar>
+
+      <p
+        role="note"
+        className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+      >
+        {copy.courses.correctionNotice}
+      </p>
 
       {saved ? (
         <p
@@ -522,9 +553,12 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                   {pick(item.description, language)}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-campus-navy/50">
-                  <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
-                    {subjectName(item.subjectId)}
-                  </span>
+                  <Link
+                    to={`/cours/${item.subjectId}`}
+                    className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold text-campus-blue hover:bg-campus-blue/10"
+                  >
+                    {subjectName(item.subjectId)} →
+                  </Link>
                   {chapterTitle(item.chapterId) ? (
                     <span className="rounded-full bg-campus-surface px-2.5 py-1 font-semibold">
                       {chapterTitle(item.chapterId)}
@@ -552,7 +586,11 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                   <span>{formatDate(item.updatedAt, language)}</span>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-campus-navy/10 pt-3">
-                  {item.url ? (
+                  {item.type === 'correction' ? (
+                    <span className="px-3 py-1.5 text-sm font-semibold text-campus-navy/55">
+                      {copy.courses.correctionUnavailable}
+                    </span>
+                  ) : item.url ? (
                     <a
                       href={item.url}
                       target="_blank"
@@ -566,6 +604,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                       {copy.common.download} · {copy.common.demoBadge} (.txt)
                     </Button>
                   )}
+                  {item.type === 'correction' ? null : (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -585,6 +624,7 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
                       }
                     />
                   </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -869,6 +909,14 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
               }
             />
           </div>
+          {draft.type === 'correction' ? (
+            <p
+              role="note"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+            >
+              {copy.courses.correctionNotice}
+            </p>
+          ) : null}
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">
               {formError}

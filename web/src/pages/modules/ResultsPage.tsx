@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -100,8 +101,15 @@ export default function ResultsPage() {
 
   // Teacher/admin keep a working filter over the students they enter
   // or review grades for (demo-local workflow).
+  const [searchParams] = useSearchParams()
   const [filterStudentId, setFilterStudentId] = useState('')
-  const [semester, setSemester] = useState('1')
+  const [semester, setSemester] = useState(
+    searchParams.get('semester') ?? '1',
+  )
+  const [subjectFilter, setSubjectFilter] = useState(
+    searchParams.get('subject') ?? 'all',
+  )
+  const [correctionReason, setCorrectionReason] = useState('')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ResultRecord | null>(null)
   const [draft, setDraft] = useState<ResultDraft>({
@@ -150,12 +158,15 @@ export default function ResultsPage() {
 
   // Student view: only their own published results. Drafts, submitted
   // and under-review records are hidden, never shown to students.
-  const records =
+  const records = (
     isStudent && !studentUnlinked
       ? allForStudent.filter((item) => workflowStatus(item) === 'published')
       : isStudent
         ? []
         : allForStudent
+  ).filter(
+    (item) => subjectFilter === 'all' || item.subjectId === subjectFilter,
+  )
 
   const reviewQueue = results.items
     .filter(
@@ -167,11 +178,16 @@ export default function ResultsPage() {
       subjectName(left.subjectId).localeCompare(subjectName(right.subjectId)),
     )
 
-  const totalCredits = records.reduce(
+  // Lot 5: the overall average only ever counts PUBLISHED grades —
+  // drafts/submitted/rejected rows must not move a student's average.
+  const publishedRecords = records.filter(
+    (item) => workflowStatus(item) === 'published',
+  )
+  const totalCredits = publishedRecords.reduce(
     (sum, item) => sum + (item.credits || subjectCredits(item.subjectId)),
     0,
   )
-  const weighted = records.reduce(
+  const weighted = publishedRecords.reduce(
     (sum, item) =>
       sum +
       weightedAverage(item.cc, item.exam) *
@@ -246,9 +262,31 @@ export default function ResultsPage() {
       exam: String(item.exam),
       credits: String(item.credits),
     })
+    setCorrectionReason('')
     setFormError('')
     setEditorOpen(true)
   }
+
+  // Lot 5: the ONLY way a published grade changes — an admin
+  // correction with a mandatory justification, traced in the audit
+  // log. Teachers and students can never open this editor.
+  const openAdminCorrection = (item: ResultRecord) => {
+    if (!isAdmin || workflowStatus(item) !== 'published') return
+    setEditing(item)
+    setDraft({
+      studentId: item.studentId,
+      semester: String(item.semester),
+      subjectId: item.subjectId,
+      cc: String(item.cc),
+      exam: String(item.exam),
+      credits: String(item.credits),
+    })
+    setCorrectionReason('')
+    setFormError('')
+    setEditorOpen(true)
+  }
+  const correctingPublished =
+    editing !== null && workflowStatus(editing) === 'published'
 
   const handleSave = async () => {
     const cc = Number(draft.cc)
@@ -267,11 +305,45 @@ export default function ResultsPage() {
       return
     }
 
+    // Lot 5 duplicate guard: one record per student+subject+semester.
+    const duplicate = results.items.some(
+      (item) =>
+        item.id !== editing?.id &&
+        item.studentId === draft.studentId &&
+        item.subjectId === draft.subjectId &&
+        item.semester === Number(draft.semester),
+    )
+    if (duplicate) {
+      setFormError(workflow.duplicateGrade)
+      return
+    }
+
     if (editing) {
       const was = workflowStatus(editing)
-      // D18 — defence in depth: never mutate a published grade here.
       if (was === 'published') {
+        // Traceable admin correction only (see openAdminCorrection).
+        if (!isAdmin) {
+          setEditorOpen(false)
+          return
+        }
+        if (!correctionReason.trim()) {
+          setFormError(workflow.correctionReasonRequired)
+          return
+        }
+        await results.update(editing.id, {
+          cc,
+          exam,
+          credits:
+            Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
+        })
+        await logAudit(
+          editing.id,
+          'admin_correction',
+          displayName,
+          correctionReason.trim(),
+        )
         setEditorOpen(false)
+        setSaved(true)
         return
       }
       // D18 — editing a grade under review restarts the review: it
@@ -285,7 +357,9 @@ export default function ResultsPage() {
         cc,
         exam,
         credits: Number(draft.credits) || subjectCredits(draft.subjectId) || 1,
-        ...(was === 'under_review' ? { status: 'draft' as const } : {}),
+        ...(was === 'under_review' || was === 'rejected'
+          ? { status: 'draft' as const }
+          : {}),
       })
       await logAudit(
         editing.id,
@@ -293,7 +367,9 @@ export default function ResultsPage() {
         displayName,
         was === 'under_review'
           ? 'Note en révision modifiée : retour en brouillon.'
-          : undefined,
+          : was === 'rejected'
+            ? 'Note rejetée corrigée : retour en brouillon.'
+            : undefined,
       )
     } else {
       // New grades start as drafts: invisible to students until published.
@@ -432,6 +508,21 @@ export default function ResultsPage() {
                   label: `S${value}`,
                 }))}
               />
+              <SelectField
+                label={copy.results.subject}
+                value={subjectFilter}
+                onChange={(event) => setSubjectFilter(event.target.value)}
+                options={[
+                  {
+                    value: 'all',
+                    label: `${copy.results.subject} — ${copy.common.all}`,
+                  },
+                  ...subjects.items.map((item) => ({
+                    value: item.id,
+                    label: pick(item.name, language),
+                  })),
+                ]}
+              />
               <div className="rounded-xl bg-campus-navy px-5 py-3 text-white">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/60 rtl:tracking-normal">
                   {copy.results.overall}
@@ -442,7 +533,7 @@ export default function ResultsPage() {
               </div>
             </div>
             <p className="mt-3 text-xs text-campus-navy/45">
-              {copy.results.overallHint}
+              {copy.results.overallHint} {workflow.overallPublishedOnly}
             </p>
           </Card>
 
@@ -478,9 +569,12 @@ export default function ResultsPage() {
                 >
                   <span className="font-semibold text-campus-navy">
                     {studentName(item.studentId)} — {subjectName(item.subjectId)}
+                    {' · S'}
+                    {item.semester}
                     {' · '}
                     {formatNumber(weightedAverage(item.cc, item.exam), language)}
                     {' / 20'}
+                    {item.submittedBy ? ` · ${item.submittedBy}` : ''}
                   </span>
                   <span className="flex flex-wrap gap-1">
                     {workflowStatus(item) === 'submitted' ? (
@@ -567,7 +661,12 @@ export default function ResultsPage() {
                       className="border-b border-campus-navy/5 last:border-0"
                     >
                       <td className="px-4 py-3 font-semibold text-campus-navy">
-                        {subjectName(item.subjectId)}
+                        <Link
+                          to={`/cours/${item.subjectId}`}
+                          className="text-campus-blue hover:text-campus-navy"
+                        >
+                          {subjectName(item.subjectId)} →
+                        </Link>
                       </td>
                       <td className="px-4 py-3 text-center text-campus-navy/70">
                         {formatNumber(item.cc, language)}
@@ -607,10 +706,36 @@ export default function ResultsPage() {
                               {workflow.submitForReview}
                             </Button>
                           ) : null}
+                          {isTeacher && wf === 'rejected' ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                void transition(
+                                  item,
+                                  'submitted',
+                                  displayName,
+                                  'resubmitted',
+                                )
+                              }
+                            >
+                              {workflow.resubmit}
+                            </Button>
+                          ) : null}
+                          {isAdmin && wf === 'published' ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openAdminCorrection(item)}
+                            >
+                              {workflow.adminCorrection}
+                            </Button>
+                          ) : null}
                           {isTeacher &&
                           (wf === 'draft' ||
                             wf === 'submitted' ||
-                            wf === 'under_review') ? (
+                            wf === 'under_review' ||
+                            wf === 'rejected') ? (
                             <>
                               <Button
                                 variant="ghost"
@@ -685,7 +810,13 @@ export default function ResultsPage() {
 
       <Modal
         open={editorOpen}
-        title={editing ? copy.results.edit : copy.results.add}
+        title={
+          correctingPublished
+            ? workflow.adminCorrection
+            : editing
+              ? copy.results.edit
+              : copy.results.add
+        }
         description={copy.common.demoActionNote}
         onClose={() => setEditorOpen(false)}
         closeLabel={copy.common.close}
@@ -708,52 +839,61 @@ export default function ResultsPage() {
             void handleSave()
           }}
         >
-          <SelectField
-            label={copy.results.student}
-            value={draft.studentId}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                studentId: event.target.value,
-              }))
-            }
-            options={students.items.map((item) => ({
-              value: item.id,
-              label: pick(item.name, language),
-            }))}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
+          {correctingPublished ? (
+            <p className="rounded-xl bg-campus-surface px-4 py-3 text-sm font-semibold text-campus-navy">
+              {studentName(draft.studentId)} — {subjectName(draft.subjectId)}{' '}
+              · S{draft.semester}
+            </p>
+          ) : (
+            <>
             <SelectField
-              label={copy.results.semester}
-              value={draft.semester}
+              label={copy.results.student}
+              value={draft.studentId}
               onChange={(event) =>
                 setDraft((current) => ({
                   ...current,
-                  semester: event.target.value,
+                  studentId: event.target.value,
                 }))
               }
-              options={[1, 2, 3, 4, 5, 6].map((value) => ({
-                value: String(value),
-                label: `S${value}`,
-              }))}
-            />
-            <SelectField
-              label={copy.results.subject}
-              value={draft.subjectId}
-              onChange={(event) => {
-                const id = event.target.value
-                setDraft((current) => ({
-                  ...current,
-                  subjectId: id,
-                  credits: String(subjectCredits(id) || 1),
-                }))
-              }}
-              options={subjects.items.map((item) => ({
+              options={students.items.map((item) => ({
                 value: item.id,
                 label: pick(item.name, language),
               }))}
             />
-          </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label={copy.results.semester}
+                value={draft.semester}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    semester: event.target.value,
+                  }))
+                }
+                options={[1, 2, 3, 4, 5, 6].map((value) => ({
+                  value: String(value),
+                  label: `S${value}`,
+                }))}
+              />
+              <SelectField
+                label={copy.results.subject}
+                value={draft.subjectId}
+                onChange={(event) => {
+                  const id = event.target.value
+                  setDraft((current) => ({
+                    ...current,
+                    subjectId: id,
+                    credits: String(subjectCredits(id) || 1),
+                  }))
+                }}
+                options={subjects.items.map((item) => ({
+                  value: item.id,
+                  label: pick(item.name, language),
+                }))}
+              />
+            </div>
+            </>
+          )}
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField
               label={copy.results.cc}
@@ -792,6 +932,14 @@ export default function ResultsPage() {
               }
             />
           </div>
+          {correctingPublished ? (
+            <FormField
+              label={workflow.correctionReason}
+              value={correctionReason}
+              onChange={(event) => setCorrectionReason(event.target.value)}
+              required
+            />
+          ) : null}
           {formError ? (
             <p role="alert" className="text-sm font-medium text-red-600">
               {formError}

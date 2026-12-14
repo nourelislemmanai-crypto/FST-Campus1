@@ -1587,6 +1587,7 @@ export function RealMessages() {
     useState<string | null>(searchParams.get('communityGroup'))
   const [refreshKey, setRefreshKey] = useState(0)
   const [extraRow, setExtraRow] = useState<MyConversationRow | null>(null)
+  const [inboxLimit, setInboxLimit] = useState(MESSAGING_PAGE_SIZE)
   const [realtimeStatus, setRealtimeStatus] =
     useState<MessagingRealtimeStatus>('closed')
   const recipientParam = searchParams.get('recipient')
@@ -1598,7 +1599,7 @@ export function RealMessages() {
     const result = await listMyConversations({
       query,
       archived: view === 'archived',
-      limit: MESSAGING_PAGE_SIZE,
+      limit: inboxLimit,
     })
     if (result.error || !result.data) {
       setError(true)
@@ -1612,7 +1613,7 @@ export function RealMessages() {
       participantIdsToResolve(result.data.conversations),
     )
     if (profilesResult.data) setProfiles(profilesResult.data)
-  }, [ctx.userId, query, view])
+  }, [ctx.userId, query, view, inboxLimit])
 
   useEffect(() => {
     if (!ctx.userId) return
@@ -1963,6 +1964,19 @@ export function RealMessages() {
                 })}
               </ul>
             )}
+            {rows.length >= inboxLimit && inboxLimit < 100 ? (
+              <div className="mt-3 text-center">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setInboxLimit((limit) => Math.min(limit + 30, 100))
+                  }
+                >
+                  {ctx.copy.loadMore}
+                </Button>
+              </div>
+            ) : null}
           </div>
 
           <div className={cn(!mobileThread || !selected ? 'hidden lg:block' : '')}>

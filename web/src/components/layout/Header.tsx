@@ -116,13 +116,13 @@ export function Header() {
               {copy.nav}
             </Link>
             {navItems.map((item) => (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                to={item.href}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-campus-navy/65 transition-colors hover:bg-campus-navy/5 hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
           </nav>
 
@@ -229,14 +229,14 @@ export function Header() {
                 <ArrowRightIcon className="size-4 rtl:rotate-180" />
               </Link>
               {navItems.map((item) => (
-                <a
+                <Link
                   key={item.href}
-                  href={item.href}
+                  to={item.href}
                   onClick={closeMenu}
                   className="rounded-xl px-4 py-3 text-sm font-semibold text-campus-navy/75 transition-colors hover:bg-campus-navy/5 hover:text-campus-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
                 >
                   {item.label}
-                </a>
+                </Link>
               ))}
 
               <div className="mt-3 border-t border-campus-navy/10 pt-3">

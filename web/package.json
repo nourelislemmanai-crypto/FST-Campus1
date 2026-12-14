@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:connection": "node --test src/features/connection/connection.test.ts src/features/connection/academic.test.ts src/features/connection/grades.test.ts src/features/connection/directory.test.ts src/features/connection/community.test.ts src/features/connection/messaging.test.ts src/features/connection/productivity.test.ts src/features/connection/campusLife.test.ts src/features/connection/consolidation.test.ts",
+    "test:connection": "node --test src/features/connection/connection.test.ts src/features/connection/academic.test.ts src/features/connection/grades.test.ts src/features/connection/directory.test.ts src/features/connection/community.test.ts src/features/connection/messaging.test.ts src/features/connection/productivity.test.ts src/features/connection/campusLife.test.ts src/features/connection/consolidation.test.ts src/features/auth/authSession.test.ts",
     "test:academic": "node --test src/features/connection/academic.test.ts",
     "test:grades": "node --test src/features/connection/grades.test.ts",
     "test:directory": "node --test src/features/connection/directory.test.ts",

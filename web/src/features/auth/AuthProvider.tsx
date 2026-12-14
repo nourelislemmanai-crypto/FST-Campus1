@@ -23,6 +23,10 @@ import {
   type DemoSession,
 } from './demoSession'
 import { demoModeEnabled } from './demoMode'
+import {
+  shouldKeepProfileOnLoadError,
+  shouldLoadProfile,
+} from './authSession'
 import { DEMO_STUDENT_PERSONAS, DEMO_USERS } from './demoUsers'
 import type {
   AuthErrorCode,
@@ -78,6 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
   const profileRequest = useRef(0)
+  // Id of the user whose profile is currently loaded. Lets auth events
+  // for the same user (token refresh, tab refocus) skip the profile
+  // reload entirely instead of risking a transient error wiping it.
+  const loadedProfileUserId = useRef<string | null>(null)
   const userId = session?.user.id ?? null
 
   const loadProfile = useCallback(async (id: string) => {
@@ -97,14 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    if (error) {
-      setProfile(null)
-      setAdminPermissions([])
-      setProfileError('profile_unavailable')
-      return
-    }
-
-    if (!data) {
+    if (error || !data) {
+      // A transient failure must never log a signed-in user out of
+      // their space: keep the already loaded profile for this user.
+      if (shouldKeepProfileOnLoadError(loadedProfileUserId.current, id)) {
+        return
+      }
+      loadedProfileUserId.current = null
       setProfile(null)
       setAdminPermissions([])
       setProfileError('profile_unavailable')
@@ -115,12 +122,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // (current_user_role/is_admin) already require is_active, the UI
     // mirrors that instead of presenting a usable profile.
     if (!data.is_active) {
+      loadedProfileUserId.current = null
       setProfile(null)
       setAdminPermissions([])
       setProfileError('account_inactive')
       return
     }
 
+    loadedProfileUserId.current = id
     setProfileError(null)
     setProfile(data)
 
@@ -161,17 +170,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
       setLoading(false)
 
-      if (nextSession) {
-        void loadProfile(nextSession.user.id)
-      } else {
+      if (!nextSession) {
         profileRequest.current += 1
+        loadedProfileUserId.current = null
         setProfile(null)
         setAdminPermissions([])
         setProfileError(null)
+        return
+      }
+
+      // TOKEN_REFRESHED / USER_UPDATED for the same user must not
+      // reload (and potentially wipe) the profile mid-navigation.
+      if (
+        shouldLoadProfile(
+          event,
+          nextSession.user.id,
+          loadedProfileUserId.current,
+        )
+      ) {
+        // Deferred: calling Supabase queries synchronously inside the
+        // auth callback can deadlock on the auth lock (supabase-js
+        // documented pitfall), leaving the profile unloaded.
+        const id = nextSession.user.id
+        setTimeout(() => {
+          void loadProfile(id)
+        }, 0)
       }
     })
 

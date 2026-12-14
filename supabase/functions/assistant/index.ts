@@ -40,9 +40,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // restent à confirmer par l'utilisateur (décision T8.D1, suite).
 // AUCUNE valeur secrète ici : uniquement des NOMS.
 // ---------------------------------------------------------------------------
-const PROVIDER = "apinex"; // Fournisseur confirmé par l'utilisateur (2026-12-06).
-const MODEL = "deepseek-v4.1-flash"; // Modèle par défaut : le moins cher du catalogue payant APInex ($0.06/1M entrée/sortie, docs 2026-12-06). Vérifier sa disponibilité via GET /v1/models au moment du test — le catalogue change souvent. Alternatives en une ligne : "free/deepseek-v4.1-flash" ($0, palier gratuit sous réserve d'activation) ou "gpt-6-luna" ($0.075/1M).
-const LLM_API_URL = "https://api.apinex.bond/v1/chat/completions";
+const PROVIDER = "gemini"; // Fournisseur choisi par l'utilisateur (2026-12-14) : Gemini via endpoint compatible OpenAI, palier gratuit AI Studio.
+const MODEL = "gemini-2.5-flash"; // Palier gratuit AI Studio (quota journalier limité, vérifier dans AI Studio). Alternative une ligne : "gemini-2.5-flash-lite" si disponible sur la clé.
+const LLM_API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; // Endpoint Gemini compatible OpenAI (Bearer = clé AI Studio dans le secret AI_API_KEY).
 const SECRET_ENV_NAME = "AI_API_KEY"; // Nom de la variable serveur UNIQUEMENT — aligné sur la variable Windows de l'utilisateur. La clé n'est jamais écrite ici.
 const SECRET_ENV_NAME_FALLBACK = ""; // Vide : aucun second nom de secret (ne jamais relire OPENAI_API_KEY).
 
@@ -50,8 +50,8 @@ const SECRET_ENV_NAME_FALLBACK = ""; // Vide : aucun second nom de secret (ne ja
 // https://apinex.bond/developers/models — « All 59 Active Models & Pricing »).
 // Servent uniquement au suivi de coût, jamais à la facturation. Le catalogue
 // et les tarifs changent souvent : les re-vérifier au moment du test réel.
-const COST_PER_1M_INPUT_USD = 0.06;
-const COST_PER_1M_OUTPUT_USD = 0.06;
+const COST_PER_1M_INPUT_USD = 0; // Palier gratuit Gemini : coût 0 tant que la clé reste sur le palier gratuit.
+const COST_PER_1M_OUTPUT_USD = 0;
 
 // Limites.
 const MAX_QUESTION_CHARS = 2000;

@@ -228,6 +228,10 @@ const fr = {
   targetComment: 'Commentaire',
   targetUser: 'Utilisateur',
   targetMessage: 'Message signalé',
+  messageSnapshotNote:
+    'Snapshot du seul message signalé : la conversation, les autres messages et les participants ne sont pas accessibles à la modération.',
+  messageSnapshotAttachments:
+    'Le message contenait {count} pièce(s) jointe(s), non accessibles à la modération.',
   anonymousAuthorNote: 'Publié anonymement ; auteur réel visible en modération.',
   moderationReasonLabel: 'Motif de la décision (obligatoire sauf « conserver »)',
   moderationActions: {
@@ -474,6 +478,10 @@ const ar: CommunityCopy = {
   targetComment: 'تعليق',
   targetUser: 'مستخدم',
   targetMessage: 'رسالة مُبلَّغ عنها',
+  messageSnapshotNote:
+    'لقطة للرسالة المُبلَّغ عنها فقط: المحادثة والرسائل الأخرى والمشاركون غير متاحين للإشراف.',
+  messageSnapshotAttachments:
+    'احتوت الرسالة على {count} مرفق(ات)، غير متاحة للإشراف.',
   anonymousAuthorNote: 'نُشر بهوية مجهولة؛ المؤلف الحقيقي ظاهر للإشراف.',
   moderationReasonLabel: 'سبب القرار (إجباري إلا عند «الإبقاء»)',
   moderationActions: {

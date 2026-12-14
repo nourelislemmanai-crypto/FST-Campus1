@@ -30,6 +30,7 @@ import {
   loadSeenPostIds,
 } from '../features/demo/communitySeen'
 import { useDemoIdentity } from '../features/auth/useDemoIdentity'
+import { useUnreadMessageCount } from '../features/connection/useUnreadMessageCount'
 import { adminCopy } from '../features/demo/adminCopy'
 import { useAdminPermissions } from '../features/demo/permissions'
 import { cn } from '../utils/cn'
@@ -122,6 +123,16 @@ export function RoleLayout({
     badge: newCommunityCount > 0 ? newCommunityCount : undefined,
   }
 
+  // Lot E: real unread private-message badge (own conversations only,
+  // admin included — never other people's). Zero in demo mode.
+  const unreadMessages = useUnreadMessageCount()
+  const messagesEntry: NavEntry = {
+    to: '/modules/messages',
+    label: copy.messages.title,
+    icon: MailIcon,
+    badge: unreadMessages > 0 ? unreadMessages : undefined,
+  }
+
   const directoryEntry: NavEntry = {
     to: '/modules/annuaire',
     label: copy.directory.title,
@@ -139,7 +150,7 @@ export function RoleLayout({
           { to: '/modules/resources', label: copy.resources.title, icon: BookOpenIcon },
           { to: '/modules/planner', label: copy.planner.title, icon: CalendarIcon },
           { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
-          { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
+          messagesEntry,
           { to: '/modules/favoris', label: copy.favourites.title, icon: HeartIcon },
           communityEntry,
           directoryEntry,
@@ -159,7 +170,7 @@ export function RoleLayout({
             directoryEntry,
             { to: '/modules/assistant', label: copy.assistant.title, icon: SparklesIcon },
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
-            { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
+            messagesEntry,
           ]
         : [
             { to: dashboardPath, label: dashboardLabel, icon: GraduationCapIcon },
@@ -177,7 +188,7 @@ export function RoleLayout({
               ? [{ to: '/espace/administration/audit', label: adminCopy(language).auditTitle, icon: FileTextIcon }]
               : []),
             { to: '/modules/notifications', label: copy.notifications.title, icon: BellIcon },
-            { to: '/modules/messages', label: copy.messages.title, icon: MailIcon },
+            messagesEntry,
             { to: '/modules', label: copy.nav, icon: SparklesIcon },
           ]
 

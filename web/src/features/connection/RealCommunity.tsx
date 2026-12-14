@@ -230,6 +230,14 @@ function AuthorLine({
         {formatDateTime(createdAt, ctx.language)}
         {editedAt ? ` · ${ctx.copy.editedLabel}` : ''}
       </span>
+      {display.kind === 'named' && !display.isSelf && content.author_id ? (
+        <Link
+          to={`/modules/messages?recipient=${content.author_id}`}
+          className="font-semibold text-campus-blue underline underline-offset-2"
+        >
+          {ctx.directory.message}
+        </Link>
+      ) : null}
     </span>
   )
 }
@@ -3130,10 +3138,14 @@ function ModerationRow({
     onNotice(ctx.copy.moderationDone)
     onChanged()
   }
+  // Message reports (Lot E): keep / warn / remove the reported message
+  // only — no hide/restore of a private message, no conversation access.
   const actions: ModerationActionKind[] =
-    report.target_type === 'user' || report.target_type === 'message'
+    report.target_type === 'user'
       ? ['kept', 'warned']
-      : ['kept', 'hidden', 'removed', 'restored', 'warned']
+      : report.target_type === 'message'
+        ? ['kept', 'warned', 'removed']
+        : ['kept', 'hidden', 'removed', 'restored', 'warned']
   return (
     <Card className="p-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -3177,6 +3189,17 @@ function ModerationRow({
           <span>{ctx.copy.anonymousAuthorNote}</span>
         ) : null}
       </p>
+      {report.target_type === 'message' ? (
+        <p role="note" className="mt-1 text-xs text-campus-navy/55">
+          {ctx.copy.messageSnapshotNote}
+          {report.snapshot_attachment_count
+            ? ` ${ctx.copy.messageSnapshotAttachments.replace(
+                '{count}',
+                String(report.snapshot_attachment_count),
+              )}`
+            : ''}
+        </p>
+      ) : null}
       <p className="mt-2 text-sm text-campus-navy/70">
         <span className="font-semibold">{ctx.copy.reportReasonLabel} : </span>
         {report.reason}

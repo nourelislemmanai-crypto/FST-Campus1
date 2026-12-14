@@ -69,6 +69,10 @@ import type {
   ReportReason,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { messagingCopy } from '../../features/connection/messagingCopy'
+import { RealMessages } from '../../features/connection/RealMessages'
+import { RealPage } from '../../features/connection/RealPage'
 
 /**
  * Lot 4 (L4.1/L4.2/L4.3/L4.4/L4.6) — Messagerie interne démo.
@@ -122,7 +126,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 type View = 'inbox' | 'archived'
 type NewMode = 'private' | 'group'
 
-export default function MessagesPage() {
+function DemoMessagesPage() {
   const { language, copy } = useDemoCopy()
   const { sessionProfileId, isLoggedIn } = useDemoIdentity()
   const conversations = useDemoCollection('conversations')
@@ -2143,4 +2147,21 @@ export default function MessagesPage() {
       )}
     </DemoPage>
   )
+}
+
+
+export default function MessagesPage() {
+  const { language } = useDemoCopy()
+  const copy = messagingCopy[language]
+  // Lot E cut-over: real mode serves the Supabase messaging
+  // (participants only, no admin read path, SQL 15), never the demo
+  // store. Demo Mode keeps the labelled local demo unchanged.
+  if (isRealModule('messaging')) {
+    return (
+      <RealPage title={copy.title} description={copy.description}>
+        <RealMessages />
+      </RealPage>
+    )
+  }
+  return <DemoMessagesPage />
 }

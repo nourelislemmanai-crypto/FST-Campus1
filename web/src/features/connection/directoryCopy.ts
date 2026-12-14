@@ -4,8 +4,9 @@
  *
  * Honesty rules baked into the wording: the directory only lists
  * real accounts that chose to be visible, emails/phones are never
- * shown, and internal messaging is a later lot (the button prepares
- * the recipient, it does not pretend a real conversation exists).
+ * shown. Internal messaging is real since Lot E (SQL 15): the button
+ * opens/creates the direct conversation, preference/block enforced
+ * server-side.
  */
 
 export const directoryCopy = {
@@ -46,7 +47,7 @@ export const directoryCopy = {
     messageRefused:
       'Cette personne n’accepte pas les messages internes selon ses réglages de confidentialité.',
     messagingSoon:
-      'La messagerie interne réelle arrive dans un lot suivant : le bouton prépare le destinataire, aucune conversation réelle n’est encore créée.',
+      'Messagerie interne réelle : le bouton ouvre ou crée la conversation privée avec cette personne. Seuls les participants peuvent la lire ; l’administration n’y a aucun accès.',
     contactAccepted: 'Accepte d’être contactée',
     contactRefused: 'N’accepte pas les contacts',
     itsYou: 'C’est votre profil public, tel que les autres membres peuvent le voir selon vos réglages.',
@@ -138,7 +139,7 @@ export const directoryCopy = {
     messageRefused:
       'هذا الشخص لا يقبل الرسائل الداخلية حسب إعدادات الخصوصية الخاصة به.',
     messagingSoon:
-      'المراسلة الداخلية الحقيقية تأتي في مرحلة لاحقة: الزر يجهّز المستلم فقط، ولا تُنشأ أي محادثة حقيقية بعد.',
+      'مراسلة داخلية حقيقية: الزر يفتح أو ينشئ المحادثة الخاصة مع هذا الشخص. المشاركون فقط يمكنهم قراءتها؛ الإدارة لا تملك أي وصول إليها.',
     contactAccepted: 'يقبل التواصل',
     contactRefused: 'لا يقبل التواصل',
     itsYou: 'هذا ملفك العام، كما يمكن للأعضاء الآخرين رؤيته حسب إعداداتك.',

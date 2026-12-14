@@ -40,8 +40,8 @@ import {
  * from profiles.role server-side, fields only when the person allows
  * them, message/contact buttons only when the server booleans say
  * so. Emails and phones are never returned by the backend and never
- * displayed. Internal messaging is a later lot: the message button
- * links to the messages route with the recipient prepared, with an
+ * displayed. Internal messaging is real since Lot E: the message
+ * button links to the messages route with the recipient prepared, with an
  * honest notice.
  */
 

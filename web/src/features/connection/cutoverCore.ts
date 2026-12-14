@@ -46,8 +46,6 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   academicStructure: 'supabase',
   notifications: 'supabase',
   assistant: 'supabase',
-  // Not yet cut over: no real tables yet (later backend lots). These
-  // stay on the labelled local demo store until their lot lands.
   // Cut over in Lot A (SQL 10+11: academic content, exam archive,
   // timetable, favourites). Requires the user to run SQL 10 then 11.
   documents: 'supabase',
@@ -68,7 +66,10 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   // only, no admin read path, reported-message snapshot moderation).
   // Requires the user to run SQL 10, 11, 12, 13, 14, then 15.
   messaging: 'supabase',
-  productivity: 'demo',
+  // Cut over in Lot F (SQL 16: owner-only tasks/notes/flashcards SRS/
+  // Pomodoro/calendar reminders/goals; admin gets 0 personal rows).
+  // Requires the user to run SQL 10..15, then 16.
+  productivity: 'supabase',
   clubs: 'demo',
   services: 'demo',
 }

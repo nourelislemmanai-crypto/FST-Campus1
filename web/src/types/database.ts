@@ -111,6 +111,29 @@ export type ModerationActionKind =
   | 'pinned'
   | 'unpinned'
 
+/* Lot F — productivity / revision (SQL 16). Strictly owner-only:
+   another user AND the admin get 0 rows on every table below; there
+   is no admin read path and no moderation exception. */
+export type StudyTaskPriority = 'low' | 'medium' | 'high'
+export type StudyTaskStatus = 'todo' | 'in_progress' | 'done'
+export type StudyTaskRecurrence = 'none' | 'daily' | 'weekly'
+export type PomodoroSessionType = 'focus' | 'short_break' | 'long_break'
+export type PomodoroSessionStatus =
+  | 'running'
+  | 'paused'
+  | 'completed'
+  | 'abandoned'
+export type CalendarReminderSource =
+  | 'task'
+  | 'timetable_entry'
+  | 'exam_paper'
+  | 'announcement'
+export type ProgressGoalMetric =
+  | 'tasks_completed'
+  | 'focus_minutes'
+  | 'cards_reviewed'
+  | 'notes_created'
+
 /* Lot B — results / grades (SQL 12). */
 export type GradeAssessmentType = 'ds' | 'tp' | 'exam' | 'other'
 export type GradeAssessmentStatus =
@@ -825,6 +848,158 @@ export type ModerationAuditRow = {
   total_count: number
 }
 
+export type StudyTask = {
+  id: string
+  user_id: string
+  subject_id: string | null
+  title: string
+  description: string | null
+  priority: StudyTaskPriority
+  status: StudyTaskStatus
+  due_at: string | null
+  reminder_at: string | null
+  reminder_sent_at: string | null
+  recurrence: StudyTaskRecurrence
+  recurrence_until: string | null
+  completed_at: string | null
+  spawned_next_task_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type StudyNote = {
+  id: string
+  user_id: string
+  subject_id: string | null
+  chapter_id: string | null
+  title: string
+  body: string
+  pinned: boolean
+  tags: string[]
+  created_at: string
+  updated_at: string
+}
+
+export type NoteAttachment = {
+  id: string
+  note_id: string
+  user_id: string
+  storage_path: string
+  file_name: string | null
+  file_size_bytes: number | null
+  mime_type: string | null
+  created_at: string
+}
+
+export type FlashcardDeck = {
+  id: string
+  user_id: string
+  subject_id: string | null
+  chapter_id: string | null
+  title: string
+  description: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Flashcard = {
+  id: string
+  deck_id: string
+  user_id: string
+  subject_id: string | null
+  front: string
+  back: string
+  position: number
+  ease_factor: number
+  interval_days: number
+  repetitions: number
+  lapses: number
+  due_at: string
+  last_reviewed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type FlashcardReview = {
+  id: string
+  card_id: string
+  user_id: string
+  quality: number
+  ease_factor_after: number
+  interval_days_after: number
+  repetitions_after: number
+  client_review_id: string
+  reviewed_at: string
+}
+
+export type PomodoroSettings = {
+  user_id: string
+  focus_minutes: number
+  short_break_minutes: number
+  long_break_minutes: number
+  cycles_before_long_break: number
+  created_at: string
+  updated_at: string
+}
+
+export type PomodoroSession = {
+  id: string
+  user_id: string
+  session_type: PomodoroSessionType
+  status: PomodoroSessionStatus
+  subject_id: string | null
+  task_id: string | null
+  deck_id: string | null
+  planned_seconds: number
+  accumulated_seconds: number
+  started_at: string
+  resumed_at: string | null
+  ended_at: string | null
+  client_session_id: string
+  created_at: string
+  updated_at: string
+}
+
+export type CalendarReminder = {
+  id: string
+  user_id: string
+  source_type: CalendarReminderSource
+  source_id: string
+  remind_at: string
+  sent_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type UserProgressGoal = {
+  id: string
+  user_id: string
+  subject_id: string | null
+  title: string
+  metric: ProgressGoalMetric
+  target_value: number
+  period_start: string
+  period_end: string
+  created_at: string
+  updated_at: string
+}
+
+/** Row of my_productivity_progress (SQL 16): separated indicators. */
+export type ProductivityProgress = {
+  tasks_total: number
+  tasks_done: number
+  tasks_open: number
+  tasks_overdue: number
+  notes_total: number
+  decks_total: number
+  cards_total: number
+  cards_due: number
+  cards_reviewed_total: number
+  focus_sessions_completed: number
+  focus_minutes_total: number
+  focus_minutes_7d: number
+}
+
 type TableDefinition<Row, Insert, Update> = {
   Row: Row
   Insert: Insert
@@ -1208,6 +1383,58 @@ export type Database = {
         },
         Record<string, never>
       >
+      /* Lot F: owner-only; SRS/session/reminder-sent columns are
+         RPC-only (not granted for direct writes in SQL 16). */
+      study_tasks: TableDefinition<
+        StudyTask,
+        { id?: string; user_id: string; subject_id?: string | null; title: string; description?: string | null; priority?: StudyTaskPriority; status?: StudyTaskStatus; due_at?: string | null; reminder_at?: string | null; recurrence?: StudyTaskRecurrence; recurrence_until?: string | null },
+        { subject_id?: string | null; title?: string; description?: string | null; priority?: StudyTaskPriority; status?: StudyTaskStatus; due_at?: string | null; reminder_at?: string | null; recurrence?: StudyTaskRecurrence; recurrence_until?: string | null }
+      >
+      study_notes: TableDefinition<
+        StudyNote,
+        { id?: string; user_id: string; subject_id?: string | null; chapter_id?: string | null; title: string; body?: string; pinned?: boolean; tags?: string[] },
+        { subject_id?: string | null; chapter_id?: string | null; title?: string; body?: string; pinned?: boolean; tags?: string[] }
+      >
+      note_attachments: TableDefinition<
+        NoteAttachment,
+        { id?: string; note_id: string; user_id: string; storage_path: string; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null },
+        Record<string, never>
+      >
+      flashcard_decks: TableDefinition<
+        FlashcardDeck,
+        { id?: string; user_id: string; subject_id?: string | null; chapter_id?: string | null; title: string; description?: string | null },
+        { subject_id?: string | null; chapter_id?: string | null; title?: string; description?: string | null }
+      >
+      flashcards: TableDefinition<
+        Flashcard,
+        { id?: string; deck_id: string; user_id: string; subject_id?: string | null; front: string; back: string; position?: number },
+        { subject_id?: string | null; front?: string; back?: string; position?: number }
+      >
+      flashcard_reviews: TableDefinition<
+        FlashcardReview,
+        Record<string, never>,
+        Record<string, never>
+      >
+      pomodoro_settings: TableDefinition<
+        PomodoroSettings,
+        { user_id: string; focus_minutes?: number; short_break_minutes?: number; long_break_minutes?: number; cycles_before_long_break?: number },
+        { focus_minutes?: number; short_break_minutes?: number; long_break_minutes?: number; cycles_before_long_break?: number }
+      >
+      pomodoro_sessions: TableDefinition<
+        PomodoroSession,
+        Record<string, never>,
+        Record<string, never>
+      >
+      calendar_reminders: TableDefinition<
+        CalendarReminder,
+        { id?: string; user_id: string; source_type: CalendarReminderSource; source_id: string; remind_at: string },
+        { remind_at?: string }
+      >
+      user_progress_goals: TableDefinition<
+        UserProgressGoal,
+        { id?: string; user_id: string; subject_id?: string | null; title: string; metric: ProgressGoalMetric; target_value: number; period_start: string; period_end: string },
+        { subject_id?: string | null; title?: string; metric?: ProgressGoalMetric; target_value?: number; period_start?: string; period_end?: string }
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -1451,6 +1678,37 @@ export type Database = {
         Args: Record<string, never>
         Returns: number
       }
+      review_flashcard: {
+        Args: {
+          p_card_id: string
+          p_quality: number
+          p_client_review_id: string
+        }
+        Returns: Flashcard
+      }
+      complete_study_task: {
+        Args: { p_task_id: string; p_completed?: boolean }
+        Returns: StudyTask
+      }
+      start_pomodoro_session: {
+        Args: {
+          p_client_session_id: string
+          p_session_type?: PomodoroSessionType
+          p_planned_seconds?: number
+          p_subject_id?: string | null
+          p_task_id?: string | null
+          p_deck_id?: string | null
+        }
+        Returns: PomodoroSession
+      }
+      set_pomodoro_session_state: {
+        Args: { p_session_id: string; p_action: string }
+        Returns: PomodoroSession
+      }
+      my_productivity_progress: {
+        Args: Record<string, never>
+        Returns: ProductivityProgress
+      }
     }
     Enums: {
       user_role: UserRole
@@ -1481,6 +1739,13 @@ export type Database = {
       conversation_type: ConversationType
       conversation_participant_role: ConversationParticipantRole
       message_reaction_kind: MessageReactionKind
+      study_task_priority: StudyTaskPriority
+      study_task_status: StudyTaskStatus
+      study_task_recurrence: StudyTaskRecurrence
+      pomodoro_session_type: PomodoroSessionType
+      pomodoro_session_status: PomodoroSessionStatus
+      calendar_reminder_source: CalendarReminderSource
+      progress_goal_metric: ProgressGoalMetric
     }
     CompositeTypes: Record<string, never>
   }

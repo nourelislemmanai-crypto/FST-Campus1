@@ -842,6 +842,7 @@ function Thread({
   const [managing, setManaging] = useState(false)
   const [threadQuery, setThreadQuery] = useState('')
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({})
+  const [loadedAt, setLoadedAt] = useState('')
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set())
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const conversationId = row.conversation_id
@@ -894,6 +895,7 @@ function Thread({
         }
       })
       setLoading(false)
+      setLoadedAt(new Date().toISOString())
       const [reactionsResult, profilesResult, blocksResult] =
         await Promise.all([
           listMessageReactions(page.map((m) => m.id)),
@@ -934,8 +936,13 @@ function Thread({
   )
 
   useEffect(() => {
-    setLoading(true)
-    void load()
+    let cancelled = false
+    void (async () => {
+      if (!cancelled) await load()
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [load, refreshKey])
 
   const markedForRef = useRef<string | null>(null)
@@ -1079,7 +1086,7 @@ function Thread({
     return <DemoError onRetry={() => void load()} />
   }
 
-  const nowIso = new Date().toISOString()
+  const nowIso = loadedAt || '1970-01-01T00:00:00.000Z'
 
   return (
     <Card className="flex min-h-[540px] flex-col p-0">
@@ -1570,11 +1577,14 @@ export function RealMessages() {
   const [mobileThread, setMobileThread] = useState(
     searchParams.get('conversation') !== null,
   )
-  const [newOpen, setNewOpen] = useState(false)
-  const [newMode, setNewMode] = useState<'direct' | 'group'>('direct')
-  const [newCommunityGroupId, setNewCommunityGroupId] = useState<string | null>(
-    null,
+  const [newOpen, setNewOpen] = useState(
+    searchParams.get('communityGroup') !== null,
   )
+  const [newMode, setNewMode] = useState<'direct' | 'group'>(
+    searchParams.get('communityGroup') !== null ? 'group' : 'direct',
+  )
+  const [newCommunityGroupId, setNewCommunityGroupId] =
+    useState<string | null>(searchParams.get('communityGroup'))
   const [refreshKey, setRefreshKey] = useState(0)
   const [extraRow, setExtraRow] = useState<MyConversationRow | null>(null)
   const [realtimeStatus, setRealtimeStatus] =
@@ -1605,10 +1615,7 @@ export function RealMessages() {
   }, [ctx.userId, query, view])
 
   useEffect(() => {
-    if (!ctx.userId) {
-      setLoading(false)
-      return
-    }
+    if (!ctx.userId) return
     const timer = window.setTimeout(() => void loadInbox(), query ? 250 : 0)
     return () => window.clearTimeout(timer)
   }, [loadInbox, query, ctx.userId, refreshKey])
@@ -1644,9 +1651,6 @@ export function RealMessages() {
   // with the link preset (membership enforced server-side).
   useEffect(() => {
     if (!ctx.userId || !communityGroupParam) return
-    setNewMode('group')
-    setNewCommunityGroupId(communityGroupParam)
-    setNewOpen(true)
     const next = new URLSearchParams(searchParams)
     next.delete('communityGroup')
     setSearchParams(next, { replace: true })
@@ -1674,22 +1678,6 @@ export function RealMessages() {
     return () => window.clearInterval(timer)
   }, [ctx.userId, realtimeStatus])
 
-  if (!ctx.session || !ctx.userId) {
-    return (
-      <Card className="p-6 text-center">
-        <p className="text-sm leading-7 text-campus-navy/70">
-          {ctx.copy.loginNote}
-        </p>
-        <Link
-          to="/auth/login"
-          className="mt-4 inline-flex rounded-xl bg-campus-navy px-4 py-2.5 text-sm font-semibold text-white"
-        >
-          {ctx.copy.login}
-        </Link>
-      </Card>
-    )
-  }
-
   // Deep-linked conversation may sit outside the current view/page:
   // look it up in both views before declaring it unavailable. The RPC
   // only ever returns the caller's own conversations.
@@ -1711,6 +1699,22 @@ export function RealMessages() {
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.userId, selectedId, loading, rows])
+
+  if (!ctx.session || !ctx.userId) {
+    return (
+      <Card className="p-6 text-center">
+        <p className="text-sm leading-7 text-campus-navy/70">
+          {ctx.copy.loginNote}
+        </p>
+        <Link
+          to="/auth/login"
+          className="mt-4 inline-flex rounded-xl bg-campus-navy px-4 py-2.5 text-sm font-semibold text-white"
+        >
+          {ctx.copy.login}
+        </Link>
+      </Card>
+    )
+  }
 
   const selected =
     rows.find((row) => row.conversation_id === selectedId) ??

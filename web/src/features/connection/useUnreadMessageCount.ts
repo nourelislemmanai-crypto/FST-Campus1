@@ -21,10 +21,7 @@ export function useUnreadMessageCount(): number {
   const real = isRealModule('messaging')
 
   useEffect(() => {
-    if (!real || !userId) {
-      setCount(0)
-      return
-    }
+    if (!real || !userId) return
     let cancelled = false
     void (async () => {
       const result = await getMyUnreadMessageCount()

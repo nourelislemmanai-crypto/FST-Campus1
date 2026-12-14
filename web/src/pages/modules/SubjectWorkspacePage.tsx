@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Card } from '../../components/ui/Card'
 import { DemoPage } from '../../components/demo/DemoPage'
 import { DemoEmpty, DemoError, DemoLoading } from '../../components/demo/States'
@@ -309,8 +310,8 @@ function DemoSubjectWorkspacePage() {
       }
       description={copy.courses.workspaceHint}
       actions={
-        <Link to="/cours">
-          <Button variant="outline">{copy.courses.backToCourses}</Button>
+        <Link to="/cours" className={buttonStyles({ variant: 'outline' })}>
+          {copy.courses.backToCourses}
         </Link>
       }
     >
@@ -325,7 +326,7 @@ function DemoSubjectWorkspacePage() {
         />
       ) : (
         <>
-          <nav aria-label="breadcrumb">
+          <nav aria-label={language === 'ar' ? 'مسار التنقل' : "Fil d'Ariane"}>
             <ol className="flex flex-wrap items-center gap-1.5 text-sm">
               <li>
                 <Link
@@ -528,10 +529,12 @@ function DemoSubjectWorkspacePage() {
                                 </div>
                                 <Link
                                   to={`/modules/exams?subject=${subject.id}`}
+                                  className={buttonStyles({
+                                    variant: 'outline',
+                                    size: 'sm',
+                                  })}
                                 >
-                                  <Button variant="outline" size="sm">
-                                    {copy.dashboards.viewAll}
-                                  </Button>
+                                  {copy.dashboards.viewAll}
                                 </Link>
                               </li>
                             ))}
@@ -686,10 +689,14 @@ function DemoSubjectWorkspacePage() {
                                   {copy.courses.correctionUnavailable}
                                 </p>
                               </div>
-                              <Link to={`/modules/exams?subject=${subject.id}`}>
-                                <Button variant="outline" size="sm">
-                                  {copy.dashboards.viewAll}
-                                </Button>
+                              <Link
+                                to={`/modules/exams?subject=${subject.id}`}
+                                className={buttonStyles({
+                                  variant: 'outline',
+                                  size: 'sm',
+                                })}
+                              >
+                                {copy.dashboards.viewAll}
                               </Link>
                             </li>
                           ))}

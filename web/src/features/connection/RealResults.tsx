@@ -329,6 +329,7 @@ function AssessmentForm({
         <FormField
           label={copy.form.titleAr}
           value={input.titleAr}
+          dir="rtl"
           onChange={(event) => set({ titleAr: event.target.value })}
         />
         <SelectField

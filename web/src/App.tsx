@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import {
   BrowserRouter,
   HashRouter,
+  Navigate,
   Route,
   Routes,
 } from 'react-router-dom'
@@ -196,9 +197,12 @@ function App() {
                 path="espace/etudiant"
                 element={<StudentDashboardPage />}
               />
+              {/* Canonical notifications live at /modules/notifications
+                  (the nav target); keep this legacy path as a redirect
+                  instead of a second, unlinked copy of the page. */}
               <Route
                 path="espace/etudiant/notifications"
-                element={<NotificationsPage />}
+                element={<Navigate to="/modules/notifications" replace />}
               />
             </Route>
           </Route>

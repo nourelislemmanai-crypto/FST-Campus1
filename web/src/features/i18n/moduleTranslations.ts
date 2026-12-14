@@ -1,6 +1,6 @@
 /**
- * Shared module ids and phases for the module registry
- * (`config/modules.ts`) and the demo registry (`features/demo/modules.ts`).
+ * Shared module ids and phases for the demo registry
+ * (`features/demo/modules.ts`).
  *
  * The module titles and descriptions themselves live in the demo copy
  * (`features/i18n/demoTranslations.ts`, one section per module, reached

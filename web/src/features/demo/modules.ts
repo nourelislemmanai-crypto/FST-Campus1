@@ -29,7 +29,7 @@ export type DemoModuleId =
   | 'lostFound'
   | 'internships'
   | 'clubs'
-  // Single shared id with the main registry (config/modules.ts):
+  // Single shared id with the cutover registry:
   // the campus map is 'campusMap' everywhere, path /modules/map.
   | 'campusMap'
   | 'assistant'

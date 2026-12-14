@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { buttonStyles } from '../../components/ui/buttonStyles'
 import { FormField } from '../../components/ui/FormField'
 import { SelectField } from '../../components/demo/Fields'
 import { DemoFilterSelect, DemoToolbar } from '../../components/demo/DemoToolbar'
@@ -507,15 +508,17 @@ function DemoTimetablePage() {
             ))}
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link to={`/cours/${detail.subjectId}`}>
-              <Button variant="outline" size="sm">
-                {copy.courses.workspaceTitle} →
-              </Button>
+            <Link
+              to={`/cours/${detail.subjectId}`}
+              className={buttonStyles({ variant: 'outline', size: 'sm' })}
+            >
+              {copy.courses.workspaceTitle} →
             </Link>
-            <Link to={`/modules/documents?subject=${detail.subjectId}`}>
-              <Button variant="outline" size="sm">
-                {copy.courses.viewSubjectDocuments} →
-              </Button>
+            <Link
+              to={`/modules/documents?subject=${detail.subjectId}`}
+              className={buttonStyles({ variant: 'outline', size: 'sm' })}
+            >
+              {copy.courses.viewSubjectDocuments} →
             </Link>
           </div>
           </>

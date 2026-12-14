@@ -414,6 +414,7 @@ function BilingualFields({
         <FormField
           label={nameLabels ? copy.nameAr : copy.titleAr}
           value={nameAr}
+          dir="rtl"
           onChange={(event) => onChange({ nameAr: event.target.value })}
           required
         />
@@ -428,6 +429,7 @@ function BilingualFields({
       <TextareaField
         label={copy.descriptionAr}
         value={descriptionAr}
+        dir="rtl"
         rows={3}
         onChange={(event) => onChange({ descriptionAr: event.target.value })}
         required
@@ -1418,6 +1420,7 @@ export function RealClubs() {
               <FormField
                 label={copy.meetingInfoAr}
                 value={clubEditor.draft.meetingInfoAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setClubEditor((current) =>
                     current
@@ -1556,6 +1559,7 @@ export function RealClubs() {
               <FormField
                 label={copy.locationAr}
                 value={eventEditor.draft.locationAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEventEditor((current) =>
                     current
@@ -2012,6 +2016,7 @@ export function RealLostFound() {
               <FormField
                 label={copy.titleAr}
                 value={editor.draft.titleAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -2037,6 +2042,7 @@ export function RealLostFound() {
             <TextareaField
               label={copy.descriptionAr}
               value={editor.draft.descriptionAr ?? ''}
+              dir="rtl"
               rows={3}
               onChange={(event) =>
                 setEditor((current) =>
@@ -2061,6 +2067,7 @@ export function RealLostFound() {
               <FormField
                 label={copy.locationAr}
                 value={editor.draft.locationAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -2490,6 +2497,7 @@ export function RealInternships() {
               <FormField
                 label={copy.organizationAr}
                 value={editor.draft.organizationAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -2512,6 +2520,7 @@ export function RealInternships() {
               <FormField
                 label={copy.locationAr}
                 value={editor.draft.locationAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -2967,6 +2976,7 @@ export function RealServices() {
               <FormField
                 label={copy.locationAr}
                 value={editor.draft.locationAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -2989,6 +2999,7 @@ export function RealServices() {
               <FormField
                 label={copy.openingHoursAr}
                 value={editor.draft.openingHoursAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -3385,6 +3396,7 @@ export function RealCampusMap() {
               <FormField
                 label={copy.nameAr}
                 value={editor.draft.nameAr}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -3410,6 +3422,7 @@ export function RealCampusMap() {
             <TextareaField
               label={copy.descriptionAr}
               value={editor.draft.descriptionAr ?? ''}
+              dir="rtl"
               rows={2}
               onChange={(event) =>
                 setEditor((current) =>
@@ -3472,6 +3485,7 @@ export function RealCampusMap() {
               <FormField
                 label={copy.buildingAr}
                 value={editor.draft.buildingAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current
@@ -3558,6 +3572,7 @@ export function RealCampusMap() {
               <FormField
                 label={copy.accessibilityAr}
                 value={editor.draft.accessibilityAr ?? ''}
+                dir="rtl"
                 onChange={(event) =>
                   setEditor((current) =>
                     current

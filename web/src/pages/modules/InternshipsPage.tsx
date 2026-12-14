@@ -18,6 +18,10 @@ import type {
   InternshipType,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { campusLifeCopy } from '../../features/connection/campusLifeCopy'
+import { RealInternships } from '../../features/connection/RealCampusLife'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface InternshipDraft {
   titleFr: string
@@ -47,7 +51,7 @@ const emptyDraft = (): InternshipDraft => ({
   remote: false,
 })
 
-export default function InternshipsPage() {
+function DemoInternshipsPage() {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('internships')
   const [search, setSearch] = useState('')
@@ -451,4 +455,19 @@ export default function InternshipsPage() {
       />
     </DemoPage>
   )
+}
+
+export default function InternshipsPage() {
+  const { language } = useDemoCopy()
+  const copy = campusLifeCopy[language]
+  // Lot G cut-over: real mode serves Supabase campus life (SQL 17),
+  // never the demo store. Demo Mode keeps the labelled local demo.
+  if (isRealModule('internships')) {
+    return (
+      <RealPage title={copy.internshipsTitle} description={copy.internshipsDescription}>
+        <RealInternships />
+      </RealPage>
+    )
+  }
+  return <DemoInternshipsPage />
 }

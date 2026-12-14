@@ -19,6 +19,10 @@ import {
 } from '../../features/demo/officialLinks'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../utils/cn'
+import { isRealModule } from '../../features/connection/cutover'
+import { campusLifeCopy } from '../../features/connection/campusLifeCopy'
+import { RealServices } from '../../features/connection/RealCampusLife'
+import { RealPage } from '../../features/connection/RealPage'
 
 /**
  * Student Services — mostly demo information, with two verified
@@ -28,7 +32,7 @@ import { cn } from '../../utils/cn'
  * demo placeholder: no real opening hours, procedure or contact is
  * shown for the library / guidance sections.
  */
-export default function ServicesPage() {
+function DemoServicesPage() {
   const { language, copy } = useDemoCopy()
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
@@ -309,4 +313,19 @@ export default function ServicesPage() {
       </section>
     </DemoPage>
   )
+}
+
+export default function ServicesPage() {
+  const { language } = useDemoCopy()
+  const copy = campusLifeCopy[language]
+  // Lot G cut-over: real mode serves Supabase campus life (SQL 17),
+  // never the demo store. Demo Mode keeps the labelled local demo.
+  if (isRealModule('services')) {
+    return (
+      <RealPage title={copy.servicesTitle} description={copy.servicesDescription}>
+        <RealServices />
+      </RealPage>
+    )
+  }
+  return <DemoServicesPage />
 }

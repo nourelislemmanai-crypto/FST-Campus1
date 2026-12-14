@@ -19,6 +19,10 @@ import type {
   LostFoundType,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { campusLifeCopy } from '../../features/connection/campusLifeCopy'
+import { RealLostFound } from '../../features/connection/RealCampusLife'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface LostFoundDraft {
   titleFr: string
@@ -55,7 +59,7 @@ const emptyDraft = (): LostFoundDraft => ({
   contact: '',
 })
 
-export default function LostFoundPage() {
+function DemoLostFoundPage() {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('lostFound')
   const [search, setSearch] = useState('')
@@ -521,4 +525,19 @@ export default function LostFoundPage() {
       />
     </DemoPage>
   )
+}
+
+export default function LostFoundPage() {
+  const { language } = useDemoCopy()
+  const copy = campusLifeCopy[language]
+  // Lot G cut-over: real mode serves Supabase campus life (SQL 17),
+  // never the demo store. Demo Mode keeps the labelled local demo.
+  if (isRealModule('lostFound')) {
+    return (
+      <RealPage title={copy.lostFoundTitle} description={copy.lostFoundDescription}>
+        <RealLostFound />
+      </RealPage>
+    )
+  }
+  return <DemoLostFoundPage />
 }

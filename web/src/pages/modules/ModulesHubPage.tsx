@@ -14,9 +14,41 @@ import {
   resetDemoData,
 } from '../../features/demo/store'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import {
+  moduleSource,
+  type ModuleId,
+} from '../../features/connection/cutover'
+import { connectionCopy } from '../../features/connection/copy'
+
+// Demo-hub id -> cutover ModuleId (Lot G completes the mapping: every
+// hub module now resolves to a real declared source).
+const HUB_MODULE_IDS: Record<string, ModuleId> = {
+  announcements: 'announcements',
+  structure: 'academicStructure',
+  documents: 'documents',
+  timetable: 'timetable',
+  resources: 'resources',
+  results: 'results',
+  exams: 'exams',
+  lostFound: 'lostFound',
+  internships: 'internships',
+  clubs: 'clubs',
+  campusMap: 'campusMap',
+  assistant: 'assistant',
+  planner: 'productivity',
+  notes: 'productivity',
+  flashcards: 'productivity',
+  calendar: 'productivity',
+  services: 'services',
+  community: 'community',
+  messages: 'messaging',
+  notifications: 'notifications',
+  favourites: 'documents',
+}
 
 export default function ModulesHubPage() {
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
+  const realCopy = connectionCopy[language]
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [resetDone, setResetDone] = useState(false)
   const [hasChanges, setHasChanges] = useState(() => hasLocalDemoChanges())
@@ -97,8 +129,21 @@ export default function ModulesHubPage() {
                     <span className="flex size-12 items-center justify-center rounded-2xl bg-campus-blue/10 text-campus-blue transition-colors group-hover:bg-campus-navy group-hover:text-white">
                       <Icon className="size-6" />
                     </span>
-                    <span className="text-xs font-bold tabular-nums text-campus-navy/25">
-                      {String(index + 1).padStart(2, '0')}
+                    <span className="flex items-center gap-2">
+                      {(() => {
+                        const moduleId = HUB_MODULE_IDS[module.id]
+                        const source = moduleId
+                          ? moduleSource(moduleId)
+                          : null
+                        return source?.effective === 'supabase' ? (
+                          <Badge tone="teal">{realCopy.realBadge}</Badge>
+                        ) : (
+                          <Badge tone="neutral">{copy.common.demoBadge}</Badge>
+                        )
+                      })()}
+                      <span className="text-xs font-bold tabular-nums text-campus-navy/25">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
                     </span>
                   </div>
                   <h2 className="mt-4 text-lg font-bold tracking-tight text-campus-navy rtl:tracking-normal">

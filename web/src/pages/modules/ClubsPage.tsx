@@ -22,6 +22,10 @@ import {
 } from '../../components/demo/OfficialLinks'
 import type { CampusEvent, Club, ClubCategory } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { campusLifeCopy } from '../../features/connection/campusLifeCopy'
+import { RealClubs } from '../../features/connection/RealCampusLife'
+import { RealPage } from '../../features/connection/RealPage'
 
 type ClubsTab = 'clubs' | 'events'
 
@@ -67,7 +71,7 @@ const emptyEvent = (): EventDraft => ({
   seats: '20',
 })
 
-export default function ClubsPage() {
+function DemoClubsPage() {
   const { language, copy } = useDemoCopy()
   const clubs = useDemoCollection('clubs')
   const events = useDemoCollection('events')
@@ -815,4 +819,19 @@ export default function ClubsPage() {
       />
     </DemoPage>
   )
+}
+
+export default function ClubsPage() {
+  const { language } = useDemoCopy()
+  const copy = campusLifeCopy[language]
+  // Lot G cut-over: real mode serves Supabase campus life (SQL 17),
+  // never the demo store. Demo Mode keeps the labelled local demo.
+  if (isRealModule('clubs')) {
+    return (
+      <RealPage title={copy.clubsTitle} description={copy.clubsDescription}>
+        <RealClubs />
+      </RealPage>
+    )
+  }
+  return <DemoClubsPage />
 }

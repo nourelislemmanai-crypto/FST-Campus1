@@ -31,6 +31,7 @@ import { WidgetCard } from './DashboardWidgets'
 import { isRealModule } from '../../features/connection/cutover'
 import { communityCopy } from '../../features/connection/communityCopy'
 import { RecentDiscussionsReal } from '../../features/connection/RealCommunity'
+import { RealClubsWidget } from '../../features/connection/RealCampusLife'
 import {
   RealCalendarWidget,
   RealFlashcardsWidget,
@@ -903,7 +904,7 @@ export function QuickResourcesWidget() {
  * with their member count and the same join/leave toggle as the Clubs
  * module (updates the local demo store).
  */
-export function ClubsWidget() {
+function DemoClubsWidget() {
   const { language, copy } = useDemoCopy()
   const clubs = useDemoCollection('clubs')
   const items = clubs.items.slice(0, 2)
@@ -1104,4 +1105,11 @@ export function MonthCalendarWidget() {
   // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
   if (isRealModule('productivity')) return <RealMonthCalendarWidget />
   return <DemoMonthCalendarWidget />
+}
+
+export function ClubsWidget() {
+  // Lot G: real mode shows the member's real clubs + upcoming club
+  // events (SQL 17); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('clubs')) return <RealClubsWidget />
+  return <DemoClubsWidget />
 }

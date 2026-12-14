@@ -16,6 +16,10 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { MapLocation, MapLocationType } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { campusLifeCopy } from '../../features/connection/campusLifeCopy'
+import { RealCampusMap } from '../../features/connection/RealCampusLife'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface MapDraft {
   nameFr: string
@@ -55,7 +59,7 @@ const markerTone: Record<MapLocationType, string> = {
   landmark: 'bg-campus-navy',
 }
 
-export default function CampusMapPage() {
+function DemoCampusMapPage() {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('mapLocations')
   const [search, setSearch] = useState('')
@@ -483,4 +487,19 @@ export default function CampusMapPage() {
       />
     </DemoPage>
   )
+}
+
+export default function CampusMapPage() {
+  const { language } = useDemoCopy()
+  const copy = campusLifeCopy[language]
+  // Lot G cut-over: real mode serves Supabase campus life (SQL 17),
+  // never the demo store. Demo Mode keeps the labelled local demo.
+  if (isRealModule('campusMap')) {
+    return (
+      <RealPage title={copy.mapTitle} description={copy.mapDescription}>
+        <RealCampusMap />
+      </RealPage>
+    )
+  }
+  return <DemoCampusMapPage />
 }

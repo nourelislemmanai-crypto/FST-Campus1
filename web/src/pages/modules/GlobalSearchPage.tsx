@@ -22,6 +22,11 @@ import type {
   CommunityGroupListRow,
   CommunityPostSearchRow,
 } from '../../types/database'
+import { campusLifeCopy } from '../../features/connection/campusLifeCopy'
+import {
+  searchCampusLife,
+  type CampusLifeSearchResult,
+} from '../../features/connection/campusLifeService'
 
 /**
  * Lot 9 — global search (`/recherche?q=…`). Demo-scoped and
@@ -62,6 +67,14 @@ export default function GlobalSearchPage() {
   const reload = () => collections.forEach((collection) => collection.reload())
 
   const realCommunity = isRealModule('community')
+  // Lot G: in real mode campus-life results come from Supabase
+  // (published/open only); the demo collections are excluded below.
+  const realCampusLife =
+    isRealModule('clubs') &&
+    isRealModule('services') &&
+    isRealModule('lostFound') &&
+    isRealModule('internships') &&
+    isRealModule('campusMap')
 
   const results = useMemo(
     () =>
@@ -78,11 +91,11 @@ export default function GlobalSearchPage() {
           groupMemberships: memberships.items,
           userBlocks: blocks.items,
           privacySettings: privacy.items,
-          clubs: clubs.items,
-          events: events.items,
-          lostFound: lostFound.items,
-          internships: internships.items,
-          mapLocations: mapLocations.items,
+          clubs: realCampusLife ? [] : clubs.items,
+          events: realCampusLife ? [] : events.items,
+          lostFound: realCampusLife ? [] : lostFound.items,
+          internships: realCampusLife ? [] : internships.items,
+          mapLocations: realCampusLife ? [] : mapLocations.items,
         },
         copy,
         language,
@@ -92,6 +105,7 @@ export default function GlobalSearchPage() {
     [
       query, copy, language, sessionProfileId, role, isDemoAdmin,
       realCommunity,
+      realCampusLife,
       announcements.items, subjects.items, resources.items, documents.items,
       exams.items, posts.items, groups.items, memberships.items, blocks.items,
       privacy.items, clubs.items, events.items, lostFound.items,
@@ -135,6 +149,25 @@ export default function GlobalSearchPage() {
       window.clearTimeout(timer)
     }
   }, [realCommunity, trimmed])
+
+  const campusCopy = campusLifeCopy[language]
+  const [realCampusResults, setRealCampusResults] = useState<
+    CampusLifeSearchResult[]
+  >([])
+  useEffect(() => {
+    if (!realCampusLife || trimmed.length < 2) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const result = await searchCampusLife(trimmed)
+        if (!cancelled) setRealCampusResults(result.data ?? [])
+      })()
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [realCampusLife, trimmed])
 
   return (
     <DemoPage
@@ -212,6 +245,34 @@ export default function GlobalSearchPage() {
                     </h3>
                     <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">
                       {group.description ?? ''}
+                    </p>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {realCampusLife && trimmed.length >= 2 && realCampusResults.length > 0 ? (
+        <div className="mt-6">
+          <h2 className="text-base font-bold text-campus-navy">
+            {campusCopy.clubsTitle} · {campusCopy.servicesTitle}
+          </h2>
+          <ul className="mt-3 grid gap-4 md:grid-cols-2">
+            {realCampusResults.map((result) => (
+              <li key={`${result.kind}-${result.id}`}>
+                <Link
+                  to={result.path}
+                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                >
+                  <Card className="h-full p-5 transition-colors hover:border-campus-blue/40">
+                    <Badge tone="teal">{campusCopy.searchKinds[result.kind]}</Badge>
+                    <h3 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                      {language === 'ar' ? result.titleAr : result.titleFr}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">
+                      {language === 'ar' ? result.detailAr : result.detailFr}
                     </p>
                   </Card>
                 </Link>

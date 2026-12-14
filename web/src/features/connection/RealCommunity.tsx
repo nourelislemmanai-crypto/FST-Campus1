@@ -1628,10 +1628,28 @@ function CreateGroupForm({
     if (role === 'student') return ['revision'] as CommunityGroupType[]
     return [] as CommunityGroupType[]
   }, [ctx.role])
+  // Types that require reference data which does not exist yet
+  // (no subjects / academic groups in the real base) are hidden
+  // instead of failing with a generic error at submit time.
+  const availableTypes = creatable.filter((groupType) => {
+    if (groupType === 'subject' || groupType === 'exam_revision') {
+      return subjects.some((subject) => subject.is_active)
+    }
+    if (groupType === 'class') {
+      return (structure?.groups ?? []).length > 0
+    }
+    if (groupType === 'specialty') {
+      return (structure?.departments ?? []).length > 0
+    }
+    if (groupType === 'level') {
+      return (structure?.levels ?? []).length > 0
+    }
+    return true
+  })
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [type, setType] = useState<CommunityGroupType>(
-    creatable[0] ?? 'revision',
+    availableTypes[0] ?? 'revision',
   )
   const [visibility, setVisibility] =
     useState<GroupInput['visibility']>('public')
@@ -1658,8 +1676,13 @@ function CreateGroupForm({
       examSession: examSession || null,
       endsAt: endsAt || null,
     }
-    if (validateGroupInput(input, ctx.role).length > 0) {
-      setError(ctx.copy.genericError)
+    const validationErrors = validateGroupInput(input, ctx.role)
+    if (validationErrors.length > 0) {
+      setError(
+        validationErrors.includes('subjectId')
+          ? ctx.copy.subjectRequiredForGroup
+          : ctx.copy.groupValidationError,
+      )
       return
     }
     setBusy(true)
@@ -1710,7 +1733,7 @@ function CreateGroupForm({
             onChange={(event) =>
               setType(event.target.value as CommunityGroupType)
             }
-            options={creatable.map((value) => ({
+            options={availableTypes.map((value) => ({
               value,
               label: ctx.copy.groupTypes[value],
             }))}
@@ -1809,9 +1832,9 @@ function CreateGroupForm({
               onChange={(event) => setExamSession(event.target.value)}
               options={[
                 { value: '', label: ctx.copy.selectPlaceholder },
-                { value: 'normal', label: 'Normale' },
-                { value: 'principal', label: 'Principale' },
-                { value: 'rattrapage', label: 'Rattrapage' },
+                { value: 'normal', label: ctx.copy.examSessions.normal },
+                { value: 'principal', label: ctx.copy.examSessions.principal },
+                { value: 'rattrapage', label: ctx.copy.examSessions.rattrapage },
               ]}
             />
             <FormField

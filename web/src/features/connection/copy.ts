@@ -93,7 +93,7 @@ export const connectionCopy = {
       cancel: 'Annuler',
       deleteConfirm: 'Supprimer définitivement cet élément réel ?',
       noPermission:
-        "Lecture seule : la gestion de la structure réelle requiert la permission « manage_academic_structure ».",
+        "Lecture seule : la structure est gérée par l’administration de la faculté.",
       validation:
         'Code et noms français/arabe requis (code département : majuscules, chiffres, - ou _).',
     },
@@ -110,9 +110,9 @@ export const connectionCopy = {
       open: 'Ouvrir',
     },
     assistant: {
-      status: 'Fonction serveur déployée (OpenRouter gratuit) — test API réel en attente de confirmation',
+      status: 'Assistant FSTSBZ Campus',
       description:
-        "Assistant connecté à la fonction serveur : les réponses factuelles exigent une source vérifiée, sinon l'assistant refuse d'inventer. Aucune clé n'est présente dans le navigateur.",
+        "Posez vos questions en français, en arabe ou en darija. Pour les informations de la faculté, l’assistant répond uniquement à partir de sources vérifiées et les cite ; sans source, il le dit honnêtement au lieu d’inventer.",
       placeholder: 'Posez votre question (français, arabe ou darija)…',
       send: 'Envoyer',
       sending: 'Envoi…',
@@ -122,7 +122,7 @@ export const connectionCopy = {
       modeRefused: 'Refus honnête (pas de source vérifiée)',
       modeDegraded: 'Service dégradé',
       unavailable:
-        "L'assistant serveur est indisponible pour le moment (secret fournisseur non confirmé ou fournisseur injoignable). Réessayez plus tard ; aucune réponse n'a été inventée.",
+        "L’assistant est indisponible pour le moment. Réessayez dans quelques instants ; aucune réponse n’a été inventée.",
       loginRequired:
         "Connectez-vous pour utiliser l'assistant : les appels exigent un compte authentifié.",
       clear: 'Effacer la conversation',
@@ -213,7 +213,7 @@ export const connectionCopy = {
       cancel: 'إلغاء',
       deleteConfirm: 'حذف هذا العنصر الحقيقي نهائيًا؟',
       noPermission:
-        'القراءة فقط: إدارة الهيكل الحقيقي تتطلب صلاحية «manage_academic_structure».',
+        'القراءة فقط: الهيكل تديره إدارة الكلية.',
       validation:
         'الرمز والاسمان بالفرنسية والعربية مطلوبة (رمز القسم: حروف كبيرة وأرقام و- أو _).',
     },
@@ -229,9 +229,9 @@ export const connectionCopy = {
       open: 'فتح',
     },
     assistant: {
-      status: 'وظيفة الخادم منشورة (OpenRouter المجاني) — اختبار API الحقيقي بانتظار التأكيد',
+      status: 'مساعد FSTSBZ Campus',
       description:
-        'مساعد متصل بوظيفة الخادم: الإجابات الواقعية تتطلب مصدرًا موثّقًا، وإلا يرفض المساعد الاختراع. لا مفتاح في المتصفح.',
+        'اطرح أسئلتك بالفرنسية أو العربية أو الدارجة. بخصوص معلومات الكلية، يجيب المساعد فقط انطلاقًا من مصادر موثّقة ويذكرها؛ وبدون مصدر يقول ذلك بصدق بدل الاختراع.',
       placeholder: 'اطرح سؤالك (بالفرنسية أو العربية أو الدارجة)…',
       send: 'إرسال',
       sending: 'جارٍ الإرسال…',
@@ -241,7 +241,7 @@ export const connectionCopy = {
       modeRefused: 'رفض صادق (لا مصدر موثّق)',
       modeDegraded: 'خدمة متدهورة',
       unavailable:
-        'مساعد الخادم غير متاح حاليًا (الوظيفة غير منشورة أو المزوّد لا يستجيب). حاول لاحقًا؛ لم تُخترع أي إجابة.',
+        'المساعد غير متاح حاليًا. حاول بعد لحظات؛ لم تُخترع أي إجابة.',
       loginRequired: 'سجّل الدخول لاستعمال المساعد: المكالمات تتطلب حسابًا مصدّقًا.',
       clear: 'مسح المحادثة',
       charLimit: 'حرف كحد أقصى',

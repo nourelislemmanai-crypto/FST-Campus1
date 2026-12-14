@@ -155,7 +155,7 @@ export function RealNotifications() {
               className={`p-5 ${item.is_read ? 'opacity-75' : ''}`}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="blue">{item.type}</Badge>
+                <Badge tone="blue">{consolidationCopy[language].notificationTypes[item.type] ?? item.type}</Badge>
                 {!item.is_read ? (
                   <Badge tone="accent">{copy.notifications.unread}</Badge>
                 ) : null}

@@ -366,6 +366,7 @@ function RealGlobalSearch() {
   const [campusItems, setCampusItems] = useState<CampusLifeSearchResult[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (trimmed.length < 2) return
@@ -415,12 +416,12 @@ function RealGlobalSearch() {
           })),
         ])
         setCampusItems(campusR.data ?? [])
-        setError(Boolean(ann.error && subj.error && dir.error))
+        setError(Boolean(ann.error || subj.error || res.error || docs.error || exams.error || dir.error || postsR.error || groupsR.error || campusR.error))
         setLoading(false)
       })()
     }, 250)
     return () => { cancelled = true; window.clearTimeout(timer) }
-  }, [trimmed, language])
+  }, [trimmed, language, reloadKey])
 
   const campusCopy = campusLifeCopy[language]
   const total = trimmed.length < 2 ? 0 : items.length + communityItems.length + campusItems.length
@@ -443,7 +444,7 @@ function RealGlobalSearch() {
       </div>
       <div className="mt-6">
         {loading ? <DemoLoading variant="real" /> : error ? (
-          <DemoError variant="real" onRetry={() => setSearchParams({ q: trimmed }, { replace: true })} />
+          <DemoError variant="real" onRetry={() => setReloadKey((key) => key + 1)} />
         ) : trimmed.length < 2 ? (
           <DemoEmpty title={copy.globalSearch.title} description={copy.globalSearch.hint} />
         ) : total === 0 ? (

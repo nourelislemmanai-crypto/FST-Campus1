@@ -999,6 +999,8 @@ export interface DemoTranslation {
     publishedResults: string
     noAudit: string
     mySubjects: string
+    noSubjectsYet: string
+    noTaughtSubjects: string
     workspace: string
     pomodoroWidget: string
     tasksWidget: string
@@ -2569,6 +2571,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       publishedResults: 'Notes publiées',
       noAudit: 'Aucune action enregistrée.',
       mySubjects: 'Mes matières (démo)',
+      noSubjectsYet: 'Aucune matière publiée pour le moment. Elles apparaîtront ici dès que l’administration les aura saisies.',
+      noTaughtSubjects: 'Aucune matière ne vous est encore rattachée. Demandez le rattachement à l’administration pour publier ressources, examens et notes.',
       workspace: 'Espace de travail du jour',
       pomodoroWidget: 'Pomodoro',
       tasksWidget: 'Tâches du jour',
@@ -4169,6 +4173,8 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       publishedResults: 'درجات منشورة',
       noAudit: 'لا توجد إجراءات مسجلة.',
       mySubjects: 'موادي (تجريبي)',
+      noSubjectsYet: 'لا مواد منشورة حاليًا. ستظهر هنا بمجرد إدخالها من طرف الإدارة.',
+      noTaughtSubjects: 'لا مادة مرتبطة بك بعد. اطلب الربط من الإدارة لنشر الموارد والامتحانات والدرجات.',
       workspace: 'مساحة عمل اليوم',
       pomodoroWidget: 'بومودورو',
       tasksWidget: 'مهام اليوم',

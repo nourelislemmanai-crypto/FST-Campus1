@@ -205,9 +205,9 @@ export default function TeacherDashboardPage() {
 
             <WidgetCard
               title={copy.dashboards.mySubjects}
-              to="/modules/structure"
+              to="/matieres"
               linkLabel={copy.dashboards.viewAll}
-              empty={copy.common.emptyText}
+              empty={copy.dashboards.noTaughtSubjects}
               isEmpty={mySubjects.length === 0}
             >
               <ul className="space-y-3">

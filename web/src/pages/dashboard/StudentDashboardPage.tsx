@@ -261,7 +261,7 @@ export default function StudentDashboardPage() {
               {real ? (
                 realSubjectCards.length === 0 ? (
                   <p className="mt-4 text-sm text-campus-navy/55">
-                    {copy.common.emptyText}
+                    {copy.dashboards.noSubjectsYet}
                   </p>
                 ) : (
                   <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">

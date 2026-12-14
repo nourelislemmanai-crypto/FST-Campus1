@@ -4,12 +4,10 @@
 // appelle UNIQUEMENT cette fonction ; il n'appelle jamais le fournisseur
 // directement et ne contient jamais de clé d'IA.
 //
-// Statut : PRÉPARATION — code prêt à activer, NON DÉPLOYÉ.
-// Le déploiement et la configuration du secret exigent une autorisation
-// indépendante de l'utilisateur (voir README.md du même dossier).
-// Fournisseur Gemini (2026-12-14, d0dbf88). Déployé ; test API réel en attente.
-// tant que le secret n'est pas défini côté serveur et que le déploiement
-// n'est pas autorisé.
+// Statut : DÉPLOYÉ le 2026-12-14 par l'utilisateur via la CLI.
+// Fournisseur final : OpenRouter gratuit (2026-12-14, commit 277cf55,
+// modèle testé OK au niveau API ; test dans l'app en attente).
+// Historique : APInex, puis Gemini (quota 429), puis OpenRouter.
 //
 // Sécurité (règles non négociables, cf. B7-SECURE-AI-RAG.md) :
 // - Authentification : JWT Supabase obligatoire (verify_jwt = true dans
@@ -32,11 +30,10 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // ---------------------------------------------------------------------------
-// Configuration — Fournisseur : Gemini (choisi le 2026-12-14,
-// endpoint compatible OpenAI, palier gratuit AI Studio).
+// Configuration — Fournisseur : OpenRouter gratuit (choisi le
+// 2026-12-14, endpoint compatible OpenAI, modèles :free).
 // Un seul endroit à modifier si le fournisseur change : ces constantes,
-// et le nom de la variable serveur. Modèle par défaut + budget mensuel
-// restent à confirmer par l'utilisateur (décision T8.D1, suite).
+// et le nom de la variable serveur.
 // AUCUNE valeur secrète ici : uniquement des NOMS.
 // ---------------------------------------------------------------------------
 const PROVIDER = "openrouter"; // Fournisseur gratuit choisi par l'utilisateur (2026-12-14) après quota Gemini épuisé (429) et refus d'inscription Groq.
@@ -45,10 +42,10 @@ const LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"; // Endpoint
 const SECRET_ENV_NAME = "AI_API_KEY"; // Nom de la variable serveur UNIQUEMENT — aligné sur la variable Windows de l'utilisateur. La clé n'est jamais écrite ici.
 const SECRET_ENV_NAME_FALLBACK = ""; // Vide : aucun second nom de secret (ne jamais relire OPENAI_API_KEY).
 
-// Tarifs : palier gratuit Gemini (coût 0 tant que la clé y reste).
+// Tarifs : palier gratuit OpenRouter (coût 0 tant que le modèle reste :free).
 // Servent uniquement au suivi de coût, jamais à la facturation. Le catalogue
 // et les tarifs changent souvent : les re-vérifier au moment du test réel.
-const COST_PER_1M_INPUT_USD = 0; // Palier gratuit Gemini : coût 0 tant que la clé reste sur le palier gratuit.
+const COST_PER_1M_INPUT_USD = 0; // Palier gratuit OpenRouter : coût 0 tant que le modèle reste :free.
 const COST_PER_1M_OUTPUT_USD = 0;
 
 // Limites.

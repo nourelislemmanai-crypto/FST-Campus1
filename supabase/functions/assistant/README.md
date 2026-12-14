@@ -1,9 +1,10 @@
 # Edge Function `assistant` — FSTSBZ Campus
 
-**Statut : DÉPLOYÉ le 2026-12-14 (configuration Gemini), test API réel en attente.**
-Le secret `AI_API_KEY` doit contenir la clé Gemini AI Studio — remplacement
-non confirmé à ce jour. Ne pas déclarer l'assistant « vérifié » avant les
-smoke tests 8–10 du guide de bascule.
+**Statut : DÉPLOYÉ le 2026-12-14 (OpenRouter gratuit, modèle testé OK au
+niveau API), test dans l'app en attente.**
+Le secret `AI_API_KEY` contient la clé OpenRouter ; cette clé ayant été
+collée dans le chat, sa rotation reste à faire. Ne pas déclarer
+l'assistant « vérifié » avant les smoke tests 8–10 du guide de bascule.
 
 Cette fonction est le **seul** point d'appel au fournisseur d'IA. Le frontend
 (web et APK) appelle uniquement cette fonction ; il n'appelle jamais le
@@ -55,11 +56,12 @@ Références : `fst-campus-qa/backend-batches/B7-SECURE-AI-RAG.md` (lot B7),
 
 | Variable | Contenu | Où la définir |
 |---|---|---|
-| `AI_API_KEY` | Clé Gemini AI Studio (palier gratuit) — endpoint compatible OpenAI `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, modèle `gemini-2.5-flash` | Secret Supabase (voir § Activation) |
+| `AI_API_KEY` | Clé OpenRouter (palier gratuit) — endpoint compatible OpenAI `https://openrouter.ai/api/v1/chat/completions`, modèle `nvidia/nemotron-3-ultra-550b-a55b:free` | Secret Supabase (voir § Activation) |
 
-- Fournisseur actuel : **Gemini** (choisi par l'utilisateur le
-  2026-12-14, commit `d0dbf88`, endpoint compatible OpenAI). L'ancien
-  fournisseur APInex n'est plus utilisé. Si le fournisseur change un
+- Fournisseur actuel : **OpenRouter gratuit** (choisi par l'utilisateur
+  le 2026-12-14, commit `277cf55`, endpoint compatible OpenAI).
+  Historique : APInex, puis Gemini (quota 429 sur tous les modèles),
+  puis OpenRouter. Si le fournisseur change un
   jour, modifier les constantes en tête de `index.ts` (`PROVIDER`,
   `MODEL`, `LLM_API_URL`, `SECRET_ENV_NAME`) — un seul endroit.
 - **Ne jamais** mettre cette clé (ni aucune clé) dans le frontend, dans une
@@ -71,22 +73,21 @@ Références : `fst-campus-qa/backend-batches/B7-SECURE-AI-RAG.md` (lot B7),
 
 ## Prérequis avant activation
 
-- [x] Fournisseur : **Gemini** `gemini-2.5-flash` (palier gratuit),
-      déployé le 2026-12-14.
-- [ ] Confirmer que le secret `AI_API_KEY` contient bien la clé Gemini
-      AI Studio, puis passer les smoke tests assistant 8–10.
-- [ ] Nouvelle clé obtenue via un canal sécurisé (l'ancienne clé exposée
-      est révoquée et ne doit jamais être utilisée).
-- [ ] Lot B1 validé (auth réelle, RLS) et tables B7 créées
-      (`assistant_documents`, `assistant_chunks`, `assistant_usage`,
-      `assistant_quotas`, `assistant_conversations`, `assistant_messages`)
-      avec leurs politiques RLS.
-- [ ] Base documentaire amorcée (T8.6) : au moins un document vérifié ingéré
-      par l'admin (source + date + type + visibilité obligatoires) ;
-      autorisations écrites des enseignants (T8.D3) pour leurs supports.
-- [ ] Autorisation indépendante de l'utilisateur pour le déploiement.
+- [x] Fournisseur : **OpenRouter gratuit**
+      `nvidia/nemotron-3-ultra-550b-a55b:free`, déployé le 2026-12-14,
+      modèle testé OK au niveau API.
+- [ ] Rotation de la clé OpenRouter (collée dans le chat) : nouvelle
+      clé → secret `AI_API_KEY` → suppression des anciennes, puis
+      smoke tests assistant 8–10 dans l'app.
+- [x] Auth réelle + RLS + tables assistant créées (SQL 01–19 +
+      correctif 21 exécutés le 2026-12-14, vérification 18 = 0 FAIL).
+- [x] Base documentaire amorcée : seed RAG vérifié 20 chargé le
+      2026-12-14 (6 documents / 14 chunks, source + date). Supports
+      d'enseignants : autorisations écrites requises avant ingestion.
+- [x] Déploiement autorisé et effectué par l'utilisateur (CLI,
+      2026-12-14).
 
-## Activation (à exécuter UNIQUEMENT après autorisation — commandes documentées, non exécutées)
+## Activation (effectuée le 2026-12-14 — commandes conservées pour redéploiement)
 
 ```bash
 # 1. Définir le secret côté serveur (remplacer <...> par la clé reçue

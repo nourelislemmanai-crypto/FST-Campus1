@@ -85,7 +85,15 @@ export type GroupMembershipStatus =
 export type CommunityPostKind = 'discussion' | 'question'
 export type CommunityContentStatus = 'visible' | 'hidden_pending' | 'removed'
 export type PostReactionKind = 'like' | 'love' | 'idea' | 'thanks'
-export type ReportTargetType = 'post' | 'comment' | 'user' | 'message'
+export type ReportTargetType =
+  | 'post'
+  | 'comment'
+  | 'user'
+  | 'message'
+  /* Lot G (SQL 17): campus-life moderation targets. */
+  | 'club'
+  | 'club_event'
+  | 'lost_found_item'
 export type ReportCategory =
   | 'spam'
   | 'inappropriate'
@@ -133,6 +141,56 @@ export type ProgressGoalMetric =
   | 'focus_minutes'
   | 'cards_reviewed'
   | 'notes_created'
+
+/* Lot G — campus life / content (SQL 17). */
+export type CampusContentStatus = 'draft' | 'published' | 'archived'
+export type ClubCategory =
+  | 'tech'
+  | 'culture'
+  | 'sport'
+  | 'science'
+  | 'social'
+  | 'other'
+export type ClubMembershipRole = 'member' | 'manager'
+export type ClubMembershipStatus =
+  | 'active'
+  | 'pending'
+  | 'invited'
+  | 'rejected'
+  | 'banned'
+export type ClubEventStatus = 'draft' | 'published' | 'cancelled'
+export type ClubEventAudience = 'all' | 'members' | 'student' | 'teacher'
+export type EventRegistrationStatus =
+  | 'registered'
+  | 'waitlisted'
+  | 'cancelled'
+export type LostFoundType = 'lost' | 'found'
+export type LostFoundStatus = 'open' | 'claimed' | 'resolved' | 'removed'
+export type LostFoundCategory =
+  | 'electronics'
+  | 'documents'
+  | 'keys'
+  | 'clothing'
+  | 'other'
+export type LostFoundContactPreference = 'in_app' | 'admin_relay'
+export type InternshipStatus =
+  | 'draft'
+  | 'published'
+  | 'expired'
+  | 'archived'
+export type StudentServiceCategory =
+  | 'administration'
+  | 'library'
+  | 'guidance'
+  | 'health'
+  | 'sport'
+  | 'other'
+export type CampusPlaceCategory =
+  | 'building'
+  | 'service'
+  | 'room'
+  | 'landmark'
+  | 'other'
 
 /* Lot B — results / grades (SQL 12). */
 export type GradeAssessmentType = 'ds' | 'tp' | 'exam' | 'other'
@@ -1000,6 +1058,195 @@ export type ProductivityProgress = {
   focus_minutes_7d: number
 }
 
+
+/* Lot G rows (SQL 17). Content starts empty; nothing is seeded. */
+export type Club = {
+  id: string
+  name_fr: string
+  name_ar: string
+  description_fr: string
+  description_ar: string
+  category: ClubCategory
+  logo_path: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  contact_url: string | null
+  meeting_info_fr: string | null
+  meeting_info_ar: string | null
+  source_url: string | null
+  source_date: string | null
+  status: CampusContentStatus
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ClubMembership = {
+  id: string
+  club_id: string
+  user_id: string
+  role: ClubMembershipRole
+  status: ClubMembershipStatus
+  invited_by: string | null
+  decided_by: string | null
+  decided_at: string | null
+  joined_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ClubEvent = {
+  id: string
+  club_id: string
+  title_fr: string
+  title_ar: string
+  description_fr: string
+  description_ar: string
+  location_fr: string | null
+  location_ar: string | null
+  starts_at: string
+  ends_at: string | null
+  audience: ClubEventAudience
+  capacity: number | null
+  status: ClubEventStatus
+  published_at: string | null
+  cancelled_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ClubEventRegistration = {
+  id: string
+  event_id: string
+  user_id: string
+  status: EventRegistrationStatus
+  registered_at: string
+  cancelled_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type LostFoundItem = {
+  id: string
+  item_type: LostFoundType
+  title_fr: string
+  title_ar: string | null
+  description_fr: string
+  description_ar: string | null
+  category: LostFoundCategory
+  location_fr: string | null
+  location_ar: string | null
+  occurred_at: string | null
+  photo_path: string | null
+  reporter_id: string
+  status: LostFoundStatus
+  contact_preference: LostFoundContactPreference
+  /* claimed_by / resolved_by are NOT granted for direct select (SQL 17);
+     the claimer identity is only revealed by get_lost_found_claim. */
+  claimed_at: string | null
+  resolved_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Internship = {
+  id: string
+  title_fr: string
+  title_ar: string
+  organization_fr: string
+  organization_ar: string | null
+  description_fr: string
+  description_ar: string
+  location_fr: string | null
+  location_ar: string | null
+  starts_on: string | null
+  ends_on: string | null
+  application_deadline: string | null
+  department_id: string | null
+  level_id: string | null
+  application_url: string | null
+  contact_email: string | null
+  source_url: string | null
+  source_date: string | null
+  status: InternshipStatus
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type StudentService = {
+  id: string
+  name_fr: string
+  name_ar: string
+  description_fr: string
+  description_ar: string
+  category: StudentServiceCategory
+  location_fr: string | null
+  location_ar: string | null
+  opening_hours_fr: string | null
+  opening_hours_ar: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  contact_url: string | null
+  source_url: string | null
+  source_date: string | null
+  status: CampusContentStatus
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type CampusPlace = {
+  id: string
+  name_fr: string
+  name_ar: string
+  description_fr: string | null
+  description_ar: string | null
+  category: CampusPlaceCategory
+  building_fr: string | null
+  building_ar: string | null
+  floor: string | null
+  room: string | null
+  latitude: number | null
+  longitude: number | null
+  accessibility_fr: string | null
+  accessibility_ar: string | null
+  source_url: string | null
+  source_date: string | null
+  status: CampusContentStatus
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Row of club_summaries (SQL 17): counts + my own membership. */
+export type ClubSummary = {
+  club_id: string
+  member_count: number
+  my_role: ClubMembershipRole | null
+  my_status: ClubMembershipStatus | null
+}
+
+/** Row of club_event_summaries (SQL 17). */
+export type ClubEventSummary = {
+  event_id: string
+  registered_count: number
+  waitlisted_count: number
+  my_status: EventRegistrationStatus | null
+}
+
+/** Row of get_lost_found_claim (SQL 17): reporter/admin/claimer only. */
+export type LostFoundClaim = {
+  claimed_by: string | null
+  claimed_at: string | null
+  contact_preference: LostFoundContactPreference
+}
+
 type TableDefinition<Row, Insert, Update> = {
   Row: Row
   Insert: Insert
@@ -1435,6 +1682,46 @@ export type Database = {
         { id?: string; user_id: string; subject_id?: string | null; title: string; metric: ProgressGoalMetric; target_value: number; period_start: string; period_end: string },
         { subject_id?: string | null; title?: string; metric?: ProgressGoalMetric; target_value?: number; period_start?: string; period_end?: string }
       >
+      clubs: TableDefinition<
+        Club,
+        Partial<Club> & { name_fr: string; name_ar: string; description_fr: string; description_ar: string; created_by: string },
+        Partial<Club>
+      >
+      club_memberships: TableDefinition<
+        ClubMembership,
+        { club_id: string; user_id: string; role?: ClubMembershipRole; status?: ClubMembershipStatus },
+        { role?: ClubMembershipRole; status?: ClubMembershipStatus }
+      >
+      club_events: TableDefinition<
+        ClubEvent,
+        Partial<ClubEvent> & { club_id: string; title_fr: string; title_ar: string; description_fr: string; description_ar: string; starts_at: string; created_by: string },
+        Partial<ClubEvent>
+      >
+      club_event_registrations: TableDefinition<
+        ClubEventRegistration,
+        { event_id: string; user_id: string; status?: EventRegistrationStatus },
+        { status?: EventRegistrationStatus }
+      >
+      lost_found_items: TableDefinition<
+        LostFoundItem,
+        Partial<LostFoundItem> & { item_type: LostFoundType; title_fr: string; description_fr: string; reporter_id: string },
+        Partial<LostFoundItem>
+      >
+      internships: TableDefinition<
+        Internship,
+        Partial<Internship> & { title_fr: string; title_ar: string; organization_fr: string; description_fr: string; description_ar: string; created_by: string },
+        Partial<Internship>
+      >
+      student_services: TableDefinition<
+        StudentService,
+        Partial<StudentService> & { name_fr: string; name_ar: string; description_fr: string; description_ar: string; created_by: string },
+        Partial<StudentService>
+      >
+      campus_places: TableDefinition<
+        CampusPlace,
+        Partial<CampusPlace> & { name_fr: string; name_ar: string; created_by: string },
+        Partial<CampusPlace>
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -1709,6 +1996,56 @@ export type Database = {
         Args: Record<string, never>
         Returns: ProductivityProgress
       }
+      club_summaries: {
+        Args: Record<string, never>
+        Returns: ClubSummary[]
+      }
+      club_event_summaries: {
+        Args: Record<string, never>
+        Returns: ClubEventSummary[]
+      }
+      register_for_club_event: {
+        Args: { p_event_id: string }
+        Returns: ClubEventRegistration
+      }
+      cancel_club_event_registration: {
+        Args: { p_event_id: string }
+        Returns: ClubEventRegistration
+      }
+      claim_lost_found_item: {
+        Args: { p_item_id: string }
+        Returns: string
+      }
+      withdraw_lost_found_claim: {
+        Args: { p_item_id: string }
+        Returns: string
+      }
+      resolve_lost_found_item: {
+        Args: { p_item_id: string }
+        Returns: string
+      }
+      get_lost_found_claim: {
+        Args: { p_item_id: string }
+        Returns: LostFoundClaim[]
+      }
+      report_campus_life: {
+        Args: {
+          p_target_type: ReportTargetType
+          p_target_id: string
+          p_category: ReportCategory
+          p_reason: string
+        }
+        Returns: string
+      }
+      moderate_campus_life: {
+        Args: {
+          p_target_type: ReportTargetType
+          p_target_id: string
+          p_action: ModerationActionKind
+          p_reason?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       user_role: UserRole
@@ -1746,6 +2083,20 @@ export type Database = {
       pomodoro_session_status: PomodoroSessionStatus
       calendar_reminder_source: CalendarReminderSource
       progress_goal_metric: ProgressGoalMetric
+      campus_content_status: CampusContentStatus
+      club_category: ClubCategory
+      club_membership_role: ClubMembershipRole
+      club_membership_status: ClubMembershipStatus
+      club_event_status: ClubEventStatus
+      club_event_audience: ClubEventAudience
+      event_registration_status: EventRegistrationStatus
+      lost_found_type: LostFoundType
+      lost_found_status: LostFoundStatus
+      lost_found_category: LostFoundCategory
+      lost_found_contact_preference: LostFoundContactPreference
+      internship_status: InternshipStatus
+      student_service_category: StudentServiceCategory
+      campus_place_category: CampusPlaceCategory
     }
     CompositeTypes: Record<string, never>
   }

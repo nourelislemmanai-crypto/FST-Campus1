@@ -373,11 +373,17 @@ describe('cutover (Lot F)', () => {
     )
   })
 
-  test('clubs/services stay demo with not-yet-connected flag', () => {
-    for (const module of ['clubs', 'services'] as const) {
+  test('lot G cut over clubs/services/lostFound/internships/campusMap', () => {
+    for (const module of [
+      'clubs',
+      'services',
+      'lostFound',
+      'internships',
+      'campusMap',
+    ] as const) {
       const source = resolveModuleSource(module, 'configured', false)
-      assert.equal(source.effective, 'demo')
-      assert.equal(source.notYetConnected, true)
+      assert.equal(source.effective, 'supabase')
+      assert.equal(source.notYetConnected, false)
     }
   })
 })

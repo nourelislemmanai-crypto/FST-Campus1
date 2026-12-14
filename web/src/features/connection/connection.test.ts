@@ -186,16 +186,31 @@ describe('cutover resolution (D-NEW-01)', () => {
     )
   })
 
-  test('declared demo + configured -> demo with not-yet-connected flag', () => {
-    const source = resolveModuleSource('clubs', 'configured', false)
-    assert.equal(source.effective, 'demo')
-    assert.equal(source.notYetConnected, true)
+  // Lot G: clubs/services/lostFound/internships/campusMap cut over to
+  // Supabase (SQL 17) — no module remains declared demo.
+  test('lot G modules + configured -> supabase, no warning flag', () => {
+    for (const module of [
+      'clubs',
+      'services',
+      'lostFound',
+      'internships',
+      'campusMap',
+    ] as const) {
+      const source = resolveModuleSource(module, 'configured', false)
+      assert.equal(source.effective, 'supabase')
+      assert.equal(source.notYetConnected, false)
+    }
   })
 
-  test('declared demo + demo mode -> plain demo, no warning flag', () => {
+  test('lot G modules + demo mode -> labelled demo store', () => {
     const source = resolveModuleSource('clubs', 'missing', true)
     assert.equal(source.effective, 'demo')
     assert.equal(source.notYetConnected, false)
+  })
+
+  test('lot G modules + not configured, no demo -> unavailable', () => {
+    const source = resolveModuleSource('services', 'missing', false)
+    assert.equal(source.effective, 'unavailable')
   })
 })
 

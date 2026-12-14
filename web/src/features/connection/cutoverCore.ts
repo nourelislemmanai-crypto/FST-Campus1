@@ -33,6 +33,9 @@ export type ModuleId =
   | 'productivity'
   | 'clubs'
   | 'services'
+  | 'lostFound'
+  | 'internships'
+  | 'campusMap'
   | 'directory'
 
 export type DeclaredSource = 'demo' | 'supabase'
@@ -70,8 +73,16 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   // Pomodoro/calendar reminders/goals; admin gets 0 personal rows).
   // Requires the user to run SQL 10..15, then 16.
   productivity: 'supabase',
-  clubs: 'demo',
-  services: 'demo',
+  // Cut over in Lot G (SQL 17: clubs/events/memberships, lost & found,
+  // internships, student services, campus places). Decision: lostFound,
+  // internships and campusMap are their own ModuleIds (not folded into
+  // 'services'), so each route resolves its source independently and the
+  // hub/search badges stay exact. Requires SQL 10..16, then 17.
+  clubs: 'supabase',
+  services: 'supabase',
+  lostFound: 'supabase',
+  internships: 'supabase',
+  campusMap: 'supabase',
 }
 
 export type ConfigState = 'configured' | 'missing' | 'secret_key'

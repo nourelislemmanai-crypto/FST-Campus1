@@ -1,6 +1,9 @@
 # Edge Function `assistant` — FSTSBZ Campus
 
-**Statut : PRÉPARATION — code prêt à activer, NON DÉPLOYÉ, NON EXÉCUTÉ.**
+**Statut : DÉPLOYÉ le 2026-12-14 (configuration Gemini), test API réel en attente.**
+Le secret `AI_API_KEY` doit contenir la clé Gemini AI Studio — remplacement
+non confirmé à ce jour. Ne pas déclarer l'assistant « vérifié » avant les
+smoke tests 8–10 du guide de bascule.
 
 Cette fonction est le **seul** point d'appel au fournisseur d'IA. Le frontend
 (web et APK) appelle uniquement cette fonction ; il n'appelle jamais le
@@ -52,12 +55,13 @@ Références : `fst-campus-qa/backend-batches/B7-SECURE-AI-RAG.md` (lot B7),
 
 | Variable | Contenu | Où la définir |
 |---|---|---|
-| `AI_API_KEY` | Clé APInex (`sk-apx…`), fournisseur confirmé le 2026-12-06 — base `https://api.apinex.bond/v1`, modèle par défaut `deepseek-v4.1-flash` | Secret Supabase (voir § Activation) |
+| `AI_API_KEY` | Clé Gemini AI Studio (palier gratuit) — endpoint compatible OpenAI `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, modèle `gemini-2.5-flash` | Secret Supabase (voir § Activation) |
 
-- Fournisseur confirmé : **APInex** (2026-12-06, compatible OpenAI —
-  docs https://apinex.bond/developers). Si le fournisseur change un jour,
-  modifier les constantes en tête de `index.ts` (`PROVIDER`, `MODEL`,
-  `LLM_API_URL`, `SECRET_ENV_NAME`) — un seul endroit à changer.
+- Fournisseur actuel : **Gemini** (choisi par l'utilisateur le
+  2026-12-14, commit `d0dbf88`, endpoint compatible OpenAI). L'ancien
+  fournisseur APInex n'est plus utilisé. Si le fournisseur change un
+  jour, modifier les constantes en tête de `index.ts` (`PROVIDER`,
+  `MODEL`, `LLM_API_URL`, `SECRET_ENV_NAME`) — un seul endroit.
 - **Ne jamais** mettre cette clé (ni aucune clé) dans le frontend, dans une
   variable `VITE_`, dans Git, dans `localStorage`, dans l'APK, ni dans ce
   dossier. Une clé exposée doit être révoquée immédiatement.
@@ -67,9 +71,10 @@ Références : `fst-campus-qa/backend-batches/B7-SECURE-AI-RAG.md` (lot B7),
 
 ## Prérequis avant activation
 
-- [ ] Décision T8.D1 (suite) : fournisseur **APInex confirmé** le 2026-12-06 ;
-      modèle par défaut `deepseek-v4.1-flash` (0,06 $/1M) et budget mensuel
-      encore à valider par l'utilisateur.
+- [x] Fournisseur : **Gemini** `gemini-2.5-flash` (palier gratuit),
+      déployé le 2026-12-14.
+- [ ] Confirmer que le secret `AI_API_KEY` contient bien la clé Gemini
+      AI Studio, puis passer les smoke tests assistant 8–10.
 - [ ] Nouvelle clé obtenue via un canal sécurisé (l'ancienne clé exposée
       est révoquée et ne doit jamais être utilisée).
 - [ ] Lot B1 validé (auth réelle, RLS) et tables B7 créées

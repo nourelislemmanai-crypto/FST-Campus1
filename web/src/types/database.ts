@@ -95,6 +95,13 @@ export type ReportCategory =
   | 'exam_leak'
   | 'other'
 export type ReportStatus = 'open' | 'reviewed'
+
+/* Lot E — messaging (SQL 15). Participants only: no admin read path
+   exists for conversations/messages; the only moderation view of a
+   private message is the reported-message snapshot in reports. */
+export type ConversationType = 'direct' | 'group'
+export type ConversationParticipantRole = 'member' | 'admin'
+export type MessageReactionKind = 'like' | 'love' | 'idea' | 'thanks'
 export type ModerationActionKind =
   | 'kept'
   | 'hidden'
@@ -612,6 +619,9 @@ export type CommunityReport = {
   snapshot_author_role: UserRole | null
   snapshot_created_at: string | null
   snapshot_conversation_type: string | null
+  /* Server-side audit/purge link only; never returned by the queue. */
+  snapshot_conversation_id: string | null
+  snapshot_attachment_count: number | null
   created_at: string
   updated_at: string
 }
@@ -632,6 +642,118 @@ export type CommunitySeen = {
   user_id: string
   post_id: string
   seen_at: string
+}
+
+export type Conversation = {
+  id: string
+  type: ConversationType
+  title: string | null
+  direct_key: string | null
+  community_group_id: string | null
+  created_by: string | null
+  last_message_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ConversationParticipant = {
+  conversation_id: string
+  user_id: string
+  role: ConversationParticipantRole
+  joined_at: string
+  left_at: string | null
+  last_read_at: string | null
+  manual_unread: boolean
+  muted: boolean
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Message = {
+  id: string
+  conversation_id: string
+  sender_id: string | null
+  body: string
+  reply_to_id: string | null
+  edited_at: string | null
+  deleted_at: string | null
+  moderation_removed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type MessageRead = {
+  message_id: string
+  user_id: string
+  read_at: string
+}
+
+export type MessageReaction = {
+  message_id: string
+  user_id: string
+  kind: MessageReactionKind
+  created_at: string
+  updated_at: string
+}
+
+export type MessageAttachment = {
+  id: string
+  message_id: string
+  conversation_id: string
+  storage_path: string
+  file_name: string | null
+  file_size_bytes: number | null
+  mime_type: string | null
+  created_by: string | null
+  created_at: string
+}
+
+/** Row of list_my_conversations (SQL 15): own inbox entry only. */
+export type MyConversationRow = {
+  conversation_id: string
+  type: ConversationType
+  title: string | null
+  community_group_id: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  last_message_at: string | null
+  my_role: ConversationParticipantRole
+  my_muted: boolean
+  my_archived_at: string | null
+  my_manual_unread: boolean
+  my_last_read_at: string | null
+  my_joined_at: string
+  participant_ids: string[]
+  active_participant_count: number
+  unread_count: number
+  last_message_id: string | null
+  last_message_sender_id: string | null
+  last_message_body: string | null
+  last_message_created_at: string | null
+  last_message_deleted: boolean
+  last_message_moderation_removed: boolean
+  matched_message_count: number
+  total_count: number
+}
+
+/** Row of list_conversation_messages (SQL 15): message + read receipts. */
+export type ConversationMessageRow = Message & {
+  read_count: number
+  reader_ids: string[]
+}
+
+/** Row of search_my_messages (SQL 15): own conversations only. */
+export type MessageSearchRow = {
+  message_id: string
+  conversation_id: string
+  conversation_type: ConversationType
+  conversation_title: string | null
+  sender_id: string | null
+  body: string
+  created_at: string
+  total_count: number
 }
 
 /** Row of search_community_posts (SQL 14): post + visible counts. */
@@ -680,6 +802,7 @@ export type ModerationQueueRow = {
   snapshot_author_role: UserRole | null
   snapshot_created_at: string | null
   snapshot_conversation_type: string | null
+  snapshot_attachment_count: number | null
   open_reports_count: number
   total_count: number
 }
@@ -1048,6 +1171,43 @@ export type Database = {
         { user_id: string; post_id: string; seen_at?: string },
         { seen_at?: string }
       >
+      /* Lot E: writes go through RPCs; direct writes exist only for
+         own reactions / own attachment metadata (RLS + triggers). */
+      conversations: TableDefinition<
+        Conversation,
+        Record<string, never>,
+        Record<string, never>
+      >
+      conversation_participants: TableDefinition<
+        ConversationParticipant,
+        Record<string, never>,
+        Record<string, never>
+      >
+      messages: TableDefinition<Message, Record<string, never>, Record<string, never>>
+      message_reads: TableDefinition<
+        MessageRead,
+        Record<string, never>,
+        Record<string, never>
+      >
+      message_reactions: TableDefinition<
+        MessageReaction,
+        { message_id: string; user_id: string; kind?: MessageReactionKind },
+        { kind?: MessageReactionKind }
+      >
+      message_attachments: TableDefinition<
+        MessageAttachment,
+        {
+          id?: string
+          message_id: string
+          conversation_id: string
+          storage_path: string
+          file_name?: string | null
+          file_size_bytes?: number | null
+          mime_type?: string | null
+          created_by?: string | null
+        },
+        Record<string, never>
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -1192,6 +1352,105 @@ export type Database = {
         Args: { p_limit?: number; p_offset?: number }
         Returns: ModerationAuditRow[]
       }
+      is_conversation_participant: {
+        Args: { p_conversation_id: string }
+        Returns: boolean
+      }
+      create_or_get_direct_conversation: {
+        Args: { p_recipient_id: string }
+        Returns: { conversation_id: string; created: boolean }[]
+      }
+      create_group_conversation: {
+        Args: {
+          p_title: string
+          p_participant_ids: string[]
+          p_community_group_id?: string | null
+        }
+        Returns: string
+      }
+      add_conversation_participants: {
+        Args: { p_conversation_id: string; p_user_ids: string[] }
+        Returns: number
+      }
+      remove_conversation_participant: {
+        Args: { p_conversation_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      leave_conversation: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
+      }
+      set_conversation_participant_role: {
+        Args: {
+          p_conversation_id: string
+          p_user_id: string
+          p_role: ConversationParticipantRole
+        }
+        Returns: undefined
+      }
+      rename_group_conversation: {
+        Args: { p_conversation_id: string; p_title: string }
+        Returns: undefined
+      }
+      send_message: {
+        Args: {
+          p_conversation_id: string
+          p_body: string
+          p_reply_to_id?: string | null
+          p_has_attachment?: boolean
+        }
+        Returns: string
+      }
+      edit_message: {
+        Args: { p_message_id: string; p_body: string }
+        Returns: undefined
+      }
+      delete_message: {
+        Args: { p_message_id: string }
+        Returns: undefined
+      }
+      mark_conversation_read: {
+        Args: {
+          p_conversation_id: string
+          p_up_to_message_id?: string | null
+        }
+        Returns: number
+      }
+      set_conversation_state: {
+        Args: {
+          p_conversation_id: string
+          p_muted?: boolean | null
+          p_archived?: boolean | null
+          p_manual_unread?: boolean | null
+        }
+        Returns: undefined
+      }
+      list_my_conversations: {
+        Args: {
+          p_query?: string | null
+          p_archived?: boolean
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: MyConversationRow[]
+      }
+      list_conversation_messages: {
+        Args: {
+          p_conversation_id: string
+          p_before_created_at?: string | null
+          p_before_id?: string | null
+          p_limit?: number
+        }
+        Returns: ConversationMessageRow[]
+      }
+      search_my_messages: {
+        Args: { p_query: string; p_limit?: number; p_offset?: number }
+        Returns: MessageSearchRow[]
+      }
+      my_unread_message_count: {
+        Args: Record<string, never>
+        Returns: number
+      }
     }
     Enums: {
       user_role: UserRole
@@ -1219,6 +1478,9 @@ export type Database = {
       report_category: ReportCategory
       report_status: ReportStatus
       moderation_action_kind: ModerationActionKind
+      conversation_type: ConversationType
+      conversation_participant_role: ConversationParticipantRole
+      message_reaction_kind: MessageReactionKind
     }
     CompositeTypes: Record<string, never>
   }

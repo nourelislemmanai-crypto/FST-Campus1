@@ -14,7 +14,7 @@ import type { Database } from '../../types/database'
 
 export type DbClient = Pick<
   SupabaseClient<Database>,
-  'from' | 'rpc' | 'functions' | 'storage'
+  'from' | 'rpc' | 'functions' | 'storage' | 'channel' | 'removeChannel'
 >
 
 export interface ServiceResult<T> {

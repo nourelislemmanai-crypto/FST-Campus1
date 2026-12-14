@@ -187,13 +187,13 @@ describe('cutover resolution (D-NEW-01)', () => {
   })
 
   test('declared demo + configured -> demo with not-yet-connected flag', () => {
-    const source = resolveModuleSource('messaging', 'configured', false)
+    const source = resolveModuleSource('productivity', 'configured', false)
     assert.equal(source.effective, 'demo')
     assert.equal(source.notYetConnected, true)
   })
 
   test('declared demo + demo mode -> plain demo, no warning flag', () => {
-    const source = resolveModuleSource('messaging', 'missing', true)
+    const source = resolveModuleSource('productivity', 'missing', true)
     assert.equal(source.effective, 'demo')
     assert.equal(source.notYetConnected, false)
   })

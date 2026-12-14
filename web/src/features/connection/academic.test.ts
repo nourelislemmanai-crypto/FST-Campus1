@@ -277,8 +277,9 @@ describe('lot A cutover', () => {
   })
 
   test('later lots stay demo with not-yet-connected flag', () => {
-    // Community cut over in Lot D; messaging is still a later lot.
-    const source = resolveModuleSource('messaging', 'configured', false)
+    // Community cut over in Lot D, messaging in Lot E; productivity
+    // is still a later lot.
+    const source = resolveModuleSource('productivity', 'configured', false)
     assert.equal(source.effective, 'demo')
     assert.equal(source.notYetConnected, true)
   })

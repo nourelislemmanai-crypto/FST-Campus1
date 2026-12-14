@@ -64,7 +64,10 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   // reactions/attachments/blocks/reports/moderation).
   // Requires the user to run SQL 10, 11, 12, 13, then 14.
   community: 'supabase',
-  messaging: 'demo',
+  // Cut over in Lot E (SQL 15: private/group messaging, participants
+  // only, no admin read path, reported-message snapshot moderation).
+  // Requires the user to run SQL 10, 11, 12, 13, 14, then 15.
+  messaging: 'supabase',
   productivity: 'demo',
   clubs: 'demo',
   services: 'demo',

@@ -39,9 +39,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // restent à confirmer par l'utilisateur (décision T8.D1, suite).
 // AUCUNE valeur secrète ici : uniquement des NOMS.
 // ---------------------------------------------------------------------------
-const PROVIDER = "gemini"; // Fournisseur choisi par l'utilisateur (2026-12-14) : Gemini via endpoint compatible OpenAI, palier gratuit AI Studio.
-const MODEL = "gemini-2.5-flash"; // Palier gratuit AI Studio (quota journalier limité, vérifier dans AI Studio). Alternative une ligne : "gemini-2.5-flash-lite" si disponible sur la clé.
-const LLM_API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; // Endpoint Gemini compatible OpenAI (Bearer = clé AI Studio dans le secret AI_API_KEY).
+const PROVIDER = "openrouter"; // Fournisseur gratuit choisi par l'utilisateur (2026-12-14) après quota Gemini épuisé (429) et refus d'inscription Groq.
+const MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"; // Modèle gratuit OpenRouter testé OK par l'utilisateur le 2026-12-14 (50 req/jour palier gratuit). La liste :free change souvent : re-vérifier si 429/404.
+const LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"; // Endpoint OpenRouter compatible OpenAI (Bearer = clé OpenRouter dans le secret AI_API_KEY).
 const SECRET_ENV_NAME = "AI_API_KEY"; // Nom de la variable serveur UNIQUEMENT — aligné sur la variable Windows de l'utilisateur. La clé n'est jamais écrite ici.
 const SECRET_ENV_NAME_FALLBACK = ""; // Vide : aucun second nom de secret (ne jamais relire OPENAI_API_KEY).
 

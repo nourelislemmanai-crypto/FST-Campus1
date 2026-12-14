@@ -26,6 +26,10 @@ import {
 } from '../../features/demo/usePomodoro'
 import type { StudyPriority, StudyTask } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { productivityCopy } from '../../features/connection/productivityCopy'
+import { RealPlanner } from '../../features/connection/RealProductivity'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface TaskDraft {
   title: string
@@ -45,7 +49,7 @@ const emptyDraft = (): TaskDraft => ({
 
 type DueFilter = 'all' | 'today' | 'overdue' | 'upcoming'
 
-export default function StudyPlannerPage() {
+function DemoStudyPlannerPage() {
   const { language, copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const subjects = useDemoCollection('subjects')
@@ -692,4 +696,20 @@ export default function StudyPlannerPage() {
       />
     </DemoPage>
   )
+}
+
+export default function StudyPlannerPage() {
+  const { language } = useDemoCopy()
+  const copy = productivityCopy[language]
+  // Lot F cut-over: real mode serves owner-only Supabase productivity
+  // (SQL 16), never the demo store. Demo Mode keeps the labelled
+  // local demo unchanged.
+  if (isRealModule('productivity')) {
+    return (
+      <RealPage title={copy.plannerTitle} description={copy.plannerDescription}>
+        <RealPlanner />
+      </RealPage>
+    )
+  }
+  return <DemoStudyPlannerPage />
 }

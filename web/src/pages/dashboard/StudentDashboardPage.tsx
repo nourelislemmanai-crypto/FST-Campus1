@@ -19,6 +19,7 @@ import { formatDate, localTodayIso, pick } from '../../features/demo/utils'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { isRealModule } from '../../features/connection/cutover'
 import { gradesCopy } from '../../features/connection/gradesCopy'
+import { useMyProductivitySummary } from '../../features/connection/useMyProductivitySummary'
 import { StatCard, WidgetCard } from './DashboardWidgets'
 import {
   ClubsWidget,
@@ -77,9 +78,20 @@ export default function StudentDashboardPage() {
     .sort((a, b) => a.semester - b.semester || a.code.localeCompare(b.code))
     .slice(0, 4)
 
-  const dueCount = tasks.items.filter((task) => !task.done).length
-  const doneCount = tasks.items.filter((task) => task.done).length
-  const totalCount = tasks.items.length
+  // Lot F: in real mode the task/progress/next-exam stats come from
+  // the signed-in student's own Supabase data (SQL 16) and published
+  // exams only, never from the demo store.
+  const realProductivity = isRealModule('productivity')
+  const productivitySummary = useMyProductivitySummary()
+  const dueCount = realProductivity
+    ? (productivitySummary?.tasksOpen ?? 0)
+    : tasks.items.filter((task) => !task.done).length
+  const doneCount = realProductivity
+    ? (productivitySummary?.tasksDone ?? 0)
+    : tasks.items.filter((task) => task.done).length
+  const totalCount = realProductivity
+    ? (productivitySummary?.tasksTotal ?? 0)
+    : tasks.items.length
   const progressPercent =
     totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
 
@@ -156,13 +168,31 @@ export default function StudentDashboardPage() {
             <StatCard
               label={copy.dashboards.nextExam}
               value={
-                nextExam
-                  ? formatDate(nextExam.date, language, {
-                      dateStyle: 'medium',
-                    })
-                  : copy.dashboards.noExamScheduled
+                realProductivity
+                  ? productivitySummary?.nextExam
+                    ? formatDate(
+                        productivitySummary.nextExam.startsAt,
+                        language,
+                        { dateStyle: 'medium' },
+                      )
+                    : copy.dashboards.noExamScheduled
+                  : nextExam
+                    ? formatDate(nextExam.date, language, {
+                        dateStyle: 'medium',
+                      })
+                    : copy.dashboards.noExamScheduled
               }
-              sub={nextExam ? pick(nextExam.title, language) : undefined}
+              sub={
+                realProductivity
+                  ? productivitySummary?.nextExam
+                    ? language === 'ar'
+                      ? productivitySummary.nextExam.titleAr
+                      : productivitySummary.nextExam.titleFr
+                    : undefined
+                  : nextExam
+                    ? pick(nextExam.title, language)
+                    : undefined
+              }
               to="/modules/calendrier"
               linkLabel={copy.dashboards.viewAll}
             />

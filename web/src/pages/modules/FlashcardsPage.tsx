@@ -14,6 +14,10 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { Flashcard, FlashcardDeck } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { productivityCopy } from '../../features/connection/productivityCopy'
+import { RealFlashcards } from '../../features/connection/RealProductivity'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface DeckDraft {
   title: string
@@ -29,7 +33,7 @@ interface CardDraft {
 const emptyDeck: DeckDraft = { title: '', subjectId: '', chapterId: '' }
 const emptyCard: CardDraft = { question: '', answer: '' }
 
-export default function FlashcardsPage() {
+function DemoFlashcardsPage() {
   const { language, copy } = useDemoCopy()
   const decks = useDemoCollection('flashcardDecks')
   const cards = useDemoCollection('flashcards')
@@ -783,4 +787,20 @@ export default function FlashcardsPage() {
       />
     </DemoPage>
   )
+}
+
+export default function FlashcardsPage() {
+  const { language } = useDemoCopy()
+  const copy = productivityCopy[language]
+  // Lot F cut-over: real mode serves owner-only Supabase productivity
+  // (SQL 16), never the demo store. Demo Mode keeps the labelled
+  // local demo unchanged.
+  if (isRealModule('productivity')) {
+    return (
+      <RealPage title={copy.flashcardsTitle} description={copy.flashcardsDescription}>
+        <RealFlashcards />
+      </RealPage>
+    )
+  }
+  return <DemoFlashcardsPage />
 }

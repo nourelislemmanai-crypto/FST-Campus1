@@ -19,6 +19,10 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import type { StudyNote } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { productivityCopy } from '../../features/connection/productivityCopy'
+import { RealNotes } from '../../features/connection/RealProductivity'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface NoteDraft {
   title: string
@@ -34,7 +38,7 @@ const emptyDraft: NoteDraft = {
   chapterId: '',
 }
 
-export default function NotesPage() {
+function DemoNotesPage() {
   const { language, copy } = useDemoCopy()
   const collection = useDemoCollection('studyNotes')
   const subjects = useDemoCollection('subjects')
@@ -419,4 +423,20 @@ export default function NotesPage() {
       />
     </DemoPage>
   )
+}
+
+export default function NotesPage() {
+  const { language } = useDemoCopy()
+  const copy = productivityCopy[language]
+  // Lot F cut-over: real mode serves owner-only Supabase productivity
+  // (SQL 16), never the demo store. Demo Mode keeps the labelled
+  // local demo unchanged.
+  if (isRealModule('productivity')) {
+    return (
+      <RealPage title={copy.notesTitle} description={copy.notesDescription}>
+        <RealNotes />
+      </RealPage>
+    )
+  }
+  return <DemoNotesPage />
 }

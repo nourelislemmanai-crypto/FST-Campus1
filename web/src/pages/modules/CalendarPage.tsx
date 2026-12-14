@@ -35,6 +35,10 @@ import type {
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../utils/cn'
+import { isRealModule } from '../../features/connection/cutover'
+import { productivityCopy } from '../../features/connection/productivityCopy'
+import { RealCalendar } from '../../features/connection/RealProductivity'
+import { RealPage } from '../../features/connection/RealPage'
 
 type CalendarView = 'month' | 'week' | 'day'
 
@@ -90,7 +94,7 @@ const emptyDraft = (): EventDraft => ({
   location: '',
 })
 
-export default function CalendarPage() {
+function DemoCalendarPage() {
   const { language, copy } = useDemoCopy()
   const manualEvents = useDemoCollection('calendarEvents')
   const tasks = useDemoCollection('studyTasks')
@@ -680,4 +684,20 @@ export default function CalendarPage() {
       />
     </DemoPage>
   )
+}
+
+export default function CalendarPage() {
+  const { language } = useDemoCopy()
+  const copy = productivityCopy[language]
+  // Lot F cut-over: real mode serves owner-only Supabase productivity
+  // (SQL 16), never the demo store. Demo Mode keeps the labelled
+  // local demo unchanged.
+  if (isRealModule('productivity')) {
+    return (
+      <RealPage title={copy.calendarTitle} description={copy.calendarDescription}>
+        <RealCalendar />
+      </RealPage>
+    )
+  }
+  return <DemoCalendarPage />
 }

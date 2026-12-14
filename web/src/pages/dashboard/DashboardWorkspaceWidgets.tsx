@@ -31,6 +31,16 @@ import { WidgetCard } from './DashboardWidgets'
 import { isRealModule } from '../../features/connection/cutover'
 import { communityCopy } from '../../features/connection/communityCopy'
 import { RecentDiscussionsReal } from '../../features/connection/RealCommunity'
+import {
+  RealCalendarWidget,
+  RealFlashcardsWidget,
+  RealMonthCalendarWidget,
+  RealNotesWidget,
+  RealPomodoroWidget,
+  RealProgressWidget,
+  RealTasksWidget,
+  RealUpcomingWidget,
+} from '../../features/connection/RealProductivity'
 
 function todayIso(): string {
   return localTodayIso()
@@ -106,7 +116,7 @@ export function QuoteWidget() {
  * deadlines and club events, with a relative-day label. The full
  * calendar lives at /modules/calendrier.
  */
-export function UpcomingEventsWidget() {
+function DemoUpcomingEventsWidget() {
   const { language, copy } = useDemoCopy()
   const manualEvents = useDemoCollection('calendarEvents')
   const tasks = useDemoCollection('studyTasks')
@@ -172,7 +182,7 @@ export function UpcomingEventsWidget() {
  * the store against the explicitly selected task, or unattributed
  * (taskId null); never dropped, never misattributed (D5).
  */
-export function PomodoroWidget() {
+function DemoPomodoroWidget() {
   const { copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const sessions = useDemoCollection('studySessions')
@@ -304,7 +314,7 @@ export function PomodoroWidget() {
   )
 }
 
-export function TasksWidget() {
+function DemoTasksWidget() {
   const { language, copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const subjects = useDemoCollection('subjects')
@@ -377,7 +387,7 @@ export function TasksWidget() {
   )
 }
 
-export function NotesWidget() {
+function DemoNotesWidget() {
   const { language, copy } = useDemoCopy()
   const notes = useDemoCollection('studyNotes')
   const subjects = useDemoCollection('subjects')
@@ -434,7 +444,7 @@ export function NotesWidget() {
   )
 }
 
-export function FlashcardsWidget() {
+function DemoFlashcardsWidget() {
   const { copy } = useDemoCopy()
   const decks = useDemoCollection('flashcardDecks')
   const cards = useDemoCollection('flashcards')
@@ -510,7 +520,7 @@ export function FlashcardsWidget() {
   )
 }
 
-export function CalendarWidget() {
+function DemoCalendarWidget() {
   const { language, copy } = useDemoCopy()
   const manualEvents = useDemoCollection('calendarEvents')
   const tasks = useDemoCollection('studyTasks')
@@ -563,7 +573,7 @@ export function CalendarWidget() {
   )
 }
 
-export function ProgressWidget() {
+function DemoProgressWidget() {
   const { copy } = useDemoCopy()
   const tasks = useDemoCollection('studyTasks')
   const sessions = useDemoCollection('studySessions')
@@ -649,7 +659,7 @@ export function ProgressWidget() {
  * demo calendar item. Previous/next switch the displayed month; the
  * full calendar lives at /modules/calendrier.
  */
-export function MonthCalendarWidget() {
+function DemoMonthCalendarWidget() {
   const { language, copy } = useDemoCopy()
   const manualEvents = useDemoCollection('calendarEvents')
   const tasks = useDemoCollection('studyTasks')
@@ -1038,4 +1048,60 @@ export function RecentDiscussionsWidget() {
     )
   }
   return <DemoRecentDiscussionsWidget />
+}
+
+export function UpcomingEventsWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealUpcomingWidget />
+  return <DemoUpcomingEventsWidget />
+}
+
+export function PomodoroWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealPomodoroWidget />
+  return <DemoPomodoroWidget />
+}
+
+export function TasksWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealTasksWidget />
+  return <DemoTasksWidget />
+}
+
+export function NotesWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealNotesWidget />
+  return <DemoNotesWidget />
+}
+
+export function FlashcardsWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealFlashcardsWidget />
+  return <DemoFlashcardsWidget />
+}
+
+export function CalendarWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealCalendarWidget />
+  return <DemoCalendarWidget />
+}
+
+export function ProgressWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealProgressWidget />
+  return <DemoProgressWidget />
+}
+
+export function MonthCalendarWidget() {
+  // Lot F: real mode shows the signed-in user's own productivity
+  // (SQL 16, owner-only); Demo Mode keeps the labelled demo widget.
+  if (isRealModule('productivity')) return <RealMonthCalendarWidget />
+  return <DemoMonthCalendarWidget />
 }

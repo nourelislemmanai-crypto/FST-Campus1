@@ -101,6 +101,7 @@ import {
   listAcademicStructure,
   type AcademicStructure,
 } from './structureService'
+import { TeacherPicker } from './RealDirectory'
 
 /**
  * Real (cut-over) academic content, Lot A. Lists are whatever RLS
@@ -583,6 +584,13 @@ export function RealSubjects() {
           <h2 className="text-lg font-bold text-campus-navy">
             {copy.subjects.assignTeacher} — {assignFor.code}
           </h2>
+          {/* Lot C: pick a visible teacher from the directory; the
+              UUID field stays as fallback (hidden teachers). */}
+          <div className="mt-4">
+            <TeacherPicker
+              onSelect={(teacher) => setTeacherId(teacher.id)}
+            />
+          </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <FormField
               label={copy.subjects.teacherId}

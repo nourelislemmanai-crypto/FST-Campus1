@@ -32,6 +32,10 @@ import type {
   ReportReason,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealProfile } from '../../features/connection/RealDirectory'
+import { RealPage } from '../../features/connection/RealPage'
+import { directoryCopy } from '../../features/connection/directoryCopy'
 
 const PRIVACY_OPTIONS: PrivacyVisibility[] = ['everyone', 'groups', 'nobody']
 
@@ -64,7 +68,7 @@ const PRIVACY_OPTIONS: PrivacyVisibility[] = ['everyone', 'groups', 'nobody']
  *   Ces actions de sécurité restent offertes même sur un profil
  *   privé (nom + rôle seulement) : la sécurité prime.
  */
-export default function ProfilePage() {
+function DemoProfilePage() {
   const { id } = useParams<{ id: string }>()
   const { language, copy } = useDemoCopy()
   const { sessionProfileId, isLoggedIn } = useDemoIdentity()
@@ -734,4 +738,25 @@ export default function ProfilePage() {
       {backLink}
     </DemoPage>
   )
+}
+
+export default function ProfilePage() {
+  const { id } = useParams<{ id: string }>()
+  const { language } = useDemoCopy()
+  const copy = directoryCopy[language]
+  // Lot C cut-over: real mode serves the Supabase public profile
+  // (privacy RPC, SQL 13), never the demo store.
+  if (isRealModule('directory')) {
+    return (
+      <RealPage
+        title={copy.profileTitle}
+        description={copy.profileDescription}
+        backTo="/modules/annuaire"
+        backLabel={copy.backToDirectory}
+      >
+        <RealProfile profileId={id ?? ''} />
+      </RealPage>
+    )
+  }
+  return <DemoProfilePage />
 }

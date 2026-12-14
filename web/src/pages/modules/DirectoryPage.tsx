@@ -19,6 +19,10 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealDirectory } from '../../features/connection/RealDirectory'
+import { RealPage } from '../../features/connection/RealPage'
+import { directoryCopy } from '../../features/connection/directoryCopy'
 
 /**
  * Lot 3 (L3.4) — Annuaire interne de démonstration.
@@ -40,7 +44,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
  * commun ; `everyone` → visible. Un visiteur non connecté ne voit
  * que les profils `everyone`, sans action.
  */
-export default function DirectoryPage() {
+function DemoDirectoryPage() {
   const { copy } = useDemoCopy()
   const { sessionProfileId, isLoggedIn } = useDemoIdentity()
   const memberships = useDemoCollection('groupMemberships')
@@ -213,4 +217,19 @@ export default function DirectoryPage() {
       </div>
     </DemoPage>
   )
+}
+
+export default function DirectoryPage() {
+  const { language } = useDemoCopy()
+  const copy = directoryCopy[language]
+  // Lot C cut-over: real mode serves the Supabase directory (privacy
+  // RPCs, SQL 13), never the demo store.
+  if (isRealModule('directory')) {
+    return (
+      <RealPage title={copy.title} description={copy.description}>
+        <RealDirectory />
+      </RealPage>
+    )
+  }
+  return <DemoDirectoryPage />
 }

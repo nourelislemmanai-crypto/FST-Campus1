@@ -25,6 +25,14 @@ import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import { lookupDemoProfile } from '../../features/demo/groups'
 import { formatDate } from '../../features/demo/utils'
+import { directoryCopy } from '../../features/connection/directoryCopy'
+import { PrivacySettingsEditor } from '../../features/connection/RealDirectory'
+import {
+  removeOwnAvatar,
+  signAvatarPaths,
+  updateOwnProfile,
+  uploadOwnAvatar,
+} from '../../features/connection/directoryService'
 
 /**
  * L3.6 — manageable block list (demo). Blocking lives in the local
@@ -127,14 +135,13 @@ function ProfileForm({ profile }: { profile: Profile }) {
     setNameError(undefined)
     setSaving(true)
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        full_name: fullName.trim(),
-        phone: phone.trim() || null,
-        preferred_language: language,
-      })
-      .eq('id', profile.id)
+    // Lot C: self-service fields only (name / phone / language).
+    // Role, email and activation stay server-managed.
+    const { error } = await updateOwnProfile(profile.id, {
+      fullName,
+      phone,
+      preferredLanguage: language,
+    })
 
     setSaving(false)
 
@@ -238,6 +245,121 @@ function ProfileForm({ profile }: { profile: Profile }) {
           </p>
         </div>
       </form>
+    </Card>
+  )
+}
+
+/**
+ * Lot C — real-mode avatar management. The bucket is private: the
+ * preview uses a short-lived signed URL, uploads land in the user's
+ * own folder, and visibility follows the show_avatar privacy setting
+ * (SQL 13). Never rendered in Demo Mode.
+ */
+function AvatarCard({ profile }: { profile: Profile }) {
+  const { language } = useLanguage()
+  const { refreshProfile } = useAuth()
+  const copy = directoryCopy[language].avatar
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    if (!profile.avatar_url) {
+      setPreviewUrl(null)
+      return
+    }
+    void signAvatarPaths([profile.avatar_url]).then((result) => {
+      if (!cancelled && result.data) {
+        setPreviewUrl(result.data[profile.avatar_url as string] ?? null)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [profile.avatar_url])
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return
+    setBusy(true)
+    setNotice('')
+    setError(false)
+    const result = await uploadOwnAvatar(profile.id, file)
+    setBusy(false)
+    if (result.error) {
+      setError(true)
+      return
+    }
+    await refreshProfile()
+    setNotice(copy.saved)
+  }
+
+  const handleRemove = async () => {
+    setBusy(true)
+    setNotice('')
+    setError(false)
+    const result = await removeOwnAvatar(profile.id, profile.avatar_url)
+    setBusy(false)
+    if (result.error) {
+      setError(true)
+      return
+    }
+    await refreshProfile()
+    setNotice(copy.removed)
+  }
+
+  return (
+    <Card className="p-6 sm:p-8">
+      <h2 className="text-lg font-bold text-campus-navy">{copy.title}</h2>
+      <p className="mt-2 text-sm leading-6 text-campus-navy/55">{copy.note}</p>
+      {notice ? (
+        <Alert tone="success" className="mt-4">
+          {notice}
+        </Alert>
+      ) : null}
+      {error ? (
+        <Alert tone="error" className="mt-4">
+          {copy.error}
+        </Alert>
+      ) : null}
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        {previewUrl ? (
+          <img
+            src={previewUrl}
+            alt=""
+            className="size-20 shrink-0 rounded-2xl object-cover"
+          />
+        ) : (
+          <span className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-campus-blue/10 px-2 text-center text-xs font-semibold text-campus-navy/60">
+            {copy.none}
+          </span>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center rounded-xl bg-campus-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-campus-blue/90 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-campus-blue">
+            {copy.upload}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              disabled={busy}
+              onChange={(event) =>
+                void handleFile(event.target.files?.[0])
+              }
+            />
+          </label>
+          {profile.avatar_url ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void handleRemove()}
+            >
+              {copy.remove}
+            </Button>
+          ) : null}
+        </div>
+      </div>
     </Card>
   )
 }
@@ -377,7 +499,17 @@ export default function AccountPage() {
             </Alert>
           ) : null}
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-            <ProfileForm profile={profile} />
+            <div className="space-y-5">
+              <ProfileForm profile={profile} />
+              {/* Lot C: real account only — avatar + directory privacy.
+                  Demo Mode keeps its labelled read-only profile. */}
+              {!demoSession ? (
+                <>
+                  <AvatarCard profile={profile} />
+                  <PrivacySettingsEditor userId={profile.id} />
+                </>
+              ) : null}
+            </div>
 
             <div className="space-y-5">
               <Card className="p-6 sm:p-8">

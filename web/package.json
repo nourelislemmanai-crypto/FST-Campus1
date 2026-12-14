@@ -8,8 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:connection": "node --test src/features/connection/connection.test.ts src/features/connection/academic.test.ts",
-    "test:academic": "node --test src/features/connection/academic.test.ts"
+    "test:connection": "node --test src/features/connection/connection.test.ts src/features/connection/academic.test.ts src/features/connection/grades.test.ts",
+    "test:academic": "node --test src/features/connection/academic.test.ts",
+    "test:grades": "node --test src/features/connection/grades.test.ts"
   },
   "dependencies": {
     "@capacitor/cli": "^9.1.0",

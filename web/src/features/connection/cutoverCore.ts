@@ -57,12 +57,14 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   // Cut over in Lot B (SQL 12: grade assessments/entries/audit).
   // Requires the user to run SQL 10, 11, then 12.
   results: 'supabase',
+  // Cut over in Lot C (SQL 13: privacy settings + public-profile RPCs).
+  // Requires the user to run SQL 10, 11, 12, then 13.
+  directory: 'supabase',
   community: 'demo',
   messaging: 'demo',
   productivity: 'demo',
   clubs: 'demo',
   services: 'demo',
-  directory: 'demo',
 }
 
 export type ConfigState = 'configured' | 'missing' | 'secret_key'

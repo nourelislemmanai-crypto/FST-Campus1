@@ -54,6 +54,16 @@ export type FavouriteTargetType =
   | 'exam_paper'
   | 'timetable_entry'
 
+/* Lot C — directory / public profiles / privacy (SQL 13). */
+export type ProfileDirectoryVisibility =
+  | 'everyone'
+  | 'authenticated'
+  | 'nobody'
+export type ProfileContactPreference =
+  | 'everyone'
+  | 'teachers_only'
+  | 'nobody'
+
 /* Lot B — results / grades (SQL 12). */
 export type GradeAssessmentType = 'ds' | 'tp' | 'exam' | 'other'
 export type GradeAssessmentStatus =
@@ -409,6 +419,50 @@ export type GradeRosterStudent = {
   student_number: string | null
 }
 
+export type ProfilePrivacySettings = {
+  user_id: string
+  directory_visibility: ProfileDirectoryVisibility
+  show_department: boolean
+  show_level: boolean
+  show_group: boolean
+  show_title: boolean
+  show_office: boolean
+  show_avatar: boolean
+  contact_preference: ProfileContactPreference
+  message_preference: ProfileContactPreference
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Row returned by the SQL 13 public-profile RPCs. Deliberately has
+ * NO email / phone / student_number / employee_number / admin notes:
+ * the server never sends them to the directory.
+ */
+export type PublicProfileRow = {
+  id: string
+  full_name: string
+  role: UserRole
+  avatar_path: string | null
+  department_id: string | null
+  department_name_fr: string | null
+  department_name_ar: string | null
+  level_id: string | null
+  level_name_fr: string | null
+  level_name_ar: string | null
+  group_id: string | null
+  group_code: string | null
+  group_name_fr: string | null
+  group_name_ar: string | null
+  title: string | null
+  office_room: string | null
+  contact_allowed: boolean
+  message_allowed: boolean
+  is_self: boolean
+  is_directory_hidden: boolean
+  total_count: number
+}
+
 type TableDefinition<Row, Insert, Update> = {
   Row: Row
   Insert: Insert
@@ -679,6 +733,32 @@ export type Database = {
         Record<string, never>,
         Record<string, never>
       >
+      profile_privacy_settings: TableDefinition<
+        ProfilePrivacySettings,
+        {
+          user_id: string
+          directory_visibility?: ProfileDirectoryVisibility
+          show_department?: boolean
+          show_level?: boolean
+          show_group?: boolean
+          show_title?: boolean
+          show_office?: boolean
+          show_avatar?: boolean
+          contact_preference?: ProfileContactPreference
+          message_preference?: ProfileContactPreference
+        },
+        {
+          directory_visibility?: ProfileDirectoryVisibility
+          show_department?: boolean
+          show_level?: boolean
+          show_group?: boolean
+          show_title?: boolean
+          show_office?: boolean
+          show_avatar?: boolean
+          contact_preference?: ProfileContactPreference
+          message_preference?: ProfileContactPreference
+        }
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -726,6 +806,26 @@ export type Database = {
         Args: { p_assessment_id: string }
         Returns: GradeRosterStudent[]
       }
+      search_directory: {
+        Args: {
+          p_query?: string | null
+          p_role?: UserRole | null
+          p_department_id?: string | null
+          p_level_id?: string | null
+          p_group_id?: string | null
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: PublicProfileRow[]
+      }
+      get_public_profile: {
+        Args: { p_user_id: string }
+        Returns: PublicProfileRow[]
+      }
+      public_profiles: {
+        Args: { p_user_ids: string[] }
+        Returns: PublicProfileRow[]
+      }
     }
     Enums: {
       user_role: UserRole
@@ -740,6 +840,8 @@ export type Database = {
       favourite_target_type: FavouriteTargetType
       grade_assessment_type: GradeAssessmentType
       grade_assessment_status: GradeAssessmentStatus
+      profile_directory_visibility: ProfileDirectoryVisibility
+      profile_contact_preference: ProfileContactPreference
     }
     CompositeTypes: Record<string, never>
   }

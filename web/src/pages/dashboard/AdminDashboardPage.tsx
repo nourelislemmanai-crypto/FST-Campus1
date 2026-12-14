@@ -66,7 +66,7 @@ export default function AdminDashboardPage() {
     })
     await logAdminAction({
       actorId: sessionProfileId,
-      actorLabel: displayName ?? 'Administrateur Démo',
+      actorLabel: displayName ?? (language === 'ar' ? 'المسؤول التجريبي' : 'Administrateur Démo'),
       action: enabled ? 'permission_enabled' : 'permission_disabled',
       targetType: 'permission',
       targetId: name,

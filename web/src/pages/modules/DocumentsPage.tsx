@@ -74,7 +74,7 @@ function DemoDocumentsPage() {
     if (gate.sessionProfileId === null) return
     void logAdminAction({
       actorId: gate.sessionProfileId,
-      actorLabel: gate.displayName ?? 'Démo',
+      actorLabel: gate.displayName ?? (language === 'ar' ? 'تجريبي' : 'Démo'),
       action,
       targetType: 'document',
       targetId,

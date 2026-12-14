@@ -1798,11 +1798,12 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
         'Comment consulter l’emploi du temps ?',
         'Où sont mes résultats ?',
         'Comment trouver un stage ?',
+        'Comment voir les examens ?',
       ],
       suggestionsTitle: 'Questions suggérées',
       fallback:
         'Je n’ai pas de réponse vérifiée pour cette question dans la démo. Je ne peux pas inventer de dates, d’horaires, de salles ou de notes : essayez un mot-clé comme annonces, emploi du temps, résultats, documents, stages, clubs, carte, examens, ressources, planificateur, communauté, messages, notifications, favoris, notes, flashcards, calendrier ou services.',
-      status: 'Intégration préparée — test API réel en attente',
+      status: 'Assistant réel déployé (OpenRouter gratuit) — test dans l’app en attente',
       sourceLabel:
         'Réponse locale de démonstration — pas une information officielle de la faculté.',
       sessionNote:
@@ -3422,7 +3423,7 @@ export const demoTranslations: Record<Language, DemoTranslation> = {
       suggestionsTitle: 'أسئلة مقترحة',
       fallback:
         'لا توجد إجابة تم التحقق منها لهذا السؤال في العرض. لا يمكنني اختراع تواريخ أو مواعيد أو قاعات أو درجات: جرّب كلمة مثل الإعلانات، الجدول، النتائج، الوثائق، التدريبات، النوادي، الخريطة، الامتحانات، الموارد، المخطط، المجتمع، الرسائل، الإشعارات، المفضلة، الملاحظات، البطاقات، الرزنامة أو الخدمات.',
-      status: 'التكامل مُعدّ — اختبار API الحقيقي في الانتظار',
+      status: 'المساعد الحقيقي منشور (OpenRouter المجاني) — اختبار داخل التطبيق بانتظار التنفيذ',
       sourceLabel: 'إجابة محلية تجريبية — ليست معلومة رسمية من الكلية.',
       sessionNote:
         'المحادثة للجلسة فقط: لا تُحفظ وتختفي عند مغادرة الصفحة. لا تُدخل أي بيانات حساسة.',

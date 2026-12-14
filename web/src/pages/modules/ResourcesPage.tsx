@@ -91,7 +91,7 @@ function DemoResourcesPage({ coursesView = false }: { coursesView?: boolean }) {
     if (gate.sessionProfileId === null) return
     void logAdminAction({
       actorId: gate.sessionProfileId,
-      actorLabel: gate.displayName ?? 'Démo',
+      actorLabel: gate.displayName ?? (language === 'ar' ? 'تجريبي' : 'Démo'),
       action,
       targetType: 'resource',
       targetId,

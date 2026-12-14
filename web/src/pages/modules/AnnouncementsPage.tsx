@@ -170,7 +170,7 @@ function DemoAnnouncementsPage() {
       pinned: draft.pinned,
       status: draft.status,
     }
-    const actorLabel = displayName ?? 'Administrateur Démo'
+    const actorLabel = displayName ?? (language === 'ar' ? 'المسؤول التجريبي' : 'Administrateur Démo')
 
     if (editing) {
       await collection.update(editing.id, payload)
@@ -214,7 +214,7 @@ function DemoAnnouncementsPage() {
     await collection.update(item.id, { status: next })
     await logAdminAction({
       actorId: sessionProfileId,
-      actorLabel: displayName ?? 'Administrateur Démo',
+      actorLabel: displayName ?? (language === 'ar' ? 'المسؤول التجريبي' : 'Administrateur Démo'),
       action:
         next === 'published'
           ? 'announcement_published'
@@ -531,7 +531,7 @@ function DemoAnnouncementsPage() {
             if (sessionProfileId !== null) {
               await logAdminAction({
                 actorId: sessionProfileId,
-                actorLabel: displayName ?? 'Administrateur Démo',
+                actorLabel: displayName ?? (language === 'ar' ? 'المسؤول التجريبي' : 'Administrateur Démo'),
                 action: 'announcement_deleted',
                 targetType: 'announcement',
                 targetId: target.id,

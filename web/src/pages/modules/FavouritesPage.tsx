@@ -17,6 +17,10 @@ import {
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import type { Favourite, FavouriteItemType } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealFavourites } from '../../features/connection/RealAcademic'
+import { RealPage } from '../../features/connection/RealPage'
+import { academicCopy } from '../../features/connection/academicCopy'
 
 interface ResolvedFavourite {
   favourite: Favourite
@@ -25,7 +29,7 @@ interface ResolvedFavourite {
   path: string
 }
 
-export default function FavouritesPage() {
+function DemoFavouritesPage() {
   const { language, copy } = useDemoCopy()
   const { sessionProfileId } = useDemoIdentity()
   const favourites = useFavourites()
@@ -332,4 +336,18 @@ export default function FavouritesPage() {
       </p>
     </DemoPage>
   )
+}
+
+export default function FavouritesPage() {
+  const { language } = useDemoCopy()
+  const copy = academicCopy[language]
+  // Lot A cut-over: real mode serves Supabase data, never the demo store.
+  if (isRealModule('resources')) {
+    return (
+      <RealPage title={copy.favourites.title} description={copy.favourites.description}>
+        <RealFavourites />
+      </RealPage>
+    )
+  }
+  return <DemoFavouritesPage />
 }

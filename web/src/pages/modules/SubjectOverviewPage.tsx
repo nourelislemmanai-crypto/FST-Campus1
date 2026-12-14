@@ -9,6 +9,10 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { subjectCompletion } from '../../features/demo/progressUtils'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealSubjects } from '../../features/connection/RealAcademic'
+import { RealPage } from '../../features/connection/RealPage'
+import { academicCopy } from '../../features/connection/academicCopy'
 
 /**
  * All-subjects overview ("Matières"): one card per demo subject with
@@ -17,7 +21,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
  * (/cours/:subjectId). When the demo has no task or card for a subject,
  * the card says so instead of showing a fake 0 %.
  */
-export default function SubjectOverviewPage() {
+function DemoSubjectOverviewPage() {
   const { language, copy } = useDemoCopy()
   const subjects = useDemoCollection('subjects')
   const resources = useDemoCollection('resources')
@@ -238,4 +242,18 @@ export default function SubjectOverviewPage() {
       )}
     </DemoPage>
   )
+}
+
+export default function SubjectOverviewPage() {
+  const { language } = useDemoCopy()
+  const copy = academicCopy[language]
+  // Lot A cut-over: real mode serves Supabase data, never the demo store.
+  if (isRealModule('resources')) {
+    return (
+      <RealPage title={copy.subjects.title} description={copy.subjects.description}>
+        <RealSubjects />
+      </RealPage>
+    )
+  }
+  return <DemoSubjectOverviewPage />
 }

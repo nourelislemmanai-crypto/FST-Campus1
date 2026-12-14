@@ -31,6 +31,10 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { WriteGateNote } from '../../components/demo/writeGate'
 import { useOfficialWriteGate } from '../../features/auth/useOfficialWriteGate'
 import { logAdminAction } from '../../features/demo/permissions'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealResources, RealSubjects } from '../../features/connection/RealAcademic'
+import { RealPage } from '../../features/connection/RealPage'
+import { academicCopy } from '../../features/connection/academicCopy'
 
 interface ResourceDraft {
   titleFr: string
@@ -74,7 +78,7 @@ const typeTone: Record<ResourceType, 'blue' | 'teal' | 'accent' | 'navy' | 'neut
   external: 'accent',
 }
 
-export default function ResourcesPage({ coursesView = false }: { coursesView?: boolean }) {
+function DemoResourcesPage({ coursesView = false }: { coursesView?: boolean }) {
   const { language, copy } = useDemoCopy()
   // Lot 8: official-content writes are role/permission gated;
   // reading stays open for demo exploration.
@@ -986,4 +990,33 @@ export default function ResourcesPage({ coursesView = false }: { coursesView?: b
       />
     </DemoPage>
   )
+}
+
+export default function ResourcesPage({
+  coursesView = false,
+}: {
+  coursesView?: boolean
+}) {
+  const { language } = useDemoCopy()
+  const copy = academicCopy[language]
+  // Lot A cut-over: /cours shows real subjects, /modules/resources the
+  // real resources; demo mode keeps the labelled demo pages.
+  if (isRealModule('resources')) {
+    return coursesView ? (
+      <RealPage
+        title={copy.subjects.title}
+        description={copy.subjects.description}
+      >
+        <RealSubjects />
+      </RealPage>
+    ) : (
+      <RealPage
+        title={copy.resources.title}
+        description={copy.resources.description}
+      >
+        <RealResources />
+      </RealPage>
+    )
+  }
+  return <DemoResourcesPage coursesView={coursesView} />
 }

@@ -23,6 +23,10 @@ import {
 import type { ResourceItem, ResourceType } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../utils/cn'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealSubjectWorkspace } from '../../features/connection/RealAcademic'
+import { RealPage } from '../../features/connection/RealPage'
+import { academicCopy } from '../../features/connection/academicCopy'
 
 type WorkspaceTab = 'courses' | 'exams' | 'saved'
 
@@ -76,7 +80,7 @@ function CollapsibleSection({
  * other subjects and their progress. Reachable from the subject cards
  * on /cours and /matieres.
  */
-export default function SubjectWorkspacePage() {
+function DemoSubjectWorkspacePage() {
   const { subjectId } = useParams<{ subjectId: string }>()
   const { t, language } = useLanguage()
   const { copy } = useDemoCopy()
@@ -787,4 +791,18 @@ export default function SubjectWorkspacePage() {
       )}
     </DemoPage>
   )
+}
+
+export default function SubjectWorkspacePage() {
+  const { language } = useDemoCopy()
+  const copy = academicCopy[language]
+  // Lot A cut-over: real mode serves Supabase data, never the demo store.
+  if (isRealModule('resources')) {
+    return (
+      <RealPage title={copy.subjects.title} description={copy.subjects.description}>
+        <RealSubjectWorkspace />
+      </RealPage>
+    )
+  }
+  return <DemoSubjectWorkspacePage />
 }

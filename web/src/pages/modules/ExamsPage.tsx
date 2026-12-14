@@ -24,6 +24,10 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { WriteGateNote } from '../../components/demo/writeGate'
 import { useOfficialWriteGate } from '../../features/auth/useOfficialWriteGate'
 import { logAdminAction } from '../../features/demo/permissions'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealExams } from '../../features/connection/RealAcademic'
+import { RealPage } from '../../features/connection/RealPage'
+import { academicCopy } from '../../features/connection/academicCopy'
 
 interface ExamDraft {
   titleFr: string
@@ -57,7 +61,7 @@ const emptyDraft: ExamDraft = {
   specialtyId: '',
 }
 
-export default function ExamsPage() {
+function DemoExamsPage() {
   const { language, copy } = useDemoCopy()
   // Lot 8: official-content writes are role/permission gated;
   // reading stays open for demo exploration.
@@ -781,4 +785,18 @@ export default function ExamsPage() {
       />
     </DemoPage>
   )
+}
+
+export default function ExamsPage() {
+  const { language } = useDemoCopy()
+  const copy = academicCopy[language]
+  // Lot A cut-over: real mode serves Supabase data, never the demo store.
+  if (isRealModule('exams')) {
+    return (
+      <RealPage title={copy.exams.title} description={copy.exams.description}>
+        <RealExams />
+      </RealPage>
+    )
+  }
+  return <DemoExamsPage />
 }

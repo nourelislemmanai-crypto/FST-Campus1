@@ -60,7 +60,10 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   // Cut over in Lot C (SQL 13: privacy settings + public-profile RPCs).
   // Requires the user to run SQL 10, 11, 12, then 13.
   directory: 'supabase',
-  community: 'demo',
+  // Cut over in Lot D (SQL 14: community groups/posts/comments/
+  // reactions/attachments/blocks/reports/moderation).
+  // Requires the user to run SQL 10, 11, 12, 13, then 14.
+  community: 'supabase',
   messaging: 'demo',
   productivity: 'demo',
   clubs: 'demo',

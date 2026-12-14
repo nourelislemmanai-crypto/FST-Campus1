@@ -64,6 +64,46 @@ export type ProfileContactPreference =
   | 'teachers_only'
   | 'nobody'
 
+/* Lot D — community (SQL 14). */
+export type CommunityGroupType =
+  | 'class'
+  | 'specialty'
+  | 'level'
+  | 'subject'
+  | 'revision'
+  | 'exam_revision'
+  | 'teacher_official'
+  | 'teacher_only'
+export type CommunityGroupVisibility = 'public' | 'request' | 'invite'
+export type GroupMembershipRole = 'member' | 'manager'
+export type GroupMembershipStatus =
+  | 'active'
+  | 'pending'
+  | 'invited'
+  | 'rejected'
+  | 'banned'
+export type CommunityPostKind = 'discussion' | 'question'
+export type CommunityContentStatus = 'visible' | 'hidden_pending' | 'removed'
+export type PostReactionKind = 'like' | 'love' | 'idea' | 'thanks'
+export type ReportTargetType = 'post' | 'comment' | 'user' | 'message'
+export type ReportCategory =
+  | 'spam'
+  | 'inappropriate'
+  | 'harassment'
+  | 'misinformation'
+  | 'rights'
+  | 'exam_leak'
+  | 'other'
+export type ReportStatus = 'open' | 'reviewed'
+export type ModerationActionKind =
+  | 'kept'
+  | 'hidden'
+  | 'removed'
+  | 'restored'
+  | 'warned'
+  | 'pinned'
+  | 'unpinned'
+
 /* Lot B — results / grades (SQL 12). */
 export type GradeAssessmentType = 'ds' | 'tp' | 'exam' | 'other'
 export type GradeAssessmentStatus =
@@ -463,6 +503,205 @@ export type PublicProfileRow = {
   total_count: number
 }
 
+export type CommunityGroup = {
+  id: string
+  name: string
+  description: string | null
+  type: CommunityGroupType
+  visibility: CommunityGroupVisibility
+  subject_id: string | null
+  department_id: string | null
+  level_id: string | null
+  academic_group_id: string | null
+  exam_session: string | null
+  ends_at: string | null
+  created_by: string | null
+  archived_at: string | null
+  archived_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type GroupMembership = {
+  id: string
+  group_id: string
+  user_id: string
+  role: GroupMembershipRole
+  status: GroupMembershipStatus
+  invited_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type CommunityPost = {
+  id: string
+  author_id: string | null
+  group_id: string | null
+  subject_id: string | null
+  kind: CommunityPostKind
+  title: string
+  body: string
+  anonymous: boolean
+  status: CommunityContentStatus
+  pinned: boolean
+  pinned_by: string | null
+  pinned_at: string | null
+  edited_at: string | null
+  deleted_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type CommunityComment = {
+  id: string
+  post_id: string
+  parent_id: string | null
+  author_id: string | null
+  body: string
+  anonymous: boolean
+  is_accepted: boolean
+  accepted_by: string | null
+  accepted_at: string | null
+  status: CommunityContentStatus
+  edited_at: string | null
+  deleted_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type PostReaction = {
+  post_id: string
+  user_id: string
+  kind: PostReactionKind
+  created_at: string
+  updated_at: string
+}
+
+export type PostAttachment = {
+  id: string
+  post_id: string
+  resource_id: string | null
+  storage_path: string | null
+  file_name: string | null
+  file_size_bytes: number | null
+  mime_type: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export type UserBlock = {
+  blocker_id: string
+  blocked_id: string
+  created_at: string
+}
+
+export type CommunityReport = {
+  id: string
+  reporter_id: string | null
+  target_type: ReportTargetType
+  target_id: string
+  target_author_id: string | null
+  category: ReportCategory
+  reason: string
+  status: ReportStatus
+  reviewed_by: string | null
+  reviewed_at: string | null
+  snapshot_body: string | null
+  snapshot_author_id: string | null
+  snapshot_author_name: string | null
+  snapshot_author_role: UserRole | null
+  snapshot_created_at: string | null
+  snapshot_conversation_type: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ModerationAction = {
+  id: string
+  report_id: string | null
+  target_type: ReportTargetType
+  target_id: string
+  target_author_id: string | null
+  action: ModerationActionKind
+  actor_id: string | null
+  reason: string
+  created_at: string
+}
+
+export type CommunitySeen = {
+  user_id: string
+  post_id: string
+  seen_at: string
+}
+
+/** Row of search_community_posts (SQL 14): post + visible counts. */
+export type CommunityPostSearchRow = CommunityPost & {
+  comment_count: number
+  reaction_count: number
+  accepted_comment_id: string | null
+  total_count: number
+}
+
+/** Row of list_community_groups (SQL 14): group + my membership. */
+export type CommunityGroupListRow = CommunityGroup & {
+  member_count: number
+  post_count: number
+  latest_post_at: string | null
+  my_status: GroupMembershipStatus | null
+  my_role: GroupMembershipRole | null
+  total_count: number
+}
+
+/**
+ * Row of moderation_queue (SQL 14). Deliberately has NO reporter id or
+ * name: the reporter is never revealed, not even to moderators
+ * through this queue. The real author (even anonymous) is shown.
+ */
+export type ModerationQueueRow = {
+  report_id: string
+  target_type: ReportTargetType
+  target_id: string
+  category: ReportCategory
+  reason: string
+  status: ReportStatus
+  created_at: string
+  reviewed_at: string | null
+  target_title: string | null
+  target_body: string | null
+  target_author_id: string | null
+  target_author_name: string | null
+  target_author_role: UserRole | null
+  target_anonymous: boolean
+  target_status: CommunityContentStatus | null
+  target_group_id: string | null
+  target_post_id: string | null
+  snapshot_body: string | null
+  snapshot_author_name: string | null
+  snapshot_author_role: UserRole | null
+  snapshot_created_at: string | null
+  snapshot_conversation_type: string | null
+  open_reports_count: number
+  total_count: number
+}
+
+/** Row of moderation_audit (SQL 14): traceability, no reporter. */
+export type ModerationAuditRow = {
+  id: string
+  report_id: string | null
+  target_type: ReportTargetType
+  target_id: string
+  target_author_id: string | null
+  target_author_name: string | null
+  target_author_role: UserRole | null
+  action: ModerationActionKind
+  actor_id: string | null
+  actor_name: string | null
+  actor_role: UserRole | null
+  reason: string
+  created_at: string
+  total_count: number
+}
+
 type TableDefinition<Row, Insert, Update> = {
   Row: Row
   Insert: Insert
@@ -759,6 +998,56 @@ export type Database = {
           message_preference?: ProfileContactPreference
         }
       >
+      community_groups: TableDefinition<
+        CommunityGroup,
+        { id?: string; name: string; description?: string | null; type: CommunityGroupType; visibility?: CommunityGroupVisibility; subject_id?: string | null; department_id?: string | null; level_id?: string | null; academic_group_id?: string | null; exam_session?: string | null; ends_at?: string | null; created_by?: string | null },
+        { name?: string; description?: string | null; visibility?: CommunityGroupVisibility; ends_at?: string | null; archived_at?: string | null }
+      >
+      group_memberships: TableDefinition<
+        GroupMembership,
+        { id?: string; group_id: string; user_id: string; role?: GroupMembershipRole; status?: GroupMembershipStatus; invited_by?: string | null },
+        { role?: GroupMembershipRole; status?: GroupMembershipStatus }
+      >
+      community_posts: TableDefinition<
+        CommunityPost,
+        { id?: string; author_id?: string | null; group_id?: string | null; subject_id?: string | null; kind?: CommunityPostKind; title: string; body: string; anonymous?: boolean },
+        { title?: string; body?: string; anonymous?: boolean; deleted_at?: string | null }
+      >
+      community_comments: TableDefinition<
+        CommunityComment,
+        { id?: string; post_id: string; parent_id?: string | null; author_id?: string | null; body: string; anonymous?: boolean },
+        { body?: string; anonymous?: boolean; deleted_at?: string | null }
+      >
+      post_reactions: TableDefinition<
+        PostReaction,
+        { post_id: string; user_id: string; kind?: PostReactionKind },
+        { kind?: PostReactionKind }
+      >
+      post_attachments: TableDefinition<
+        PostAttachment,
+        { id?: string; post_id: string; resource_id?: string | null; storage_path?: string | null; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; created_by?: string | null },
+        Record<string, never>
+      >
+      user_blocks: TableDefinition<
+        UserBlock,
+        { blocker_id: string; blocked_id: string },
+        Record<string, never>
+      >
+      reports: TableDefinition<
+        CommunityReport,
+        Record<string, never>,
+        Record<string, never>
+      >
+      moderation_actions: TableDefinition<
+        ModerationAction,
+        Record<string, never>,
+        Record<string, never>
+      >
+      community_seen: TableDefinition<
+        CommunitySeen,
+        { user_id: string; post_id: string; seen_at?: string },
+        { seen_at?: string }
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -826,6 +1115,75 @@ export type Database = {
         Args: { p_user_ids: string[] }
         Returns: PublicProfileRow[]
       }
+      search_community_posts: {
+        Args: {
+          p_query?: string | null
+          p_group_id?: string | null
+          p_subject_id?: string | null
+          p_kind?: CommunityPostKind | null
+          p_unanswered_only?: boolean
+          p_sort?: string
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: CommunityPostSearchRow[]
+      }
+      list_community_groups: {
+        Args: {
+          p_query?: string | null
+          p_type?: CommunityGroupType | null
+          p_only_mine?: boolean
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: CommunityGroupListRow[]
+      }
+      find_duplicate_post: {
+        Args: { p_title: string; p_body: string }
+        Returns: string | null
+      }
+      accept_answer: {
+        Args: { p_comment_id: string; p_accept?: boolean }
+        Returns: undefined
+      }
+      set_post_pinned: {
+        Args: { p_post_id: string; p_pinned: boolean; p_reason?: string }
+        Returns: undefined
+      }
+      report_content: {
+        Args: {
+          p_target_type: ReportTargetType
+          p_target_id: string
+          p_category: ReportCategory
+          p_reason: string
+        }
+        Returns: string
+      }
+      moderate_content: {
+        Args: {
+          p_report_id: string
+          p_action: ModerationActionKind
+          p_reason?: string
+        }
+        Returns: string
+      }
+      moderate_target: {
+        Args: {
+          p_target_type: ReportTargetType
+          p_target_id: string
+          p_action: ModerationActionKind
+          p_reason?: string
+        }
+        Returns: string
+      }
+      moderation_queue: {
+        Args: { p_status?: ReportStatus | null; p_limit?: number; p_offset?: number }
+        Returns: ModerationQueueRow[]
+      }
+      moderation_audit: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: ModerationAuditRow[]
+      }
     }
     Enums: {
       user_role: UserRole
@@ -842,6 +1200,17 @@ export type Database = {
       grade_assessment_status: GradeAssessmentStatus
       profile_directory_visibility: ProfileDirectoryVisibility
       profile_contact_preference: ProfileContactPreference
+      community_group_type: CommunityGroupType
+      community_group_visibility: CommunityGroupVisibility
+      group_membership_role: GroupMembershipRole
+      group_membership_status: GroupMembershipStatus
+      community_post_kind: CommunityPostKind
+      community_content_status: CommunityContentStatus
+      post_reaction_kind: PostReactionKind
+      report_target_type: ReportTargetType
+      report_category: ReportCategory
+      report_status: ReportStatus
+      moderation_action_kind: ModerationActionKind
     }
     CompositeTypes: Record<string, never>
   }

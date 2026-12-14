@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { isRealModule } from '../../features/connection/cutover'
+import { connectionCopy } from '../../features/connection/copy'
+import { consolidationCopy } from '../../features/connection/consolidationCopy'
 
 export function DashboardHeader({
   title,
@@ -11,11 +14,14 @@ export function DashboardHeader({
   title: string
   description: string
 }) {
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
+  const real = isRealModule('auth')
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2.5">
-        <Badge tone="teal">{copy.common.demoBadge}</Badge>
+        <Badge tone="teal">
+          {real ? connectionCopy[language].realBadge : copy.common.demoBadge}
+        </Badge>
         <span className="text-xs font-bold uppercase tracking-[0.16em] text-campus-navy/40 rtl:tracking-normal">
           FSTSBZ Campus
         </span>
@@ -27,7 +33,7 @@ export function DashboardHeader({
         {description}
       </p>
       <p className="mt-4 rounded-xl border border-campus-blue/20 bg-campus-blue/5 px-4 py-3 text-sm leading-6 text-campus-navy">
-        {copy.common.demoBanner}
+        {real ? consolidationCopy[language].dashboardRealNote : copy.common.demoBanner}
       </p>
     </div>
   )

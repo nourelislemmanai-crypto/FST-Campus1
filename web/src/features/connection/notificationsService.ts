@@ -1,4 +1,12 @@
-import type { NotificationRecord } from '../../types/database'
+import type {
+  NotificationRecord,
+  NotificationType,
+} from '../../types/database'
+import {
+  buildNotificationPreferencePayload,
+  type NotificationPreferenceRow,
+} from './consolidation.ts'
+import { withoutMissingSchemaRecord } from './schemaError.ts'
 import {
   backendError,
   notConfigured,
@@ -82,6 +90,42 @@ export async function deleteMyNotification(
     .delete()
     .eq('id', id)
     .eq('user_id', userId)
+  if (error) return backendError(error.message)
+  return ok(true)
+}
+
+/* ------------------------------------------------------------------ */
+/* Per-type preferences (SQL 19). Own rows only; mandatory types     */
+/* (system/account/moderation_decision) can never be disabled — the  */
+/* payload builder refuses them and the SQL trigger ignores them.    */
+/* ------------------------------------------------------------------ */
+
+export async function listMyNotificationPreferences(
+  userId: string,
+  client?: DbClient,
+): Promise<ServiceResult<NotificationPreferenceRow[]>> {
+  const db = resolveClient(client)
+  if (!db) return notConfigured()
+  const { data, error } = await withoutMissingSchemaRecord(async () =>
+    db.from('notification_preferences').select('*').eq('user_id', userId),
+  )
+  if (error) return backendError(error.message)
+  return ok((data ?? []) as NotificationPreferenceRow[])
+}
+
+export async function setMyNotificationPreference(
+  userId: string,
+  type: NotificationType,
+  enabled: boolean,
+  client?: DbClient,
+): Promise<ServiceResult<true>> {
+  const payload = buildNotificationPreferencePayload(userId, type, enabled)
+  if (!payload) return backendError('mandatory_notification_type')
+  const db = resolveClient(client)
+  if (!db) return notConfigured()
+  const { error } = await db
+    .from('notification_preferences')
+    .upsert(payload, { onConflict: 'user_id,type' })
   if (error) return backendError(error.message)
   return ok(true)
 }

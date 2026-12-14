@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
@@ -29,6 +29,7 @@ import type { Club } from '../../features/demo/types'
 import { cn } from '../../utils/cn'
 import { WidgetCard } from './DashboardWidgets'
 import { isRealModule } from '../../features/connection/cutover'
+import { listExamPapers } from '../../features/connection/academicService'
 import { communityCopy } from '../../features/connection/communityCopy'
 import { RecentDiscussionsReal } from '../../features/connection/RealCommunity'
 import { RealClubsWidget } from '../../features/connection/RealCampusLife'
@@ -85,6 +86,7 @@ function daysBetween(fromIso: string, toIso: string): number {
  */
 export function QuoteWidget() {
   const { copy } = useDemoCopy()
+  const real = isRealModule('auth')
   const [dayIndex] = useState(() => {
     const now = new Date()
     const yearStart = new Date(now.getFullYear(), 0, 0)
@@ -99,9 +101,11 @@ export function QuoteWidget() {
       <p className="text-base font-semibold leading-7 text-campus-navy">
         « {quote} »
       </p>
-      <p className="mt-3 text-xs leading-5 text-campus-navy/45">
-        {copy.dashboards.dailyQuoteNote}
-      </p>
+      {real ? null : (
+        <p className="mt-3 text-xs leading-5 text-campus-navy/45">
+          {copy.dashboards.dailyQuoteNote}
+        </p>
+      )}
       <Link
         to="/cours"
         className={buttonStyles({ variant: 'primary', size: 'sm', className: 'mt-4' })}
@@ -786,7 +790,7 @@ function DemoMonthCalendarWidget() {
  * with a relative-day label. Exam papers themselves carry no date in
  * the demo model; the dates come from the demo calendar.
  */
-export function UpcomingExamsWidget() {
+function DemoUpcomingExamsWidget() {
   const { language, copy } = useDemoCopy()
   const manualEvents = useDemoCollection('calendarEvents')
   const tasks = useDemoCollection('studyTasks')
@@ -841,6 +845,76 @@ export function UpcomingExamsWidget() {
       )}
     </WidgetCard>
   )
+}
+
+/** Lot H: real upcoming exams = published exam papers with a future exam_date. */
+function RealUpcomingExamsWidget() {
+  const { language, copy } = useDemoCopy()
+  const [exams, setExams] = useState<
+    { id: string; title: string; date: string }[]
+  >([])
+  useEffect(() => {
+    let cancelled = false
+    void listExamPapers().then((result) => {
+      if (cancelled) return
+      const today = localTodayIso()
+      setExams(
+        (result.data ?? [])
+          .filter(
+            (paper) =>
+              paper.status === 'published' &&
+              paper.exam_date !== null &&
+              paper.exam_date >= today,
+          )
+          .sort((a, b) => (a.exam_date ?? '').localeCompare(b.exam_date ?? ''))
+          .slice(0, 3)
+          .map((paper) => ({
+            id: paper.id,
+            title: language === 'ar' ? paper.title_ar : paper.title_fr,
+            date: paper.exam_date as string,
+          })),
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [language])
+  return (
+    <WidgetCard
+      title={copy.dashboards.upcomingExams}
+      to="/modules/exams"
+      linkLabel={copy.dashboards.viewAll}
+    >
+      {exams.length === 0 ? (
+        <EmptyState
+          message={copy.dashboards.noExams}
+          actionLabel={copy.exams.title}
+          to="/modules/exams"
+        />
+      ) : (
+        <ul className="space-y-2">
+          {exams.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+            >
+              <span className="min-w-0 flex-1 truncate font-semibold text-campus-navy">
+                {item.title}
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
+                {formatDate(item.date, language)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </WidgetCard>
+  )
+}
+
+export function UpcomingExamsWidget() {
+  if (isRealModule('exams')) return <RealUpcomingExamsWidget />
+  return <DemoUpcomingExamsWidget />
 }
 
 /**

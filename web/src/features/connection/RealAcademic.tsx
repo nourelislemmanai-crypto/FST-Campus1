@@ -102,6 +102,11 @@ import {
   type AcademicStructure,
 } from './structureService'
 import { TeacherPicker } from './RealDirectory'
+import {
+  buildFavouriteTitles,
+  favouriteTargetPath,
+} from './consolidation'
+import { consolidationCopy } from './consolidationCopy'
 
 /**
  * Real (cut-over) academic content, Lot A. Lists are whatever RLS
@@ -2843,7 +2848,9 @@ export function RealFavourites() {
   const ctx = useRealContext()
   const { copy } = ctx
   const [items, setItems] = useState<Favourite[]>([])
-  const [titles, setTitles] = useState<Record<string, string>>({})
+  const [titles, setTitles] = useState<
+    Record<string, { title: string; subjectId: string | null }>
+  >({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [search, setSearch] = useState('')
@@ -2854,39 +2861,40 @@ export function RealFavourites() {
     if (!ctx.session) return
     void (async () => {
       if (!ctx.userId) return
-      const [favouritesResult, subjectsResult, resourcesResult, documentsResult, papersResult] =
-        await Promise.all([
-          listMyFavourites(ctx.userId),
-          listSubjects(),
-          listResources(),
-          listDocuments(),
-          listExamPapers(),
-        ])
+      const [
+        favouritesResult,
+        subjectsResult,
+        chaptersResult,
+        resourcesResult,
+        documentsResult,
+        papersResult,
+        timetableResult,
+      ] = await Promise.all([
+        listMyFavourites(ctx.userId),
+        listSubjects(),
+        listChapters(),
+        listResources(),
+        listDocuments(),
+        listExamPapers(),
+        listTimetableEntries(),
+      ])
       setError(Boolean(favouritesResult.error))
       setItems(favouritesResult.data ?? [])
-      const map: Record<string, string> = {}
-      for (const subject of subjectsResult.data ?? [])
-        map[`subject:${subject.id}`] =
-          `${subject.code} — ${localized(ctx.language, subject.name_fr, subject.name_ar)}`
-      for (const resource of resourcesResult.data ?? [])
-        map[`resource:${resource.id}`] = localized(
-          ctx.language,
-          resource.title_fr,
-          resource.title_ar,
-        )
-      for (const document of documentsResult.data ?? [])
-        map[`document:${document.id}`] = localized(
-          ctx.language,
-          document.title_fr,
-          document.title_ar,
-        )
-      for (const paper of papersResult.data ?? [])
-        map[`exam_paper:${paper.id}`] = localized(
-          ctx.language,
-          paper.title_fr,
-          paper.title_ar,
-        )
-      setTitles(map)
+      // Lot H: every target type (subject/chapter/resource/document/
+      // exam_paper/timetable_entry) resolves, published/active only —
+      // a withdrawn or unauthorized-correction favourite shows the
+      // honest unavailable label, never its title.
+      setTitles(
+        buildFavouriteTitles({
+          subjects: subjectsResult.data ?? [],
+          chapters: chaptersResult.data ?? [],
+          resources: resourcesResult.data ?? [],
+          documents: documentsResult.data ?? [],
+          exams: papersResult.data ?? [],
+          timetable: timetableResult.data ?? [],
+          language: ctx.language,
+        }),
+      )
       setLoading(false)
     })()
   }, [ctx.session, reloadKey, ctx.userId, ctx.language])
@@ -2894,7 +2902,7 @@ export function RealFavourites() {
   if (!ctx.session) return <LoginRequired ctx={ctx} />
 
   const visible = items.filter((item) =>
-    (titles[`${item.target_type}:${item.target_id}`] ?? '')
+    (titles[`${item.target_type}:${item.target_id}`]?.title ?? '')
       .toLowerCase()
       .includes(search.toLowerCase()),
   )
@@ -2924,10 +2932,23 @@ export function RealFavourites() {
                 {copy.favourites.types[item.target_type]}
               </Badge>
               <h2 className="mt-3 flex-1 text-lg font-bold text-campus-navy">
-                {titles[`${item.target_type}:${item.target_id}`] ??
+                {titles[`${item.target_type}:${item.target_id}`]?.title ??
                   copy.favourites.unavailable}
               </h2>
-              <div className="mt-4 border-t border-campus-navy/10 pt-3">
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-campus-navy/10 pt-3">
+                {titles[`${item.target_type}:${item.target_id}`] ? (
+                  <Link
+                    to={favouriteTargetPath(
+                      item.target_type,
+                      item.target_id,
+                      titles[`${item.target_type}:${item.target_id}`]
+                        ?.subjectId,
+                    )}
+                    className="inline-flex items-center rounded-lg bg-campus-navy px-3 py-1.5 text-sm font-semibold text-white"
+                  >
+                    {consolidationCopy[ctx.language].favouriteOpen}
+                  </Link>
+                ) : null}
                 <Button
                   size="sm"
                   variant="outline"

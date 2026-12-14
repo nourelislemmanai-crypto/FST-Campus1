@@ -15,9 +15,11 @@ import {
 } from '../../features/demo/store'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import {
+  isRealModule,
   moduleSource,
   type ModuleId,
 } from '../../features/connection/cutover'
+import { directoryCopy } from '../../features/connection/directoryCopy'
 import { connectionCopy } from '../../features/connection/copy'
 
 // Demo-hub id -> cutover ModuleId (Lot G completes the mapping: every
@@ -44,11 +46,13 @@ const HUB_MODULE_IDS: Record<string, ModuleId> = {
   messages: 'messaging',
   notifications: 'notifications',
   favourites: 'documents',
+  directory: 'directory',
 }
 
 export default function ModulesHubPage() {
   const { language, copy } = useDemoCopy()
   const realCopy = connectionCopy[language]
+  const real = isRealModule('auth')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [resetDone, setResetDone] = useState(false)
   const [hasChanges, setHasChanges] = useState(() => hasLocalDemoChanges())
@@ -82,10 +86,13 @@ export default function ModulesHubPage() {
                     String(demoModules.length),
                   )}
                 </Badge>
-                <Badge tone="neutral">{copy.common.demoBadge}</Badge>
+                <Badge tone="neutral">
+                  {real ? realCopy.realBadge : copy.common.demoBadge}
+                </Badge>
               </div>
             </div>
 
+            {real ? null : (
             <div className="flex flex-col items-start gap-2 lg:items-end">
               <Button
                 variant="outline"
@@ -98,6 +105,7 @@ export default function ModulesHubPage() {
                 {copy.hub.resetHint}
               </p>
             </div>
+            )}
           </div>
 
           {resetDone ? (
@@ -150,7 +158,9 @@ export default function ModulesHubPage() {
                     {moduleCopy.title}
                   </h2>
                   <p className="mt-2 flex-1 text-sm leading-6 text-campus-navy/60">
-                    {moduleCopy.description}
+                    {real && module.id === 'directory'
+                      ? directoryCopy[language].description
+                      : moduleCopy.description}
                   </p>
                   <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-campus-blue">
                     {copy.common.openModule}

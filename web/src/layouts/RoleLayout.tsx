@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Container } from '../components/ui/Container'
 import { Badge } from '../components/ui/Badge'
@@ -32,6 +32,11 @@ import {
 import { useDemoIdentity } from '../features/auth/useDemoIdentity'
 import { useUnreadMessageCount } from '../features/connection/useUnreadMessageCount'
 import { adminCopy } from '../features/demo/adminCopy'
+import { isRealModule } from '../features/connection/cutover'
+import {
+  listSeenPostIds,
+  searchCommunityPosts,
+} from '../features/connection/communityService'
 import { useAdminPermissions } from '../features/demo/permissions'
 import { cn } from '../utils/cn'
 import type { UserRole } from '../types/database'
@@ -61,11 +66,19 @@ export function RoleLayout({
   // Lot 8: moderation/audit nav entries follow the demo permission
   // switches (deep links still land on honest denied states).
   const adminPermissions = useAdminPermissions()
-  const showModeration =
-    !adminPermissions.ready || adminPermissions.has('moderate_content')
-  const showAudit =
-    !adminPermissions.ready || adminPermissions.has('view_audit_logs')
-  const { demoSession, signOut } = useAuth()
+  const { demoSession, signOut, profile, adminPermissions: realPermissions } =
+    useAuth()
+  const real = isRealModule('auth')
+  // Lot H: in real mode nav visibility follows the server permissions,
+  // never the demo switches.
+  const showModeration = real
+    ? realPermissions.includes('moderate_content')
+    : !adminPermissions.ready || adminPermissions.has('moderate_content')
+  const showAudit = real
+    ? realPermissions.includes('view_audit_logs') ||
+      realPermissions.includes('moderate_content') ||
+      realPermissions.includes('publish_grades')
+    : !adminPermissions.ready || adminPermissions.has('view_audit_logs')
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   /** The student space uses the dark navy sidebar from the reference. */
@@ -100,7 +113,33 @@ export function RoleLayout({
   const groupMemberships = useDemoCollection('groupMemberships')
   const userBlocks = useDemoCollection('userBlocks')
   const { sessionProfileId } = useDemoIdentity()
-  const newCommunityCount = (() => {
+  const [realNewCommunityCount, setRealNewCommunityCount] = useState(0)
+  useEffect(() => {
+    if (!real || !profile) return
+    let cancelled = false
+    void (async () => {
+      const [seen, posts] = await Promise.all([
+        listSeenPostIds(profile.id),
+        searchCommunityPosts({ limit: 100 }),
+      ])
+      if (cancelled || seen.error || posts.error) return
+      const seenIds = new Set(seen.data ?? [])
+      if (seenIds.size === 0) return
+      setRealNewCommunityCount(
+        (posts.data?.posts ?? []).filter(
+          (post) =>
+            post.status === 'visible' &&
+            !post.deleted_at &&
+            post.author_id !== profile.id &&
+            !seenIds.has(post.id),
+        ).length,
+      )
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [real, profile])
+  const demoNewCommunityCount = (() => {
     try {
       if (localStorage.getItem(SEEN_POSTS_KEY) === null) return 0
     } catch {
@@ -116,6 +155,9 @@ export function RoleLayout({
       userBlocks.items,
     )
   })()
+  const newCommunityCount = real
+    ? realNewCommunityCount
+    : demoNewCommunityCount
   const communityEntry: NavEntry = {
     to: '/modules/community',
     label: copy.community.title,

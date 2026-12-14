@@ -5,6 +5,7 @@ import { Header } from '../components/layout/Header'
 import { ScrollToTop } from '../components/layout/ScrollToTop'
 import { PageLoader } from '../components/ui/PageLoader'
 import { useLanguage } from '../features/i18n'
+import { MissingSchemaBanner } from '../features/connection/MissingSchemaBanner'
 
 export default function PublicLayout() {
   const { t } = useLanguage()
@@ -19,6 +20,7 @@ export default function PublicLayout() {
         {t.a11y.skipToContent}
       </a>
       <Header />
+      <MissingSchemaBanner />
       <main id="main-content" tabIndex={-1} className="flex-1">
         <Suspense fallback={<PageLoader />}>
           <Outlet />

@@ -7,6 +7,8 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { isRealModule } from '../../features/connection/cutover'
 import { useRealResultsSummary } from '../../features/connection/useRealResultsSummary'
 import { gradesCopy } from '../../features/connection/gradesCopy'
+import { useRealDashboardData } from '../../features/connection/useRealDashboardData'
+import { recentPublishedAnnouncements } from '../../features/connection/consolidation'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
 import {
   FlashcardsWidget,
@@ -49,12 +51,44 @@ export default function TeacherDashboardPage() {
   const realResults = isRealModule('results')
   const realSummary = useRealResultsSummary()
   const grades = gradesCopy[language]
-  const recentAnnouncements = [...announcements.items]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 3)
+  const real = isRealModule('auth')
+  const realData = useRealDashboardData()
+  const recentAnnouncements = real
+    ? recentPublishedAnnouncements(realData.announcements).map((item) => ({
+        id: item.id,
+        title: language === 'ar' ? item.title_ar : item.title_fr,
+        date: (item.published_at ?? item.created_at).slice(0, 10),
+      }))
+    : [...announcements.items]
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        .slice(0, 3)
+        .map((item) => ({
+          id: item.id,
+          title: pick(item.title, language),
+          date: item.publishedAt,
+        }))
+  const mySubjects = real
+    ? realData.subjects
+        .filter(
+          (subject) =>
+            subject.is_active &&
+            realData.taughtSubjectIds.includes(subject.id),
+        )
+        .slice(0, 5)
+        .map((subject) => ({
+          id: subject.id,
+          name: language === 'ar' ? subject.name_ar : subject.name_fr,
+          meta: `${subject.code}${subject.semester ? ` · S${subject.semester}` : ''}`,
+        }))
+    : subjects.items.slice(0, 5).map((item) => ({
+        id: item.id,
+        name: pick(item.name, language),
+        meta: `${item.code} · S${item.semester}`,
+      }))
 
-  const loading =
-    announcements.loading || results.loading || subjects.loading || students.loading
+  const loading = real
+    ? realData.loading
+    : announcements.loading || results.loading || subjects.loading || students.loading
 
   return (
     <div>
@@ -173,19 +207,19 @@ export default function TeacherDashboardPage() {
               to="/modules/structure"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.common.emptyText}
-              isEmpty={subjects.items.length === 0}
+              isEmpty={mySubjects.length === 0}
             >
               <ul className="space-y-3">
-                {subjects.items.slice(0, 5).map((item) => (
+                {mySubjects.map((item) => (
                   <li
                     key={item.id}
                     className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
                   >
                     <span className="font-semibold text-campus-navy">
-                      {pick(item.name, language)}
+                      {item.name}
                     </span>
                     <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
-                      {item.code} · S{item.semester}
+                      {item.meta}
                     </span>
                   </li>
                 ))}
@@ -206,9 +240,9 @@ export default function TeacherDashboardPage() {
                       to="/espace/enseignant/annonces"
                       className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
                     >
-                      {pick(item.title, language)}
+                      {item.title}
                       <span className="mt-0.5 block text-xs font-normal text-campus-navy/50">
-                        {formatDate(item.publishedAt, language)}
+                        {formatDate(item.date, language)}
                       </span>
                     </Link>
                   </li>

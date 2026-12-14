@@ -27,13 +27,28 @@ import {
   searchCampusLife,
   type CampusLifeSearchResult,
 } from '../../features/connection/campusLifeService'
+import { RealPage } from '../../features/connection/RealPage'
+import { listRealAnnouncements } from '../../features/connection/announcementsService'
+import {
+  listDocuments,
+  listExamPapers,
+  listResources,
+  listSubjects,
+} from '../../features/connection/academicService'
+import { searchDirectory } from '../../features/connection/directoryService'
+import {
+  mapAcademicSearch,
+  mapDirectorySearch,
+  type RealSearchItem,
+} from '../../features/connection/consolidation'
+import { consolidationCopy } from '../../features/connection/consolidationCopy'
 
 /**
  * Lot 9 — global search (`/recherche?q=…`). Demo-scoped and
  * privacy-safe: see `features/demo/globalSearch.ts` for the exact
  * indexing contract (no private/personal/hidden content, ever).
  */
-export default function GlobalSearchPage() {
+function DemoGlobalSearchPage() {
   const { language, copy } = useDemoCopy()
   const { sessionProfileId, role, isDemoAdmin } = useDemoIdentity()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -327,4 +342,175 @@ export default function GlobalSearchPage() {
       </div>
     </DemoPage>
   )
+}
+
+/**
+ * Lot H — real-mode global search. Categories: published
+ * announcements/subjects/resources/documents/exams, directory
+ * (privacy RPC), Community (RLS search RPCs) and campus life
+ * (published/open). Never indexed: private messages, personal
+ * productivity, grades, drafts/withdrawn, unauthorized corrections,
+ * hidden profiles, blocks, reports. No demo collection is read.
+ */
+function RealGlobalSearch() {
+  const { language, copy } = useDemoCopy()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = searchParams.get('q') ?? ''
+  const trimmed = query.trim()
+  const lotH = consolidationCopy[language]
+  const [items, setItems] = useState<RealSearchItem[]>([])
+  const [communityItems, setCommunityItems] = useState<
+    { id: string; title: string; detail: string; path: string; badge: string }[]
+  >([])
+  const [campusItems, setCampusItems] = useState<CampusLifeSearchResult[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    if (trimmed.length < 2) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setLoading(true); setError(false)
+        const [ann, subj, res, docs, exams, dir, postsR, groupsR, campusR] =
+          await Promise.all([
+            listRealAnnouncements(), listSubjects(), listResources(),
+            listDocuments(), listExamPapers(),
+            searchDirectory({ query: trimmed, limit: 10 }),
+            searchCommunityPosts({ query: trimmed, limit: 10 }),
+            listCommunityGroups({ query: trimmed, limit: 10 }),
+            searchCampusLife(trimmed),
+          ])
+        if (cancelled) return
+        const academic = mapAcademicSearch(
+          {
+            announcements: ann.data ?? [], subjects: subj.data ?? [],
+            resources: res.data ?? [], documents: docs.data ?? [],
+            exams: exams.data ?? [],
+          },
+          trimmed,
+        )
+        setItems([...academic, ...mapDirectorySearch(dir.data?.profiles ?? [])])
+        const posts = (postsR.data?.posts ?? []).filter(
+          (post) => post.status === 'visible' && !post.deleted_at,
+        )
+        const profiles = await resolveAuthorProfiles(posts)
+        if (cancelled) return
+        const realCopy = communityCopy[language]
+        setCommunityItems([
+          ...posts.map((post) => {
+            const display = authorDisplay(post, profiles.data ?? new Map(), null)
+            return {
+              id: `post:${post.id}`, title: post.title,
+              detail: `${display.kind === 'anonymous' ? realCopy.anonymousMember : (display.name ?? realCopy.hiddenMember)} · ${post.body}`,
+              path: `/modules/community?post=${post.id}`, badge: realCopy.title,
+            }
+          }),
+          ...(groupsR.data?.groups ?? []).map((group) => ({
+            id: `group:${group.id}`, title: group.name,
+            detail: group.description ?? '',
+            path: `/modules/community/groupes/${group.id}`,
+            badge: realCopy.groupTypes[group.type],
+          })),
+        ])
+        setCampusItems(campusR.data ?? [])
+        setError(Boolean(ann.error && subj.error && dir.error))
+        setLoading(false)
+      })()
+    }, 250)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [trimmed, language])
+
+  const campusCopy = campusLifeCopy[language]
+  const total = trimmed.length < 2 ? 0 : items.length + communityItems.length + campusItems.length
+  return (
+    <div>
+      <div className="max-w-2xl">
+        <label htmlFor="global-search" className="block text-sm font-semibold text-campus-navy">
+          {copy.common.search}
+        </label>
+        <input
+          id="global-search" type="search" value={query} autoFocus
+          placeholder={copy.globalSearch.placeholder}
+          onChange={(event) => {
+            const value = event.target.value
+            setSearchParams(value ? { q: value } : {}, { replace: true })
+          }}
+          className="mt-2 w-full rounded-xl border border-campus-navy/15 bg-campus-white px-3.5 py-2.5 text-sm text-campus-navy shadow-sm outline-none placeholder:text-campus-navy/35 focus:border-campus-blue focus:ring-2 focus:ring-campus-blue/20"
+        />
+        <p className="mt-2 text-xs leading-5 text-campus-navy/55">{lotH.searchRealNote}</p>
+      </div>
+      <div className="mt-6">
+        {loading ? <DemoLoading /> : error ? (
+          <DemoError onRetry={() => setSearchParams({ q: trimmed }, { replace: true })} />
+        ) : trimmed.length < 2 ? (
+          <DemoEmpty title={copy.globalSearch.title} description={copy.globalSearch.hint} />
+        ) : total === 0 ? (
+          <DemoEmpty title={copy.globalSearch.emptyTitle} description={copy.globalSearch.emptyText} />
+        ) : (
+          <>
+            <p role="status" className="text-sm font-semibold text-campus-navy/60">
+              {copy.common.results.replace('{count}', String(total))}
+            </p>
+            <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Link to={item.path} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue">
+                    <Card className="h-full p-5 transition-colors hover:border-campus-blue/40">
+                      <Badge tone="blue">{lotH.searchKinds[item.kind]}</Badge>
+                      <h2 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                        {language === 'ar' ? item.titleAr : item.titleFr}
+                      </h2>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">
+                        {language === 'ar' ? item.detailAr : item.detailFr}
+                      </p>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+              {communityItems.map((item) => (
+                <li key={item.id}>
+                  <Link to={item.path} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue">
+                    <Card className="h-full p-5 transition-colors hover:border-campus-blue/40">
+                      <Badge tone="teal">{item.badge}</Badge>
+                      <h2 className="mt-3 text-base font-bold leading-snug text-campus-navy">{item.title}</h2>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">{item.detail}</p>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+              {campusItems.map((result) => (
+                <li key={`${result.kind}-${result.id}`}>
+                  <Link to={result.path} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue">
+                    <Card className="h-full p-5 transition-colors hover:border-campus-blue/40">
+                      <Badge tone="teal">{campusCopy.searchKinds[result.kind]}</Badge>
+                      <h2 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                        {language === 'ar' ? result.titleAr : result.titleFr}
+                      </h2>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">
+                        {language === 'ar' ? result.detailAr : result.detailFr}
+                      </p>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function GlobalSearchPage() {
+  const { copy } = useDemoCopy()
+  usePageTitle(copy.globalSearch.title)
+  if (isRealModule('auth')) {
+    return (
+      <RealPage title={copy.globalSearch.title} description={copy.globalSearch.description}>
+        <RealGlobalSearch />
+      </RealPage>
+    )
+  }
+  return <DemoGlobalSearchPage />
 }

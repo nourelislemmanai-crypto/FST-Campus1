@@ -28,11 +28,19 @@ import { formatDate } from '../../features/demo/utils'
 import { directoryCopy } from '../../features/connection/directoryCopy'
 import { PrivacySettingsEditor } from '../../features/connection/RealDirectory'
 import {
+  listPublicProfiles,
   removeOwnAvatar,
   signAvatarPaths,
   updateOwnProfile,
   uploadOwnAvatar,
+  type PublicProfile,
 } from '../../features/connection/directoryService'
+import {
+  listMyBlocks,
+  unblockUser,
+} from '../../features/connection/communityService'
+import { consolidationCopy } from '../../features/connection/consolidationCopy'
+import type { UserBlock } from '../../types/database'
 
 /**
  * L3.6 — manageable block list (demo). Blocking lives in the local
@@ -100,6 +108,105 @@ function BlockedUsersCard() {
           })}
         </ul>
       )}
+    </Card>
+  )
+}
+
+/**
+ * Lot H — real block list (SQL 14 user_blocks, own rows only).
+ * Names resolve through the privacy RPC; a hidden profile shows a
+ * generic label, never an email/phone.
+ */
+function RealBlockedUsersCard({ userId }: { userId: string }) {
+  const { language, copy } = useDemoCopy()
+  const lotH = consolidationCopy[language]
+  const [blocks, setBlocks] = useState<UserBlock[]>([])
+  const [profiles, setProfiles] = useState<Map<string, PublicProfile>>(
+    new Map(),
+  )
+  const [error, setError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const result = await listMyBlocks(userId)
+      if (cancelled) return
+      if (result.error) {
+        setError(true)
+        return
+      }
+      const rows = result.data ?? []
+      setBlocks(rows)
+      if (rows.length > 0) {
+        const resolved = await listPublicProfiles(
+          rows.map((row) => row.blocked_id),
+        )
+        if (!cancelled && resolved.data)
+          setProfiles(new Map(resolved.data.map((person) => [person.id, person])))
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [userId, reloadKey])
+
+  return (
+    <Card className="p-6 sm:p-8">
+      <h2 className="text-lg font-bold text-campus-navy">{lotH.blockedTitle}</h2>
+      <p className="mt-2 text-sm leading-6 text-campus-navy/55">
+        {copy.blocking.description}
+      </p>
+      {error ? (
+        <Alert tone="error" className="mt-4">
+          {copy.common.emptyText}
+        </Alert>
+      ) : blocks.length === 0 ? (
+        <p className="mt-4 text-sm leading-6 text-campus-navy/55">
+          {lotH.blockedEmpty}
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {blocks.map((row) => {
+            const person = profiles.get(row.blocked_id)
+            return (
+              <li
+                key={row.blocked_id}
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-campus-navy/10 bg-campus-surface/70 px-3 py-2.5"
+              >
+                <span className="text-sm font-bold text-campus-navy">
+                  {person?.fullName ?? copy.moderation.targetUser}
+                </span>
+                {person ? (
+                  <Badge tone="blue">{copy.community.roles[person.role]}</Badge>
+                ) : null}
+                <span className="text-xs text-campus-navy/50">
+                  {copy.blocking.since.replace(
+                    '{date}',
+                    formatDate(row.created_at.slice(0, 10), language),
+                  )}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="ms-auto"
+                  onClick={() =>
+                    void (async () => {
+                      const result = await unblockUser(userId, row.blocked_id)
+                      if (!result.error) setReloadKey((key) => key + 1)
+                    })()
+                  }
+                >
+                  {lotH.unblock}
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <p className="mt-4 text-xs leading-5 text-campus-navy/50">
+        {lotH.emailAbsent}
+      </p>
     </Card>
   )
 }
@@ -607,7 +714,11 @@ export default function AccountPage() {
                 </Button>
               </Card>
 
-              {demoSession ? <BlockedUsersCard /> : null}
+              {demoSession ? (
+                <BlockedUsersCard />
+              ) : (
+                <RealBlockedUsersCard userId={profile.id} />
+              )}
             </div>
           </div>
         </Container>

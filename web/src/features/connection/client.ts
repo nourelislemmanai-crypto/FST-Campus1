@@ -2,6 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../integrations/supabase/client.ts'
 import { supabaseConfigError } from '../../integrations/supabase/env.ts'
 import type { Database } from '../../types/database'
+import {
+  missingSchemaFile,
+  missingSchemaRecordSuppressed,
+  recordMissingSchema,
+} from './schemaError.ts'
 
 /**
  * Shared plumbing for the real-connection services.
@@ -34,6 +39,14 @@ export function notConfigured<T>(): ServiceResult<T> {
 }
 
 export function backendError<T>(message: string): ServiceResult<T> {
+  // Lot H: a not-yet-executed SQL file (10-19) surfaces as a clear
+  // missing-schema state naming the file, never a raw PostgREST
+  // message in the UI.
+  const missing = missingSchemaFile(message)
+  if (missing !== null) {
+    if (!missingSchemaRecordSuppressed()) recordMissingSchema(missing)
+    return { data: null, error: `missing_schema:${missing}` }
+  }
   return { data: null, error: message }
 }
 

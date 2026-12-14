@@ -10,10 +10,19 @@ import type { NotificationRecord } from '../../types/database'
 import { connectionCopy } from './copy'
 import {
   deleteMyNotification,
+  listMyNotificationPreferences,
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  setMyNotificationPreference,
 } from './notificationsService'
+import {
+  NOTIFICATION_PREFERENCE_TYPES,
+  notificationTypeEnabled,
+  type NotificationPreferenceRow,
+} from './consolidation'
+import { consolidationCopy } from './consolidationCopy'
+import type { NotificationType } from '../../types/database'
 
 /**
  * Real notifications inbox (cut-over module): only the signed-in
@@ -28,6 +37,10 @@ export function RealNotifications() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [preferences, setPreferences] = useState<NotificationPreferenceRow[]>([])
+  const [prefNotice, setPrefNotice] = useState('')
+  const [prefsUnavailable, setPrefsUnavailable] = useState(false)
+  const lotH = consolidationCopy[language]
 
   const reload = () => {
     setLoading(true)
@@ -42,7 +55,14 @@ export function RealNotifications() {
         if (active) setLoading(false)
         return
       }
-      const result = await listMyNotifications(user.id)
+      const [result, prefsResult] = await Promise.all([
+        listMyNotifications(user.id),
+        listMyNotificationPreferences(user.id),
+      ])
+      if (!active) return
+      if (!prefsResult.error) setPreferences(prefsResult.data ?? [])
+      else if (prefsResult.error.startsWith('missing_schema:'))
+        setPrefsUnavailable(true)
       if (!active) return
       if (result.error) setError(true)
       else setItems(result.data ?? [])
@@ -180,6 +200,78 @@ export function RealNotifications() {
           ))}
         </div>
       )}
+
+      <Card className="mt-8 p-6">
+        <h2 className="text-lg font-bold text-campus-navy">
+          {lotH.preferencesTitle}
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-campus-navy/60">
+          {lotH.preferencesNote}
+        </p>
+        {prefNotice ? (
+          <p role="status" className="mt-3 text-sm font-semibold text-campus-navy/70">
+            {prefNotice}
+          </p>
+        ) : null}
+        {prefsUnavailable ? (
+          <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+            {lotH.missingSchemaText}{' '}
+            {lotH.missingSchemaFile.replace(
+              '{file}',
+              '19_notification_preferences.sql',
+            )}
+          </p>
+        ) : null}
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {NOTIFICATION_PREFERENCE_TYPES.map((type: NotificationType) => {
+            const enabled = notificationTypeEnabled(preferences, type)
+            return (
+              <li
+                key={type}
+                className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5"
+              >
+                <span className="text-sm font-semibold text-campus-navy">
+                  {lotH.notificationTypes[type] ?? type}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={enabled}
+                  aria-label={lotH.notificationTypes[type] ?? type}
+                  disabled={prefsUnavailable}
+                  onClick={() =>
+                    void (async () => {
+                      const result = await setMyNotificationPreference(
+                        user.id,
+                        type,
+                        !enabled,
+                      )
+                      if (result.error) {
+                        setPrefNotice(lotH.preferencesError)
+                        return
+                      }
+                      setPreferences((current) => [
+                        ...current.filter((row) => row.type !== type),
+                        { user_id: user.id, type, enabled: !enabled },
+                      ])
+                      setPrefNotice(lotH.preferencesSaved)
+                    })()
+                  }
+                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue ${
+                    enabled ? 'bg-campus-teal' : 'bg-campus-navy/25'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+                      enabled ? 'start-[22px]' : 'start-0.5'
+                    }`}
+                  />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </Card>
     </div>
   )
 }

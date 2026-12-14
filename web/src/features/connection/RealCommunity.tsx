@@ -171,7 +171,8 @@ function errorText(copy: CommunityCopy, error: string | null): string {
   if (!error) return copy.genericError
   if (error.includes('rate_limited')) return copy.rateLimitedGeneric
   if (error.includes('already_reported')) return copy.reportAlready
-  return error
+  // Never surface a raw backend message (Lot H).
+  return copy.genericError
 }
 
 function LoginRequired({ ctx }: { ctx: Ctx }) {

@@ -16,6 +16,17 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { isRealModule } from '../../features/connection/cutover'
 import { useRealResultsSummary } from '../../features/connection/useRealResultsSummary'
 import { gradesCopy } from '../../features/connection/gradesCopy'
+import { useRealDashboardData } from '../../features/connection/useRealDashboardData'
+import {
+  mergeRealAuditRows,
+  recentPublishedAnnouncements,
+  type RealAuditRow,
+} from '../../features/connection/consolidation'
+import { consolidationCopy } from '../../features/connection/consolidationCopy'
+import { listModerationAudit } from '../../features/connection/communityService'
+import { listGradeAudit } from '../../features/connection/gradesService'
+import { useAuth } from '../../features/auth'
+import { useEffect, useState } from 'react'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
 import {
   CalendarWidget,
@@ -79,9 +90,47 @@ export default function AdminDashboardPage() {
   const published = results.items.filter(
     (item) => (item.status ?? 'published') === 'published',
   )
-  const recentAnnouncements = [...announcements.items]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 3)
+  const real = isRealModule('auth')
+  const realData = useRealDashboardData()
+  const lotH = consolidationCopy[language]
+  const { adminPermissions } = useAuth()
+  const [realAudit, setRealAudit] = useState<RealAuditRow[]>([])
+  useEffect(() => {
+    if (!real) return
+    let cancelled = false
+    void (async () => {
+      const [mod, gradesAudit] = await Promise.all([
+        listModerationAudit(5),
+        listGradeAudit(null),
+      ])
+      if (cancelled) return
+      setRealAudit(
+        mergeRealAuditRows(mod.data?.actions ?? [], (gradesAudit.data ?? []).slice(0, 5), {
+          unknownActor: lotH.auditUnknownActor,
+          moderationTarget: (type) => type,
+          gradeTarget: lotH.auditGradeTarget,
+        }).slice(0, 5),
+      )
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [real])
+  const recentAnnouncements = real
+    ? recentPublishedAnnouncements(realData.announcements).map((item) => ({
+        id: item.id,
+        title: language === 'ar' ? item.title_ar : item.title_fr,
+        date: (item.published_at ?? item.created_at).slice(0, 10),
+      }))
+    : [...announcements.items]
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        .slice(0, 3)
+        .map((item) => ({
+          id: item.id,
+          title: pick(item.title, language),
+          date: item.publishedAt,
+        }))
   const recentAudit = [...audit.items]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 5)
@@ -91,12 +140,13 @@ export default function AdminDashboardPage() {
   const realSummary = useRealResultsSummary()
   const grades = gradesCopy[language]
 
-  const loading =
-    announcements.loading ||
-    results.loading ||
-    students.loading ||
-    audit.loading ||
-    subjects.loading
+  const loading = real
+    ? realData.loading
+    : announcements.loading ||
+      results.loading ||
+      students.loading ||
+      audit.loading ||
+      subjects.loading
 
   return (
     <div>
@@ -135,12 +185,18 @@ export default function AdminDashboardPage() {
                 the count must not link anywhere (it used to point at
                 /modules/structure, the wrong destination). */}
             <StatCard
-              label={copy.dashboards.demoStudents}
-              value={String(students.items.length)}
+              label={real ? lotH.membersVisible : copy.dashboards.demoStudents}
+              value={String(real ? realData.directoryTotal : students.items.length)}
             />
             <StatCard
-              label={copy.dashboards.demoAnnouncements}
-              value={String(announcements.items.length)}
+              label={
+                real ? lotH.announcementsPublished : copy.dashboards.demoAnnouncements
+              }
+              value={String(
+                real
+                  ? realData.announcements.filter((item) => item.is_published).length
+                  : announcements.items.length,
+              )}
               to="/espace/administration/annonces"
               linkLabel={copy.dashboards.viewAll}
             />
@@ -210,30 +266,44 @@ export default function AdminDashboardPage() {
             <WidgetCard
               title={copy.dashboards.recentAudit}
               to={
-                realResults
-                  ? '/modules/results'
+                real
+                  ? '/espace/administration/audit'
                   : canViewAudit
                     ? '/espace/administration/audit'
                     : undefined
               }
               linkLabel={
-                realResults || canViewAudit
-                  ? copy.dashboards.viewAll
-                  : undefined
+                real || canViewAudit ? copy.dashboards.viewAll : undefined
               }
               empty={
-                realResults
-                  ? grades.dashboardAuditReal
+                real
+                  ? lotH.auditEmpty
                   : canViewAudit
                     ? copy.dashboards.noAudit
                     : admin.auditDenied
               }
               isEmpty={
-                realResults || !canViewAudit || recentAudit.length === 0
+                real
+                  ? realAudit.length === 0
+                  : !canViewAudit || recentAudit.length === 0
               }
             >
               <ul className="space-y-3">
-                {recentAudit.map((entry) => {
+                {real
+                  ? realAudit.map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                      >
+                        <span className="font-semibold text-campus-navy">
+                          {entry.action} — {entry.target}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-campus-navy/50">
+                          {entry.actor} · {formatDate(entry.at.slice(0, 10), language)}
+                        </span>
+                      </li>
+                    ))
+                  : recentAudit.map((entry) => {
                   const record = results.items.find((item) => item.id === entry.recordId)
                   return (
                     <li
@@ -250,8 +320,8 @@ export default function AdminDashboardPage() {
                         {entry.actor} · {formatDate(entry.at, language)}
                       </span>
                     </li>
-                  )
-                })}
+                    )
+                  })}
               </ul>
             </WidgetCard>
 
@@ -269,9 +339,9 @@ export default function AdminDashboardPage() {
                       to="/espace/administration/annonces"
                       className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
                     >
-                      {pick(item.title, language)}
+                      {item.title}
                       <span className="mt-0.5 block text-xs font-normal text-campus-navy/50">
-                        {formatDate(item.publishedAt, language)}
+                        {formatDate(item.date, language)}
                       </span>
                     </Link>
                   </li>
@@ -307,8 +377,30 @@ export default function AdminDashboardPage() {
           <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <WidgetCard title={admin.permissionsTitle}>
               <p className="text-sm leading-6 text-campus-navy/60">
-                {admin.permissionsDescription}
+                {real ? lotH.permissionsRealNote : admin.permissionsDescription}
               </p>
+              {real ? (
+                <ul className="mt-4 space-y-2">
+                  {ADMIN_PERMISSION_NAMES.map((name) => (
+                    <li
+                      key={name}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                    >
+                      <span className="font-semibold text-campus-navy">
+                        {t.auth.permissions[name]}
+                      </span>
+                      <Badge
+                        tone={adminPermissions.includes(name) ? 'teal' : 'neutral'}
+                      >
+                        {adminPermissions.includes(name)
+                          ? admin.permissionEnabled
+                          : admin.permissionDisabled}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+              <>
               <ul className="mt-4 space-y-3">
                 {ADMIN_PERMISSION_NAMES.map((name) => {
                   const enabled = permissions.has(name)
@@ -357,13 +449,52 @@ export default function AdminDashboardPage() {
               >
                 {admin.permissionsDemoNote}
               </p>
+              </>
+              )}
             </WidgetCard>
 
             <WidgetCard title={admin.usersTitle}>
               <p className="text-sm leading-6 text-campus-navy/60">
-                {admin.usersDescription}
+                {real ? lotH.usersRealNote : admin.usersDescription}
               </p>
-              {canManageUsers ? (
+              {real ? (
+                realData.directoryProfiles.length === 0 ? (
+                  <p className="mt-4 text-sm text-campus-navy/55">
+                    {copy.common.emptyText}
+                  </p>
+                ) : (
+                  <ul className="mt-4 space-y-2">
+                    {realData.directoryProfiles.map((person) => (
+                      <li
+                        key={person.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                      >
+                        <Link
+                          to={`/profils/${person.id}`}
+                          className="font-semibold text-campus-navy hover:underline"
+                        >
+                          {person.fullName}
+                        </Link>
+                        <Badge
+                          tone={
+                            person.role === 'teacher'
+                              ? 'teal'
+                              : person.role === 'admin'
+                                ? 'accent'
+                                : 'blue'
+                          }
+                        >
+                          {person.role === 'teacher'
+                            ? t.auth.roleTeacher
+                            : person.role === 'admin'
+                              ? t.auth.roleAdmin
+                              : t.auth.roleStudent}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : canManageUsers ? (
                 <ul className="mt-4 space-y-2">
                   {demoDirectoryPeople().map((person) => (
                     <li

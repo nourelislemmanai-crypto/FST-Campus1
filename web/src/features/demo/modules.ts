@@ -42,8 +42,9 @@ export type DemoModuleId =
   | 'messages'
   | 'notifications'
   | 'favourites'
+  | 'directory'
 
-// Only the 21 module sections have title/description; other DemoTranslation
+// Only the module sections have title/description; other DemoTranslation
 // sections (dashboards, courses, …) are not module copy and must stay out
 // of this union, or copy[module.copyKey].title stops type-checking.
 type ModuleCopyKey =
@@ -68,6 +69,7 @@ type ModuleCopyKey =
   | 'messages'
   | 'notifications'
   | 'favourites'
+  | 'directory'
 
 export interface DemoModuleDefinition {
   id: DemoModuleId
@@ -196,6 +198,12 @@ export const demoModules: DemoModuleDefinition[] = [
     path: '/modules/notifications',
     icon: BellIcon,
     copyKey: 'notifications',
+  },
+  {
+    id: 'directory',
+    path: '/modules/annuaire',
+    icon: UsersIcon,
+    copyKey: 'directory',
   },
   {
     id: 'favourites',

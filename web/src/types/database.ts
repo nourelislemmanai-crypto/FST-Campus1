@@ -322,6 +322,14 @@ export type NotificationRecord = {
   created_at: string
 }
 
+export type NotificationPreference = {
+  user_id: string
+  type: NotificationType
+  enabled: boolean
+  created_at: string
+  updated_at: string
+}
+
 export type AcademicSubject = {
   id: string
   department_id: string
@@ -1446,6 +1454,11 @@ export type Database = {
           is_read?: boolean
           read_at?: string | null
         }
+      >
+      notification_preferences: TableDefinition<
+        NotificationPreference,
+        { user_id: string; type: NotificationType; enabled?: boolean },
+        { enabled?: boolean }
       >
       academic_subjects: TableDefinition<
         AcademicSubject,

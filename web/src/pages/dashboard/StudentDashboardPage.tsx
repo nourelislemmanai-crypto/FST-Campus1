@@ -20,6 +20,12 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { isRealModule } from '../../features/connection/cutover'
 import { gradesCopy } from '../../features/connection/gradesCopy'
 import { useMyProductivitySummary } from '../../features/connection/useMyProductivitySummary'
+import { useRealDashboardData } from '../../features/connection/useRealDashboardData'
+import {
+  buildRealSubjectCards,
+  recentPublishedAnnouncements,
+} from '../../features/connection/consolidation'
+import { connectionCopy } from '../../features/connection/copy'
 import { StatCard, WidgetCard } from './DashboardWidgets'
 import {
   ClubsWidget,
@@ -74,9 +80,19 @@ export default function StudentDashboardPage() {
     1,
   )[0]
 
+  const real = isRealModule('auth')
+  const realData = useRealDashboardData()
   const orderedSubjects = [...subjects.items]
     .sort((a, b) => a.semester - b.semester || a.code.localeCompare(b.code))
     .slice(0, 4)
+  const realSubjectCards = buildRealSubjectCards(
+    realData.subjects,
+    realData.resources,
+    realData.exams,
+  )
+  const subjectTotal = real
+    ? realData.subjects.filter((subject) => subject.is_active).length
+    : subjects.items.length
 
   // Lot F: in real mode the task/progress/next-exam stats come from
   // the signed-in student's own Supabase data (SQL 16) and published
@@ -95,12 +111,24 @@ export default function StudentDashboardPage() {
   const progressPercent =
     totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100)
 
-  const recentAnnouncements = [...announcements.items]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 3)
+  const recentAnnouncements = real
+    ? recentPublishedAnnouncements(realData.announcements).map((item) => ({
+        id: item.id,
+        title: language === 'ar' ? item.title_ar : item.title_fr,
+        date: (item.published_at ?? item.created_at).slice(0, 10),
+      }))
+    : [...announcements.items]
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+        .slice(0, 3)
+        .map((item) => ({
+          id: item.id,
+          title: pick(item.title, language),
+          date: item.publishedAt,
+        }))
 
-  const loading =
-    announcements.loading ||
+  const loading = real
+    ? realData.loading
+    : announcements.loading ||
     subjects.loading ||
     resources.loading ||
     exams.loading ||
@@ -126,7 +154,7 @@ export default function StudentDashboardPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-campus-navy/95 via-campus-navy/80 to-campus-navy/25 rtl:bg-gradient-to-l" />
         <div className="relative px-6 py-8 sm:px-8 sm:py-10">
-          <Badge tone="teal">{copy.common.demoBadge}</Badge>
+          <Badge tone="teal">{real ? connectionCopy[language].realBadge : copy.common.demoBadge}</Badge>
           <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
             {copy.dashboards.heroGreeting.replace('{name}', displayName)}
           </h1>
@@ -157,10 +185,10 @@ export default function StudentDashboardPage() {
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label={copy.dashboards.mySubjects}
-              value={String(subjects.items.length)}
+              value={String(subjectTotal)}
               sub={copy.dashboards.subjectsCount.replace(
                 '{count}',
-                String(subjects.items.length),
+                String(subjectTotal),
               )}
               to="/matieres"
               linkLabel={copy.dashboards.viewAll}
@@ -230,7 +258,50 @@ export default function StudentDashboardPage() {
                   {copy.dashboards.viewAll} →
                 </Link>
               </div>
-              {orderedSubjects.length === 0 ? (
+              {real ? (
+                realSubjectCards.length === 0 ? (
+                  <p className="mt-4 text-sm text-campus-navy/55">
+                    {copy.common.emptyText}
+                  </p>
+                ) : (
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {realSubjectCards.map((subject) => (
+                      <Link
+                        key={subject.id}
+                        to={`/cours/${subject.id}`}
+                        className="group rounded-2xl border border-campus-navy/10 bg-campus-surface p-4 transition-colors hover:border-campus-blue/40 hover:bg-campus-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-campus-blue/10 text-xs font-extrabold text-campus-blue">
+                            {subject.code.slice(0, 2)}
+                          </span>
+                          <Badge tone="blue">{subject.code}</Badge>
+                        </div>
+                        <h3 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                          {language === 'ar' ? subject.nameAr : subject.nameFr}
+                        </h3>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {[
+                            { label: copy.resources.types.course, count: subject.courseCount },
+                            { label: copy.resources.types.td, count: subject.tdCount },
+                            { label: copy.resources.types.tp, count: subject.tpCount },
+                            { label: copy.exams.title, count: subject.examCount },
+                          ]
+                            .filter((chip) => chip.count > 0)
+                            .map((chip) => (
+                              <span
+                                key={chip.label}
+                                className="rounded-full bg-campus-white px-2.5 py-1 text-[11px] font-bold text-campus-navy/70"
+                              >
+                                {chip.label} · {chip.count}
+                              </span>
+                            ))}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )
+              ) : orderedSubjects.length === 0 ? (
                 <p className="mt-4 text-sm text-campus-navy/55">
                   {copy.common.emptyText}
                 </p>
@@ -362,9 +433,9 @@ export default function StudentDashboardPage() {
                       to="/annonces"
                       className="block rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm font-semibold text-campus-navy hover:bg-campus-blue/5"
                     >
-                      {pick(item.title, language)}
+                      {item.title}
                       <span className="mt-0.5 block text-xs font-normal text-campus-navy/50">
-                        {formatDate(item.publishedAt, language)}
+                        {formatDate(item.date, language)}
                       </span>
                     </Link>
                   </li>
@@ -418,7 +489,7 @@ export default function StudentDashboardPage() {
                   </>
                 ) : (
                   <>
-                    <Badge tone="teal">{copy.common.demoBadge}</Badge>
+                    <Badge tone="teal">{real ? connectionCopy[language].realBadge : copy.common.demoBadge}</Badge>
                     {copy.results.workflow.publishedOnlyNote}
                   </>
                 )}

@@ -94,7 +94,7 @@ export const connectionCopy = {
       open: 'Ouvrir',
     },
     assistant: {
-      status: 'Intégration préparée — test API réel en attente',
+      status: 'Fonction serveur déployée (Gemini) — test API réel en attente de confirmation du secret',
       description:
         "Assistant connecté à la fonction serveur : les réponses factuelles exigent une source vérifiée, sinon l'assistant refuse d'inventer. Aucune clé n'est présente dans le navigateur.",
       placeholder: 'Posez votre question (français, arabe ou darija)…',
@@ -106,7 +106,7 @@ export const connectionCopy = {
       modeRefused: 'Refus honnête (pas de source vérifiée)',
       modeDegraded: 'Service dégradé',
       unavailable:
-        "L'assistant serveur est indisponible pour le moment (fonction non déployée ou fournisseur injoignable). Réessayez plus tard ; aucune réponse n'a été inventée.",
+        "L'assistant serveur est indisponible pour le moment (secret fournisseur non confirmé ou fournisseur injoignable). Réessayez plus tard ; aucune réponse n'a été inventée.",
       loginRequired:
         "Connectez-vous pour utiliser l'assistant : les appels exigent un compte authentifié.",
       clear: 'Effacer la conversation',
@@ -197,7 +197,7 @@ export const connectionCopy = {
       open: 'فتح',
     },
     assistant: {
-      status: 'التكامل مُعدّ — اختبار API الحقيقي في الانتظار',
+      status: 'وظيفة الخادم منشورة (Gemini) — اختبار API الحقيقي بانتظار تأكيد السر',
       description:
         'مساعد متصل بوظيفة الخادم: الإجابات الواقعية تتطلب مصدرًا موثّقًا، وإلا يرفض المساعد الاختراع. لا مفتاح في المتصفح.',
       placeholder: 'اطرح سؤالك (بالفرنسية أو العربية أو الدارجة)…',

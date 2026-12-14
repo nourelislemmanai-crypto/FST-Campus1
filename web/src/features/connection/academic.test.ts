@@ -276,12 +276,14 @@ describe('lot A cutover', () => {
     }
   })
 
-  test('later lots stay demo with not-yet-connected flag', () => {
-    // Community Lot D, messaging Lot E, productivity Lot F; clubs
-    // is still a later lot.
-    const source = resolveModuleSource('clubs', 'configured', false)
-    assert.equal(source.effective, 'demo')
-    assert.equal(source.notYetConnected, true)
+  test('lot G cut over clubs/services (no module stays demo)', () => {
+    // Community Lot D, messaging Lot E, productivity Lot F, campus
+    // life Lot G: every module is now declared supabase.
+    for (const module of ['clubs', 'services'] as const) {
+      const source = resolveModuleSource(module, 'configured', false)
+      assert.equal(source.effective, 'supabase')
+      assert.equal(source.notYetConnected, false)
+    }
   })
 })
 

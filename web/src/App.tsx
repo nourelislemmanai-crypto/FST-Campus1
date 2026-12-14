@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
 import { ProtectedRoute } from './routes/ProtectedRoute'
+import { ModuleGate } from './routes/ModuleGate'
 import { RequireSupabase } from './routes/RequireSupabase'
 import { RoleRoute } from './routes/RoleRoute'
 
@@ -99,57 +100,62 @@ function App() {
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
 
-          <Route path="annonces" element={<PublicAnnouncementsPage />} />
+          {/* Module routes: demo pages only inside explicit Demo
+              Mode; secret-key / unconfigured production shows the
+              configuration page instead of fictional data. */}
+          <Route element={<ModuleGate />}>
+            <Route path="annonces" element={<PublicAnnouncementsPage />} />
 
-          <Route path="modules" element={<ModulesHubPage />} />
-          <Route path="cours" element={<ResourcesPage coursesView />} />
-          <Route path="matieres" element={<SubjectOverviewPage />} />
-          <Route
-            path="cours/:subjectId"
-            element={<SubjectWorkspacePage />}
-          />
-          <Route path="modules/notes" element={<NotesPage />} />
-          <Route path="modules/flashcards" element={<FlashcardsPage />} />
-          <Route path="modules/calendrier" element={<CalendarPage />} />
-          <Route path="modules/services" element={<ServicesPage />} />
-          <Route path="modules/announcements" element={<AnnouncementsPage />} />
-          <Route path="modules/structure" element={<StructurePage />} />
-          <Route path="modules/documents" element={<DocumentsPage />} />
-          <Route path="modules/timetable" element={<TimetablePage />} />
-          <Route path="modules/resources" element={<ResourcesPage />} />
-          {/*
-            Results is guarded (D10): grades are personal data. A
-            visitor is sent to /auth/login; the page itself then
-            confines each role to what the session allows — a student
-            sees only their own published results, never a picker of
-            other students. No role switcher exists on the page.
-          */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="modules/results" element={<ResultsPage />} />
+            <Route path="modules" element={<ModulesHubPage />} />
+            <Route path="cours" element={<ResourcesPage coursesView />} />
+            <Route path="matieres" element={<SubjectOverviewPage />} />
+            <Route
+              path="cours/:subjectId"
+              element={<SubjectWorkspacePage />}
+            />
+            <Route path="modules/notes" element={<NotesPage />} />
+            <Route path="modules/flashcards" element={<FlashcardsPage />} />
+            <Route path="modules/calendrier" element={<CalendarPage />} />
+            <Route path="modules/services" element={<ServicesPage />} />
+            <Route path="modules/announcements" element={<AnnouncementsPage />} />
+            <Route path="modules/structure" element={<StructurePage />} />
+            <Route path="modules/documents" element={<DocumentsPage />} />
+            <Route path="modules/timetable" element={<TimetablePage />} />
+            <Route path="modules/resources" element={<ResourcesPage />} />
+            {/*
+              Results is guarded (D10): grades are personal data. A
+              visitor is sent to /auth/login; the page itself then
+              confines each role to what the session allows — a student
+              sees only their own published results, never a picker of
+              other students. No role switcher exists on the page.
+            */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="modules/results" element={<ResultsPage />} />
+            </Route>
+            <Route path="modules/exams" element={<ExamsPage />} />
+            <Route path="modules/lost-found" element={<LostFoundPage />} />
+            <Route path="modules/internships" element={<InternshipsPage />} />
+            <Route path="modules/clubs" element={<ClubsPage />} />
+            <Route path="modules/map" element={<CampusMapPage />} />
+            <Route path="modules/assistant" element={<AssistantPage />} />
+            <Route path="modules/planner" element={<StudyPlannerPage />} />
+            <Route path="modules/community" element={<CommunityPage />} />
+            <Route
+              path="modules/community/groupes/:id"
+              element={<GroupPage />}
+            />
+            <Route path="modules/messages" element={<MessagesPage />} />
+            {/* Lot 3 (L3.4): demo directory + public profiles. Visitor
+                access is fine — privacy settings gate what is shown. */}
+            <Route path="modules/annuaire" element={<DirectoryPage />} />
+            <Route path="profils/:id" element={<ProfilePage />} />
+            <Route
+              path="modules/notifications"
+              element={<NotificationsPage />}
+            />
+            <Route path="modules/favoris" element={<FavouritesPage />} />
+            <Route path="recherche" element={<GlobalSearchPage />} />
           </Route>
-          <Route path="modules/exams" element={<ExamsPage />} />
-          <Route path="modules/lost-found" element={<LostFoundPage />} />
-          <Route path="modules/internships" element={<InternshipsPage />} />
-          <Route path="modules/clubs" element={<ClubsPage />} />
-          <Route path="modules/map" element={<CampusMapPage />} />
-          <Route path="modules/assistant" element={<AssistantPage />} />
-          <Route path="modules/planner" element={<StudyPlannerPage />} />
-          <Route path="modules/community" element={<CommunityPage />} />
-          <Route
-            path="modules/community/groupes/:id"
-            element={<GroupPage />}
-          />
-          <Route path="modules/messages" element={<MessagesPage />} />
-          {/* Lot 3 (L3.4): demo directory + public profiles. Visitor
-              access is fine — privacy settings gate what is shown. */}
-          <Route path="modules/annuaire" element={<DirectoryPage />} />
-          <Route path="profils/:id" element={<ProfilePage />} />
-          <Route
-            path="modules/notifications"
-            element={<NotificationsPage />}
-          />
-          <Route path="modules/favoris" element={<FavouritesPage />} />
-          <Route path="recherche" element={<GlobalSearchPage />} />
 
           {/*
             Login stays outside RequireSupabase: in Demo Mode the page

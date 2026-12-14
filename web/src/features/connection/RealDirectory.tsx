@@ -90,10 +90,7 @@ function useAvatarUrls(profiles: PublicProfile[]) {
     .sort()
     .join('|')
   useEffect(() => {
-    if (!pathsKey) {
-      setUrls({})
-      return
-    }
+    if (!pathsKey) return
     let cancelled = false
     void signAvatarPaths(pathsKey.split('|')).then((result) => {
       if (!cancelled && result.data) setUrls(result.data)
@@ -102,7 +99,7 @@ function useAvatarUrls(profiles: PublicProfile[]) {
       cancelled = true
     }
   }, [pathsKey])
-  return urls
+  return pathsKey ? urls : {}
 }
 
 function AvatarImage({
@@ -754,12 +751,12 @@ export function TeacherPicker({
   const [searched, setSearched] = useState(false)
   const [selectedName, setSelectedName] = useState('')
 
+  const queryTooShort = query.trim().length < 2
+  const visibleResults = queryTooShort ? [] : results
+  const visibleSearched = queryTooShort ? false : searched
+
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([])
-      setSearched(false)
-      return
-    }
+    if (query.trim().length < 2) return
     let cancelled = false
     const timer = window.setTimeout(() => {
       void searchTeachers(query).then((result) => {
@@ -788,14 +785,14 @@ export function TeacherPicker({
           {copy.picker.selected.replace('{name}', selectedName)}
         </p>
       ) : null}
-      {searched && results.length === 0 ? (
+      {visibleSearched && visibleResults.length === 0 ? (
         <p role="note" className="mt-2 text-xs leading-5 text-campus-navy/60">
           {copy.picker.empty}
         </p>
       ) : null}
-      {results.length > 0 ? (
+      {visibleResults.length > 0 ? (
         <ul className="mt-2 space-y-2">
-          {results.map((teacher) => (
+          {visibleResults.map((teacher) => (
             <li key={teacher.id}>
               <button
                 type="button"

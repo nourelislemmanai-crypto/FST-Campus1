@@ -266,10 +266,7 @@ function AvatarCard({ profile }: { profile: Profile }) {
 
   useEffect(() => {
     let cancelled = false
-    if (!profile.avatar_url) {
-      setPreviewUrl(null)
-      return
-    }
+    if (!profile.avatar_url) return
     void signAvatarPaths([profile.avatar_url]).then((result) => {
       if (!cancelled && result.data) {
         setPreviewUrl(result.data[profile.avatar_url as string] ?? null)
@@ -324,7 +321,7 @@ function AvatarCard({ profile }: { profile: Profile }) {
         </Alert>
       ) : null}
       <div className="mt-5 flex flex-wrap items-center gap-4">
-        {previewUrl ? (
+        {profile.avatar_url && previewUrl ? (
           <img
             src={previewUrl}
             alt=""

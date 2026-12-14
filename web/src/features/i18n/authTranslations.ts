@@ -291,6 +291,11 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       manage_announcements: 'Gestion des annonces',
       moderate_content: 'Modération des contenus',
       view_audit_logs: 'Consultation des journaux d’audit',
+      publish_grades: 'Publication des notes',
+      manage_documents: 'Gestion des documents',
+      manage_exam_archive: 'Gestion de l’archive d’examens',
+      manage_services: 'Gestion des services',
+      manage_timetable: 'Gestion de l’emploi du temps',
     },
   },
   ar: {
@@ -442,6 +447,11 @@ export const authTranslations: Record<Language, AuthTranslation> = {
       manage_announcements: 'إدارة الإعلانات',
       moderate_content: 'الإشراف على المحتوى',
       view_audit_logs: 'الاطلاع على سجلات التدقيق',
+      publish_grades: 'نشر الأعداد',
+      manage_documents: 'إدارة الوثائق',
+      manage_exam_archive: 'إدارة أرشيف الامتحانات',
+      manage_services: 'إدارة الخدمات',
+      manage_timetable: 'إدارة جدول الأوقات',
     },
   },
 }

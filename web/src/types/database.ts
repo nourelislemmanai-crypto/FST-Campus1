@@ -1,13 +1,58 @@
 export type UserRole = 'student' | 'teacher' | 'admin'
 export type PreferredLanguage = 'fr' | 'ar'
 export type AnnouncementAudience = 'all' | 'student' | 'teacher' | 'admin'
-export type NotificationType = 'system' | 'announcement' | 'account'
+export type NotificationType =
+  | 'system'
+  | 'announcement'
+  | 'account'
+  | 'grade_submitted'
+  | 'grade_rejected'
+  | 'grade_under_review'
+  | 'grade_published'
+  | 'exam_published'
+  | 'correction_published'
+  | 'timetable_published'
+  | 'document_published'
+  | 'club_event'
+  | 'report_filed'
+  | 'community_reply'
+  | 'community_reaction'
+  | 'group_invitation'
+  | 'group_approved'
+  | 'message_received'
+  | 'accepted_answer'
+  | 'moderation_decision'
+  | 'task_reminder'
 export type AdminPermissionName =
   | 'manage_users'
   | 'manage_academic_structure'
   | 'manage_announcements'
   | 'moderate_content'
   | 'view_audit_logs'
+  | 'publish_grades'
+  | 'manage_documents'
+  | 'manage_exam_archive'
+  | 'manage_services'
+  | 'manage_timetable'
+
+/* Lot A — academic content (SQL 11). */
+export type ResourceKind =
+  | 'cours'
+  | 'td'
+  | 'tp'
+  | 'exam'
+  | 'correction'
+  | 'other'
+export type ContentStatus = 'draft' | 'published' | 'withdrawn'
+export type ExamFileKind = 'paper' | 'correction'
+export type TimetableEntryType = 'cours' | 'td' | 'tp' | 'other'
+export type FavouriteTargetType =
+  | 'subject'
+  | 'chapter'
+  | 'resource'
+  | 'document'
+  | 'exam_paper'
+  | 'timetable_entry'
 
 export type Profile = {
   id: string
@@ -125,6 +170,162 @@ export type NotificationRecord = {
   link: string | null
   is_read: boolean
   read_at: string | null
+  created_at: string
+}
+
+export type AcademicSubject = {
+  id: string
+  department_id: string
+  level_id: string | null
+  semester: number | null
+  academic_year: string | null
+  code: string
+  name_fr: string
+  name_ar: string
+  description_fr: string | null
+  description_ar: string | null
+  credits: number | null
+  is_active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type TeacherSubject = {
+  teacher_id: string
+  subject_id: string
+  is_responsible: boolean
+  created_at: string
+}
+
+export type SubjectChapter = {
+  id: string
+  subject_id: string
+  position: number
+  title_fr: string
+  title_ar: string
+  description_fr: string | null
+  description_ar: string | null
+  is_active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AcademicResource = {
+  id: string
+  subject_id: string
+  chapter_id: string | null
+  kind: ResourceKind
+  title_fr: string
+  title_ar: string
+  description_fr: string | null
+  description_ar: string | null
+  storage_path: string | null
+  file_name: string | null
+  file_size_bytes: number | null
+  mime_type: string | null
+  external_url: string | null
+  status: ContentStatus
+  published_by: string | null
+  published_at: string | null
+  correction_authorized_by: string | null
+  correction_authorized_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AdministrativeDocument = {
+  id: string
+  title_fr: string
+  title_ar: string
+  description_fr: string | null
+  description_ar: string | null
+  audience: AnnouncementAudience
+  department_id: string | null
+  level_id: string | null
+  group_id: string | null
+  storage_path: string | null
+  file_name: string | null
+  file_size_bytes: number | null
+  mime_type: string | null
+  status: ContentStatus
+  published_by: string | null
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ExamPaper = {
+  id: string
+  subject_id: string
+  title_fr: string
+  title_ar: string
+  session_label: string | null
+  academic_year: string | null
+  semester: number | null
+  exam_date: string | null
+  source_note: string | null
+  version: number
+  status: ContentStatus
+  withdrawn_reason: string | null
+  created_by: string | null
+  published_by: string | null
+  published_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ExamFile = {
+  id: string
+  exam_paper_id: string
+  kind: ExamFileKind
+  storage_path: string
+  file_name: string | null
+  file_size_bytes: number | null
+  mime_type: string | null
+  is_published: boolean
+  correction_authorized_by: string | null
+  correction_authorized_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ExamDownload = {
+  id: string
+  user_id: string
+  exam_file_id: string
+  downloaded_at: string
+}
+
+export type TimetableEntry = {
+  id: string
+  group_id: string
+  subject_id: string
+  teacher_id: string | null
+  weekday: number
+  start_time: string
+  end_time: string
+  room: string | null
+  entry_type: TimetableEntryType
+  semester: number | null
+  academic_year: string | null
+  status: ContentStatus
+  published_by: string | null
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Favourite = {
+  id: string
+  user_id: string
+  target_type: FavouriteTargetType
+  target_id: string
   created_at: string
 }
 
@@ -328,6 +529,56 @@ export type Database = {
           read_at?: string | null
         }
       >
+      academic_subjects: TableDefinition<
+        AcademicSubject,
+        { id?: string; department_id: string; level_id?: string | null; semester?: number | null; academic_year?: string | null; code: string; name_fr: string; name_ar: string; description_fr?: string | null; description_ar?: string | null; credits?: number | null; is_active?: boolean; created_by?: string | null },
+        { department_id?: string; level_id?: string | null; semester?: number | null; academic_year?: string | null; code?: string; name_fr?: string; name_ar?: string; description_fr?: string | null; description_ar?: string | null; credits?: number | null; is_active?: boolean }
+      >
+      teacher_subjects: TableDefinition<
+        TeacherSubject,
+        { teacher_id: string; subject_id: string; is_responsible?: boolean },
+        { is_responsible?: boolean }
+      >
+      subject_chapters: TableDefinition<
+        SubjectChapter,
+        { id?: string; subject_id: string; position: number; title_fr: string; title_ar: string; description_fr?: string | null; description_ar?: string | null; is_active?: boolean; created_by?: string | null },
+        { subject_id?: string; position?: number; title_fr?: string; title_ar?: string; description_fr?: string | null; description_ar?: string | null; is_active?: boolean }
+      >
+      academic_resources: TableDefinition<
+        AcademicResource,
+        { id?: string; subject_id: string; chapter_id?: string | null; kind?: ResourceKind; title_fr: string; title_ar: string; description_fr?: string | null; description_ar?: string | null; storage_path?: string | null; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; external_url?: string | null; status?: ContentStatus; published_by?: string | null; published_at?: string | null; correction_authorized_by?: string | null; correction_authorized_at?: string | null; created_by?: string | null },
+        { subject_id?: string; chapter_id?: string | null; kind?: ResourceKind; title_fr?: string; title_ar?: string; description_fr?: string | null; description_ar?: string | null; storage_path?: string | null; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; external_url?: string | null; status?: ContentStatus; published_by?: string | null; published_at?: string | null; correction_authorized_by?: string | null; correction_authorized_at?: string | null }
+      >
+      administrative_documents: TableDefinition<
+        AdministrativeDocument,
+        { id?: string; title_fr: string; title_ar: string; description_fr?: string | null; description_ar?: string | null; audience?: AnnouncementAudience; department_id?: string | null; level_id?: string | null; group_id?: string | null; storage_path?: string | null; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; status?: ContentStatus; published_by?: string | null; published_at?: string | null; created_by?: string | null },
+        { title_fr?: string; title_ar?: string; description_fr?: string | null; description_ar?: string | null; audience?: AnnouncementAudience; department_id?: string | null; level_id?: string | null; group_id?: string | null; storage_path?: string | null; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; status?: ContentStatus; published_by?: string | null; published_at?: string | null }
+      >
+      exam_papers: TableDefinition<
+        ExamPaper,
+        { id?: string; subject_id: string; title_fr: string; title_ar: string; session_label?: string | null; academic_year?: string | null; semester?: number | null; exam_date?: string | null; source_note?: string | null; version?: number; status?: ContentStatus; withdrawn_reason?: string | null; created_by?: string | null; published_by?: string | null; published_at?: string | null },
+        { subject_id?: string; title_fr?: string; title_ar?: string; session_label?: string | null; academic_year?: string | null; semester?: number | null; exam_date?: string | null; source_note?: string | null; version?: number; status?: ContentStatus; withdrawn_reason?: string | null; published_by?: string | null; published_at?: string | null }
+      >
+      exam_files: TableDefinition<
+        ExamFile,
+        { id?: string; exam_paper_id: string; kind: ExamFileKind; storage_path: string; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; is_published?: boolean; correction_authorized_by?: string | null; correction_authorized_at?: string | null; created_by?: string | null },
+        { kind?: ExamFileKind; storage_path?: string; file_name?: string | null; file_size_bytes?: number | null; mime_type?: string | null; is_published?: boolean; correction_authorized_by?: string | null; correction_authorized_at?: string | null }
+      >
+      exam_downloads: TableDefinition<
+        ExamDownload,
+        { id?: string; user_id: string; exam_file_id: string; downloaded_at?: string },
+        Record<string, never>
+      >
+      timetable_entries: TableDefinition<
+        TimetableEntry,
+        { id?: string; group_id: string; subject_id: string; teacher_id?: string | null; weekday: number; start_time: string; end_time: string; room?: string | null; entry_type?: TimetableEntryType; semester?: number | null; academic_year?: string | null; status?: ContentStatus; published_by?: string | null; published_at?: string | null; created_by?: string | null },
+        { group_id?: string; subject_id?: string; teacher_id?: string | null; weekday?: number; start_time?: string; end_time?: string; room?: string | null; entry_type?: TimetableEntryType; semester?: number | null; academic_year?: string | null; status?: ContentStatus; published_by?: string | null; published_at?: string | null }
+      >
+      favourites: TableDefinition<
+        Favourite,
+        { id?: string; user_id: string; target_type: FavouriteTargetType; target_id: string },
+        { target_type?: FavouriteTargetType; target_id?: string }
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -367,6 +618,10 @@ export type Database = {
         Args: { notification_id: string }
         Returns: undefined
       }
+      exam_download_counts: {
+        Args: Record<string, never>
+        Returns: { exam_file_id: string; downloads: number }[]
+      }
     }
     Enums: {
       user_role: UserRole
@@ -374,6 +629,11 @@ export type Database = {
       announcement_audience: AnnouncementAudience
       notification_type: NotificationType
       admin_permission: AdminPermissionName
+      resource_kind: ResourceKind
+      content_status: ContentStatus
+      exam_file_kind: ExamFileKind
+      timetable_entry_type: TimetableEntryType
+      favourite_target_type: FavouriteTargetType
     }
     CompositeTypes: Record<string, never>
   }

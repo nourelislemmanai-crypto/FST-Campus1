@@ -48,13 +48,15 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   assistant: 'supabase',
   // Not yet cut over: no real tables yet (later backend lots). These
   // stay on the labelled local demo store until their lot lands.
+  // Cut over in Lot A (SQL 10+11: academic content, exam archive,
+  // timetable, favourites). Requires the user to run SQL 10 then 11.
+  documents: 'supabase',
+  resources: 'supabase',
+  timetable: 'supabase',
+  exams: 'supabase',
   community: 'demo',
   messaging: 'demo',
-  documents: 'demo',
-  resources: 'demo',
-  timetable: 'demo',
   results: 'demo',
-  exams: 'demo',
   productivity: 'demo',
   clubs: 'demo',
   services: 'demo',

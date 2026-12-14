@@ -20,7 +20,23 @@ export const connectionCopy = {
     retry: 'Réessayer',
     loading: 'Chargement des données réelles…',
     realBadge: 'Données réelles',
+    errorTitle: 'Impossible de charger les données',
+    hub: {
+      eyebrow: 'Plateforme connectée',
+      description:
+        'Les modules de FSTSBZ Campus connectés à la base réelle : les données affichées sont celles de la faculté, saisies par les comptes autorisés. Aucune donnée officielle n’est inventée.',
+      count: '{count} modules connectés',
+    },
+    searchDescription:
+      'Recherchez dans les modules et le contenu réel que vous avez le droit de voir.',
+    dashboardGreeting: 'Bonjour, voici votre espace.',
     announcements: {
+      publicDescription:
+        'Annonces réelles publiées pour tous par l’administration et les enseignants autorisés.',
+      teacherDescription:
+        'Annonces réelles destinées aux enseignants et à l’ensemble du campus.',
+      adminDescription:
+        'Toutes les annonces réelles : création, publication et gestion selon vos permissions.',
       emptyTitle: 'Aucune annonce réelle pour le moment',
       emptyText:
         "La base réelle démarre vide : les annonces officielles apparaîtront ici dès leur publication par l'administration.",
@@ -94,7 +110,7 @@ export const connectionCopy = {
       open: 'Ouvrir',
     },
     assistant: {
-      status: 'Fonction serveur déployée (Gemini) — test API réel en attente de confirmation du secret',
+      status: 'Fonction serveur déployée (OpenRouter gratuit) — test API réel en attente de confirmation',
       description:
         "Assistant connecté à la fonction serveur : les réponses factuelles exigent une source vérifiée, sinon l'assistant refuse d'inventer. Aucune clé n'est présente dans le navigateur.",
       placeholder: 'Posez votre question (français, arabe ou darija)…',
@@ -125,7 +141,23 @@ export const connectionCopy = {
     retry: 'إعادة المحاولة',
     loading: 'جارٍ تحميل البيانات الحقيقية…',
     realBadge: 'بيانات حقيقية',
+    errorTitle: 'تعذّر تحميل البيانات',
+    hub: {
+      eyebrow: 'منصة متصلة',
+      description:
+        'وحدات FSTSBZ Campus المتصلة بالقاعدة الحقيقية: البيانات المعروضة هي بيانات الكلية التي تدخلها الحسابات المخوّلة. لا تُخترع أي بيانات رسمية.',
+      count: '{count} وحدة متصلة',
+    },
+    searchDescription:
+      'ابحث في الوحدات والمحتوى الحقيقي الذي يحق لك رؤيته.',
+    dashboardGreeting: 'مرحبًا، هذه مساحتك.',
     announcements: {
+      publicDescription:
+        'إعلانات حقيقية منشورة للجميع من الإدارة والأساتذة المخوّلين.',
+      teacherDescription:
+        'إعلانات حقيقية موجهة إلى الأساتذة وإلى الحرم الجامعي كله.',
+      adminDescription:
+        'كل الإعلانات الحقيقية: إنشاء ونشر وتسيير حسب صلاحياتك.',
       emptyTitle: 'لا إعلانات حقيقية حاليًا',
       emptyText:
         'تبدأ القاعدة الحقيقية فارغة: ستظهر الإعلانات الرسمية هنا فور نشرها من الإدارة.',
@@ -197,7 +229,7 @@ export const connectionCopy = {
       open: 'فتح',
     },
     assistant: {
-      status: 'وظيفة الخادم منشورة (Gemini) — اختبار API الحقيقي بانتظار تأكيد السر',
+      status: 'وظيفة الخادم منشورة (OpenRouter المجاني) — اختبار API الحقيقي بانتظار التأكيد',
       description:
         'مساعد متصل بوظيفة الخادم: الإجابات الواقعية تتطلب مصدرًا موثّقًا، وإلا يرفض المساعد الاختراع. لا مفتاح في المتصفح.',
       placeholder: 'اطرح سؤالك (بالفرنسية أو العربية أو الدارجة)…',

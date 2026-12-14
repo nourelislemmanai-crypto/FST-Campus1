@@ -1072,7 +1072,7 @@ function Thread({
     }
   }
 
-  if (loading && !data) return <DemoLoading />
+  if (loading && !data) return <DemoLoading variant="real" />
   if (unavailable) {
     return (
       <Card className="p-6 text-center">
@@ -1083,7 +1083,7 @@ function Thread({
     )
   }
   if (error && !data) {
-    return <DemoError onRetry={() => void load()} />
+    return <DemoError variant="real" onRetry={() => void load()} />
   }
 
   const nowIso = loadedAt || '1970-01-01T00:00:00.000Z'
@@ -1816,9 +1816,9 @@ export function RealMessages() {
       </div>
 
       {loading && rows.length === 0 ? (
-        <DemoLoading />
+        <DemoLoading variant="real" />
       ) : error && rows.length === 0 ? (
-        <DemoError onRetry={() => setRefreshKey((key) => key + 1)} />
+        <DemoError variant="real" onRetry={() => setRefreshKey((key) => key + 1)} />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
           <div className={cn(mobileThread && selected ? 'hidden lg:block' : '')}>

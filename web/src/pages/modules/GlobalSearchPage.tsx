@@ -10,6 +10,7 @@ import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { isRealModule } from '../../features/connection/cutover'
+import { connectionCopy } from '../../features/connection/copy'
 import { communityCopy } from '../../features/connection/communityCopy'
 import {
   authorDisplay,
@@ -441,8 +442,8 @@ function RealGlobalSearch() {
         <p className="mt-2 text-xs leading-5 text-campus-navy/55">{lotH.searchRealNote}</p>
       </div>
       <div className="mt-6">
-        {loading ? <DemoLoading /> : error ? (
-          <DemoError onRetry={() => setSearchParams({ q: trimmed }, { replace: true })} />
+        {loading ? <DemoLoading variant="real" /> : error ? (
+          <DemoError variant="real" onRetry={() => setSearchParams({ q: trimmed }, { replace: true })} />
         ) : trimmed.length < 2 ? (
           <DemoEmpty title={copy.globalSearch.title} description={copy.globalSearch.hint} />
         ) : total === 0 ? (
@@ -503,11 +504,11 @@ function RealGlobalSearch() {
 }
 
 export default function GlobalSearchPage() {
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
   usePageTitle(copy.globalSearch.title)
   if (isRealModule('auth')) {
     return (
-      <RealPage title={copy.globalSearch.title} description={copy.globalSearch.description}>
+      <RealPage title={copy.globalSearch.title} description={connectionCopy[language].searchDescription}>
         <RealGlobalSearch />
       </RealPage>
     )

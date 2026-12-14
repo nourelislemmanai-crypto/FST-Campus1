@@ -673,7 +673,7 @@ export function RealClubs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedClubId, canManageSelected])
 
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (!user) return <LoginGate copy={copy} />
 
   const act = async (action: Promise<{ error: string | null }>) => {
@@ -858,9 +858,9 @@ export function RealClubs() {
       </Toolbar>
 
       {state === 'loading' ? (
-        <DemoLoading />
+        <DemoLoading variant="real" />
       ) : state === 'error' ? (
-        <DemoError onRetry={() => void reload()} />
+        <DemoError variant="real" onRetry={() => void reload()} />
       ) : visibleClubs.length === 0 ? (
         <DemoEmpty title={copy.emptyClubsTitle} description={copy.emptyClubsText} />
       ) : (
@@ -1700,7 +1700,7 @@ export function RealLostFound() {
     }
   }, [reload])
 
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (!user) return <LoginGate copy={copy} />
 
   const visible = items.filter((item) => {
@@ -1815,9 +1815,9 @@ export function RealLostFound() {
       </Toolbar>
 
       {state === 'loading' ? (
-        <DemoLoading />
+        <DemoLoading variant="real" />
       ) : state === 'error' ? (
-        <DemoError onRetry={() => void reload()} />
+        <DemoError variant="real" onRetry={() => void reload()} />
       ) : visible.length === 0 ? (
         <DemoEmpty title={copy.emptyLostTitle} description={copy.emptyLostText} />
       ) : (
@@ -2194,7 +2194,7 @@ export function RealInternships() {
     }
   }, [reload])
 
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (!user) return <LoginGate copy={copy} />
 
   const visible = items.filter((item) => {
@@ -2298,9 +2298,9 @@ export function RealInternships() {
       </Toolbar>
 
       {state === 'loading' ? (
-        <DemoLoading />
+        <DemoLoading variant="real" />
       ) : state === 'error' ? (
-        <DemoError onRetry={() => void reload()} />
+        <DemoError variant="real" onRetry={() => void reload()} />
       ) : visible.length === 0 ? (
         <DemoEmpty
           title={copy.emptyInternshipsTitle}
@@ -2708,7 +2708,7 @@ export function RealServices() {
     }
   }, [reload])
 
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (!user) return <LoginGate copy={copy} />
 
   const visible = items.filter((item) => {
@@ -2781,9 +2781,9 @@ export function RealServices() {
       </Toolbar>
 
       {state === 'loading' ? (
-        <DemoLoading />
+        <DemoLoading variant="real" />
       ) : state === 'error' ? (
-        <DemoError onRetry={() => void reload()} />
+        <DemoError variant="real" onRetry={() => void reload()} />
       ) : visible.length === 0 ? (
         <DemoEmpty title={copy.emptyServicesTitle} description={copy.emptyServicesText} />
       ) : (
@@ -3100,7 +3100,7 @@ export function RealCampusMap() {
     }
   }, [reload])
 
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (!user) return <LoginGate copy={copy} />
 
   const visible = items.filter((item) => {
@@ -3180,9 +3180,9 @@ export function RealCampusMap() {
       </Toolbar>
 
       {state === 'loading' ? (
-        <DemoLoading />
+        <DemoLoading variant="real" />
       ) : state === 'error' ? (
-        <DemoError onRetry={() => void reload()} />
+        <DemoError variant="real" onRetry={() => void reload()} />
       ) : visible.length === 0 ? (
         <DemoEmpty title={copy.emptyPlacesTitle} description={copy.emptyPlacesText} />
       ) : (

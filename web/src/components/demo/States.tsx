@@ -1,5 +1,6 @@
 import { useLanguage } from '../../features/i18n'
 import { demoTranslations } from '../../features/i18n/demoTranslations'
+import { connectionCopy } from '../../features/connection/copy'
 import { Button } from '../ui/Button'
 import { AlertTriangleIcon, InfoIcon } from '../ui/icons'
 
@@ -8,8 +9,11 @@ function useCopy() {
   return demoTranslations[language]
 }
 
-export function DemoLoading() {
+export function DemoLoading({ variant = 'demo' }: { variant?: 'demo' | 'real' }) {
   const copy = useCopy()
+  const { language } = useLanguage()
+  const loadingText =
+    variant === 'real' ? connectionCopy[language].loading : copy.common.loading
 
   return (
     <div
@@ -17,7 +21,7 @@ export function DemoLoading() {
       aria-live="polite"
       className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
     >
-      <span className="sr-only">{copy.common.loading}</span>
+      <span className="sr-only">{loadingText}</span>
       {Array.from({ length: 6 }).map((_, index) => (
         <div
           key={index}
@@ -34,8 +38,19 @@ export function DemoLoading() {
   )
 }
 
-export function DemoError({ onRetry }: { onRetry: () => void }) {
+export function DemoError({
+  onRetry,
+  variant = 'demo',
+}: {
+  onRetry: () => void
+  variant?: 'demo' | 'real'
+}) {
   const copy = useCopy()
+  const { language } = useLanguage()
+  const realCopy = connectionCopy[language]
+  const title = variant === 'real' ? realCopy.errorTitle : copy.common.errorTitle
+  const text = variant === 'real' ? realCopy.loadError : copy.common.errorText
+  const retry = variant === 'real' ? realCopy.retry : copy.common.retry
 
   return (
     <div
@@ -46,13 +61,13 @@ export function DemoError({ onRetry }: { onRetry: () => void }) {
         <AlertTriangleIcon className="size-5" />
       </span>
       <h2 className="mt-3 text-base font-bold text-red-900">
-        {copy.common.errorTitle}
+        {title}
       </h2>
       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-red-800/80">
-        {copy.common.errorText}
+        {text}
       </p>
       <Button variant="outline" className="mt-4" onClick={onRetry}>
-        {copy.common.retry}
+        {retry}
       </Button>
     </div>
   )

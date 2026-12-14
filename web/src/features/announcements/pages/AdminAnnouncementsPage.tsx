@@ -5,6 +5,7 @@ import { useDemoCopy } from '../../../features/demo/useDemoCopy'
 import { useLanguage } from '../../../features/i18n'
 import { AnnouncementsShell } from '../../../features/announcements/components/AnnouncementsShell'
 import { isRealModule } from '../../connection/cutover'
+import { connectionCopy } from '../../connection/copy'
 import { RealAnnouncements } from '../../connection/RealAnnouncements'
 import { RealPage } from '../../connection/RealPage'
 
@@ -45,7 +46,7 @@ function DemoAdminAnnouncementsPage() {
 
 export default function AdminAnnouncementsPage() {
   const { t } = useLanguage()
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
 
   // Cut-over module: real announcements from Supabase (RLS) when
   // configured; the labelled demo list only in explicit Demo Mode.
@@ -53,7 +54,7 @@ export default function AdminAnnouncementsPage() {
     return (
       <RealPage
         title={copy.announcements.adminTitle}
-        description={copy.announcements.adminDescription}
+        description={connectionCopy[language].announcements.adminDescription}
         backTo="/espace/administration"
         backLabel={t.auth.dashboard.adminTitle}
       >

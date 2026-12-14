@@ -374,9 +374,9 @@ export function RealDirectory() {
 
       <div className="mt-6">
         {loading ? (
-          <DemoLoading />
+          <DemoLoading variant="real" />
         ) : error ? (
-          <DemoError onRetry={() => setReloadKey((key) => key + 1)} />
+          <DemoError variant="real" onRetry={() => setReloadKey((key) => key + 1)} />
         ) : profiles.length === 0 ? (
           <DemoEmpty
             title={hasFilters ? ctx.copy.noResultsTitle : ctx.copy.emptyTitle}
@@ -520,11 +520,11 @@ export function PrivacySettingsEditor({ userId }: { userId: string }) {
       <p className="mt-1 text-sm leading-6 text-campus-navy/60">{copy.note}</p>
       {loadError ? (
         <div className="mt-4">
-          <DemoError onRetry={() => setReloadKey((key) => key + 1)} />
+          <DemoError variant="real" onRetry={() => setReloadKey((key) => key + 1)} />
         </div>
       ) : settings === null ? (
         <div className="mt-4">
-          <DemoLoading />
+          <DemoLoading variant="real" />
         </div>
       ) : (
         <>
@@ -655,9 +655,9 @@ export function RealProfile({ profileId }: { profileId: string }) {
   }, [ctx.userId, profileId, reloadKey])
 
   if (!ctx.userId) return <LoginRequired ctx={ctx} />
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (error) {
-    return <DemoError onRetry={() => setReloadKey((key) => key + 1)} />
+    return <DemoError variant="real" onRetry={() => setReloadKey((key) => key + 1)} />
   }
   if (!profile) {
     return (

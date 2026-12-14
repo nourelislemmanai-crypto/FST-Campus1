@@ -361,7 +361,7 @@ function RealAdminAuditPage() {
         </div>
       ) : loading ? (
         <div className="mt-6">
-          <DemoLoading />
+          <DemoLoading variant="real" />
         </div>
       ) : (
         <>

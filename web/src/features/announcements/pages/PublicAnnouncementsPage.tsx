@@ -9,6 +9,7 @@ import {
 } from '../../../components/demo/OfficialLinks'
 import { Card } from '../../../components/ui/Card'
 import { isRealModule } from '../../connection/cutover'
+import { connectionCopy } from '../../connection/copy'
 import { RealAnnouncements } from '../../connection/RealAnnouncements'
 import { RealPage } from '../../connection/RealPage'
 
@@ -75,7 +76,7 @@ function DemoPublicAnnouncementsPage() {
 
 export default function PublicAnnouncementsPage() {
   const { t } = useLanguage()
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
 
   // Cut-over module: real announcements from Supabase (RLS) when
   // configured; the labelled demo list only in explicit Demo Mode.
@@ -83,7 +84,7 @@ export default function PublicAnnouncementsPage() {
     return (
       <RealPage
         title={copy.announcements.publicTitle}
-        description={copy.announcements.publicDescription}
+        description={connectionCopy[language].announcements.publicDescription}
         backTo="/"
         backLabel={t.nav.home}
       >

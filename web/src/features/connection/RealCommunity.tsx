@@ -1128,8 +1128,8 @@ function ThreadView({
     )
   }
 
-  if (loading) return <DemoLoading />
-  if (error) return <DemoError onRetry={reload} />
+  if (loading) return <DemoLoading variant="real" />
+  if (error) return <DemoError variant="real" onRetry={reload} />
 
   return (
     <div>
@@ -2172,9 +2172,9 @@ export function RealCommunity() {
           </div>
           <div className="mt-6">
             {loading ? (
-              <DemoLoading />
+              <DemoLoading variant="real" />
             ) : error ? (
-              <DemoError onRetry={reload} />
+              <DemoError variant="real" onRetry={reload} />
             ) : posts.length === 0 ? (
               <DemoEmpty
                 title={
@@ -2445,9 +2445,9 @@ export function RealGroup({ groupId }: { groupId: string }) {
   }, [ctx.userId, groupId, reloadKey])
 
   if (!ctx.userId) return <LoginRequired ctx={ctx} />
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (error) {
-    return <DemoError onRetry={() => setReloadKey((key) => key + 1)} />
+    return <DemoError variant="real" onRetry={() => setReloadKey((key) => key + 1)} />
   }
   if (!group) {
     return (
@@ -3290,9 +3290,9 @@ export function RealModeration() {
       </Card>
     )
   }
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
   if (error) {
-    return <DemoError onRetry={() => setReloadKey((key) => key + 1)} />
+    return <DemoError variant="real" onRetry={() => setReloadKey((key) => key + 1)} />
   }
   const reload = () => setReloadKey((key) => key + 1)
 

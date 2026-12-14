@@ -3,6 +3,7 @@ import { useDemoCopy } from '../../../features/demo/useDemoCopy'
 import { useLanguage } from '../../../features/i18n'
 import { AnnouncementsShell } from '../../../features/announcements/components/AnnouncementsShell'
 import { isRealModule } from '../../connection/cutover'
+import { connectionCopy } from '../../connection/copy'
 import { RealAnnouncements } from '../../connection/RealAnnouncements'
 import { RealPage } from '../../connection/RealPage'
 
@@ -40,7 +41,7 @@ function DemoTeacherAnnouncementsPage() {
 
 export default function TeacherAnnouncementsPage() {
   const { t } = useLanguage()
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
 
   // Cut-over module: real announcements from Supabase (RLS) when
   // configured; the labelled demo list only in explicit Demo Mode.
@@ -48,7 +49,7 @@ export default function TeacherAnnouncementsPage() {
     return (
       <RealPage
         title={copy.announcements.teacherTitle}
-        description={copy.announcements.teacherDescription}
+        description={connectionCopy[language].announcements.teacherDescription}
         backTo="/espace/enseignant"
         backLabel={t.auth.dashboard.teacherTitle}
       >

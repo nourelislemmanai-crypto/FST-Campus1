@@ -178,7 +178,7 @@ export default function StudentDashboardPage() {
 
       {loading ? (
         <p className="mt-8 text-sm text-campus-navy/55">
-          {copy.common.loading}
+          {real ? connectionCopy[language].loading : copy.common.loading}
         </p>
       ) : (
         <>

@@ -16,6 +16,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { isRealModule } from '../../features/connection/cutover'
 import { useRealResultsSummary } from '../../features/connection/useRealResultsSummary'
 import { gradesCopy } from '../../features/connection/gradesCopy'
+import { connectionCopy } from '../../features/connection/copy'
 import { useRealDashboardData } from '../../features/connection/useRealDashboardData'
 import {
   mergeRealAuditRows,
@@ -152,11 +153,11 @@ export default function AdminDashboardPage() {
     <div>
       <DashboardHeader
         title={t.auth.dashboard.adminTitle}
-        description={copy.dashboards.greeting}
+        description={real ? connectionCopy[language].dashboardGreeting : copy.dashboards.greeting}
       />
 
       {loading ? (
-        <p className="mt-8 text-sm text-campus-navy/55">{copy.common.loading}</p>
+        <p className="mt-8 text-sm text-campus-navy/55">{real ? connectionCopy[language].loading : copy.common.loading}</p>
       ) : (
         <>
           {realResults ? (

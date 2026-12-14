@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { createId, formatDate, pick } from '../../features/demo/utils'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
+import { connectionCopy } from '../../features/connection/copy'
 import { useDemoIdentity } from '../../features/auth/useDemoIdentity'
 import { adminCopy } from '../../features/demo/adminCopy'
 import {
@@ -546,7 +547,7 @@ function DemoAnnouncementsPage() {
 }
 
 export default function AnnouncementsPage() {
-  const { copy } = useDemoCopy()
+  const { language, copy } = useDemoCopy()
   const { role } = useAuth()
 
   // Cut-over module: in real mode this route serves the real
@@ -556,7 +557,7 @@ export default function AnnouncementsPage() {
     return (
       <RealPage
         title={copy.announcements.title}
-        description={copy.announcements.publicDescription}
+        description={connectionCopy[language].announcements.publicDescription}
       >
         <RealAnnouncements
           variant={role === 'admin' ? 'admin' : role === 'teacher' ? 'teacher' : 'public'}

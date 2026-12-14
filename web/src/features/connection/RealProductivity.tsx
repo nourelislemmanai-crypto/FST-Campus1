@@ -480,7 +480,7 @@ export function RealPomodoroPanel({ compact = false }: { compact?: boolean }) {
   }, [active, remaining, finishActive])
 
   if (!userId) return <LoginGate copy={copy} />
-  if (loading) return <DemoLoading />
+  if (loading) return <DemoLoading variant="real" />
 
   const start = async () => {
     setError('')
@@ -928,8 +928,8 @@ export function RealPlanner() {
   )
 
   if (!userId) return <LoginGate copy={copy} />
-  if (loading) return <DemoLoading />
-  if (loadError) return <DemoError onRetry={() => void load()} />
+  if (loading) return <DemoLoading variant="real" />
+  if (loadError) return <DemoError variant="real" onRetry={() => void load()} />
 
   const subjectName = (id: string | null) =>
     id
@@ -1621,8 +1621,8 @@ export function RealNotes() {
   )
 
   if (!userId) return <LoginGate copy={copy} />
-  if (loading) return <DemoLoading />
-  if (loadError) return <DemoError onRetry={() => void load()} />
+  if (loading) return <DemoLoading variant="real" />
+  if (loadError) return <DemoError variant="real" onRetry={() => void load()} />
 
   const subjectName = (id: string | null) =>
     id
@@ -2139,8 +2139,8 @@ export function RealFlashcards() {
   }, [decks, cards, query, subjectFilter])
 
   if (!userId) return <LoginGate copy={copy} />
-  if (loading) return <DemoLoading />
-  if (loadError) return <DemoError onRetry={() => void load()} />
+  if (loading) return <DemoLoading variant="real" />
+  if (loadError) return <DemoError variant="real" onRetry={() => void load()} />
 
   const subjectName = (id: string | null) =>
     id
@@ -2750,8 +2750,8 @@ export function RealCalendar() {
   }, [visible])
 
   if (!userId) return <LoginGate copy={copy} />
-  if (loading) return <DemoLoading />
-  if (loadError) return <DemoError onRetry={() => void load()} />
+  if (loading) return <DemoLoading variant="real" />
+  if (loadError) return <DemoError variant="real" onRetry={() => void load()} />
 
   const shift = (direction: 1 | -1) => {
     if (view === 'month') {

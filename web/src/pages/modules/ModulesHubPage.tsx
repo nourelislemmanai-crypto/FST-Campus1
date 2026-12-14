@@ -72,16 +72,16 @@ export default function ModulesHubPage() {
         <Container className="py-12 lg:py-16">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <Eyebrow>{copy.hub.eyebrow}</Eyebrow>
+              <Eyebrow>{real ? realCopy.hub.eyebrow : copy.hub.eyebrow}</Eyebrow>
               <h1 className="mt-4 text-4xl font-bold leading-[1.1] tracking-tight text-campus-navy text-balance rtl:tracking-normal sm:text-5xl">
                 {copy.hub.title}
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-7 text-campus-navy/65 sm:text-lg">
-                {copy.hub.description}
+                {real ? realCopy.hub.description : copy.hub.description}
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Badge tone="teal">
-                  {copy.hub.count.replace(
+                  {(real ? realCopy.hub.count : copy.hub.count).replace(
                     '{count}',
                     String(demoModules.length),
                   )}

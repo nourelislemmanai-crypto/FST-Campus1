@@ -659,15 +659,14 @@ describe('owner filters on every operation', () => {
     const insert = calls.find(
       (call) => call.table === 'study_tasks' && call.op === 'insert',
     )
-    assert.equal(
-      (insert?.args[0] as { user_id: string }).user_id,
-      ME,
-    )
+    assert.ok(insert)
+    assert.equal((insert.args[0] as { user_id: string }).user_id, ME)
     const update = calls.find(
       (call) => call.table === 'study_tasks' && call.op === 'update',
     )
+    assert.ok(update)
     assert.equal(
-      'user_id' in (update?.args[0] as Record<string, unknown>),
+      'user_id' in (update.args[0] as Record<string, unknown>),
       false,
     )
   })
@@ -789,8 +788,9 @@ describe('owner filters on every operation', () => {
     const reminderInsert = calls.find(
       (call) => call.table === 'calendar_reminders' && call.op === 'insert',
     )
+    assert.ok(reminderInsert)
     assert.equal(
-      (reminderInsert?.args[0] as { user_id: string }).user_id,
+      (reminderInsert.args[0] as { user_id: string }).user_id,
       ME,
     )
     // Card update never writes SRS columns directly.
@@ -828,10 +828,8 @@ describe('owner filters on every operation', () => {
     assert.ok(ownerFilters(calls, 'pomodoro_sessions').length >= 2)
     assert.ok(ownerFilters(calls, 'flashcard_reviews').length >= 1)
     const upsert = calls.find((call) => call.op === 'upsert')
-    assert.equal(
-      (upsert?.args[0] as { user_id: string }).user_id,
-      ME,
-    )
+    assert.ok(upsert)
+    assert.equal((upsert.args[0] as { user_id: string }).user_id, ME)
   })
 })
 
@@ -1210,9 +1208,6 @@ describe('derived calendar mapping', () => {
             is_published: true,
             published_at: '2026-12-14T10:00:00',
             created_by: null,
-            department_id: null,
-            level_id: null,
-            group_id: null,
             created_at: '2026-12-14T10:00:00Z',
             updated_at: '2026-12-14T10:00:00Z',
           },

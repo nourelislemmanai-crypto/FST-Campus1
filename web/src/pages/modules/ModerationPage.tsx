@@ -27,6 +27,10 @@ import type {
   ModerationActionKind,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { communityCopy } from '../../features/connection/communityCopy'
+import { RealModeration } from '../../features/connection/RealCommunity'
+import { RealPage } from '../../features/connection/RealPage'
 
 const ACTOR_LABELS: Record<string, string> = {
   'demo-admin': 'Administrateur Démo',
@@ -293,7 +297,7 @@ function ReportRow({
  * the data lives in this browser's localStorage, and the real
  * moderation arrives with the Supabase bascule.
  */
-export default function ModerationPage() {
+function DemoModerationPage() {
   const { language, copy } = useDemoCopy()
   const { isDemoAdmin, canModerate, sessionProfileId } = useDemoIdentity()
   const admin = adminCopy(language)
@@ -807,4 +811,24 @@ export default function ModerationPage() {
       )}
     </DemoPage>
   )
+}
+
+export default function ModerationPage() {
+  const { language } = useDemoCopy()
+  const copy = communityCopy[language]
+  // Lot D cut-over: real mode serves the Supabase moderation queue
+  // and audit journal (SQL 14), reporter identity never displayed.
+  if (isRealModule('community')) {
+    return (
+      <RealPage
+        title={copy.moderationTitle}
+        description={copy.moderationDescription}
+        backTo="/modules/community"
+        backLabel={copy.backToCommunity}
+      >
+        <RealModeration />
+      </RealPage>
+    )
+  }
+  return <DemoModerationPage />
 }

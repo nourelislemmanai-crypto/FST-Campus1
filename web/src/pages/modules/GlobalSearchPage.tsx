@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
@@ -9,6 +9,19 @@ import { globalSearch } from '../../features/demo/globalSearch'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { communityCopy } from '../../features/connection/communityCopy'
+import {
+  authorDisplay,
+  listCommunityGroups,
+  resolveAuthorProfiles,
+  searchCommunityPosts,
+} from '../../features/connection/communityService'
+import type { PublicProfile } from '../../features/connection/directoryService'
+import type {
+  CommunityGroupListRow,
+  CommunityPostSearchRow,
+} from '../../types/database'
 
 /**
  * Lot 9 — global search (`/recherche?q=…`). Demo-scoped and
@@ -48,6 +61,8 @@ export default function GlobalSearchPage() {
   const error = collections.some((collection) => collection.error)
   const reload = () => collections.forEach((collection) => collection.reload())
 
+  const realCommunity = isRealModule('community')
+
   const results = useMemo(
     () =>
       globalSearch(
@@ -58,8 +73,8 @@ export default function GlobalSearchPage() {
           resources: resources.items,
           documents: documents.items,
           exams: exams.items,
-          communityPosts: posts.items,
-          communityGroups: groups.items,
+          communityPosts: realCommunity ? [] : posts.items,
+          communityGroups: realCommunity ? [] : groups.items,
           groupMemberships: memberships.items,
           userBlocks: blocks.items,
           privacySettings: privacy.items,
@@ -76,6 +91,7 @@ export default function GlobalSearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       query, copy, language, sessionProfileId, role, isDemoAdmin,
+      realCommunity,
       announcements.items, subjects.items, resources.items, documents.items,
       exams.items, posts.items, groups.items, memberships.items, blocks.items,
       privacy.items, clubs.items, events.items, lostFound.items,
@@ -84,6 +100,41 @@ export default function GlobalSearchPage() {
   )
 
   const trimmed = query.trim()
+
+  // Lot D cut-over: in real mode Community results come from the
+  // RLS-gated search RPCs (private / teacher-only / blocked /
+  // moderated content never leaks), and the demo community
+  // collections are excluded from the demo index below.
+  const realCopy = communityCopy[language]
+  const [realPosts, setRealPosts] = useState<CommunityPostSearchRow[]>([])
+  const [realGroups, setRealGroups] = useState<CommunityGroupListRow[]>([])
+  const [realProfiles, setRealProfiles] = useState<
+    Map<string, PublicProfile>
+  >(new Map())
+  useEffect(() => {
+    if (!realCommunity || trimmed.length < 2) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const [postsResult, groupsResult] = await Promise.all([
+          searchCommunityPosts({ query: trimmed, limit: 10 }),
+          listCommunityGroups({ query: trimmed, limit: 10 }),
+        ])
+        if (cancelled) return
+        const nextPosts = (postsResult.data?.posts ?? []).filter(
+          (post) => post.status === 'visible' && !post.deleted_at,
+        )
+        setRealPosts(nextPosts)
+        setRealGroups(groupsResult.data?.groups ?? [])
+        const resolved = await resolveAuthorProfiles(nextPosts)
+        if (!cancelled && resolved.data) setRealProfiles(resolved.data)
+      })()
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [realCommunity, trimmed])
 
   return (
     <DemoPage
@@ -113,6 +164,62 @@ export default function GlobalSearchPage() {
           {copy.globalSearch.privacyNote}
         </p>
       </div>
+
+      {realCommunity && trimmed.length >= 2 &&
+      (realPosts.length > 0 || realGroups.length > 0) ? (
+        <div className="mt-6">
+          <h2 className="text-base font-bold text-campus-navy">
+            {realCopy.title}
+          </h2>
+          <ul className="mt-3 grid gap-4 md:grid-cols-2">
+            {realPosts.map((post) => {
+              const display = authorDisplay(post, realProfiles, null)
+              return (
+                <li key={post.id}>
+                  <Link
+                    to={`/modules/community?post=${post.id}`}
+                    className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                  >
+                    <Card className="h-full p-5 transition-colors hover:border-campus-blue/40">
+                      <Badge tone="teal">{realCopy.title}</Badge>
+                      <h3 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                        {post.title}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">
+                        {display.kind === 'anonymous'
+                          ? realCopy.anonymousMember
+                          : (display.name ?? realCopy.hiddenMember)}
+                        {' · '}
+                        {post.body}
+                      </p>
+                    </Card>
+                  </Link>
+                </li>
+              )
+            })}
+            {realGroups.map((group) => (
+              <li key={group.id}>
+                <Link
+                  to={`/modules/community/groupes/${group.id}`}
+                  className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-blue"
+                >
+                  <Card className="h-full p-5 transition-colors hover:border-campus-blue/40">
+                    <Badge tone="blue">
+                      {realCopy.groupTypes[group.type]}
+                    </Badge>
+                    <h3 className="mt-3 text-base font-bold leading-snug text-campus-navy">
+                      {group.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-6 text-campus-navy/60">
+                      {group.description ?? ''}
+                    </p>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="mt-6">
         {loading ? (

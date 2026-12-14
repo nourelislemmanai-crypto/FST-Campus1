@@ -28,6 +28,9 @@ import {
 import type { Club } from '../../features/demo/types'
 import { cn } from '../../utils/cn'
 import { WidgetCard } from './DashboardWidgets'
+import { isRealModule } from '../../features/connection/cutover'
+import { communityCopy } from '../../features/connection/communityCopy'
+import { RecentDiscussionsReal } from '../../features/connection/RealCommunity'
 
 function todayIso(): string {
   return localTodayIso()
@@ -961,7 +964,7 @@ export function ClubsWidget() {
  * not keep showing a removed title), and posts by authors the
  * viewer blocked are invisible to the viewer.
  */
-export function RecentDiscussionsWidget() {
+function DemoRecentDiscussionsWidget() {
   const { language, copy } = useDemoCopy()
   const { sessionProfileId } = useDemoIdentity()
   const posts = useDemoCollection('communityPosts')
@@ -1014,4 +1017,25 @@ export function RecentDiscussionsWidget() {
       </ul>
     </WidgetCard>
   )
+}
+
+export function RecentDiscussionsWidget() {
+  const { language } = useDemoCopy()
+  // Lot D cut-over: in real mode the widget lists real Community
+  // posts visible to the account (RLS), never the demo store.
+  if (isRealModule('community')) {
+    const realCopy = communityCopy[language]
+    return (
+      <WidgetCard
+        title={realCopy.widgetTitle}
+        to="/modules/community"
+        linkLabel={realCopy.widgetOpen}
+        empty={realCopy.widgetEmpty}
+        isEmpty={false}
+      >
+        <RecentDiscussionsReal />
+      </WidgetCard>
+    )
+  }
+  return <DemoRecentDiscussionsWidget />
 }

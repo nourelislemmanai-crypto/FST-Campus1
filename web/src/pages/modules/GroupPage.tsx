@@ -46,6 +46,10 @@ import type {
   ReportTargetType,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { communityCopy } from '../../features/connection/communityCopy'
+import { RealGroup } from '../../features/connection/RealCommunity'
+import { RealPage } from '../../features/connection/RealPage'
 
 /**
  * Lot 3 (L3.1/L3.2/L3.3) — Group page: banner, Discussion / Members
@@ -134,7 +138,7 @@ const GROUP_TYPE_ICON: Record<string, string> = {
   teacher_official: '📢',
 }
 
-export default function GroupPage() {
+function DemoGroupPage() {
   const { id } = useParams<{ id: string }>()
   const { language, copy } = useDemoCopy()
   const {
@@ -2401,4 +2405,24 @@ export default function GroupPage() {
       />
     </DemoPage>
   )
+}
+
+export default function GroupPage() {
+  const { id } = useParams<{ id: string }>()
+  const { language } = useDemoCopy()
+  const copy = communityCopy[language]
+  // Lot D cut-over: real mode serves the Supabase group (SQL 14).
+  if (isRealModule('community')) {
+    return (
+      <RealPage
+        title={copy.groupTitle}
+        description={copy.groupDescription}
+        backTo="/modules/community"
+        backLabel={copy.backToCommunity}
+      >
+        {id ? <RealGroup groupId={id} /> : null}
+      </RealPage>
+    )
+  }
+  return <DemoGroupPage />
 }

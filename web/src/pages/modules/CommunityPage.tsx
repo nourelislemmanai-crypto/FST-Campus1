@@ -48,6 +48,10 @@ import type {
   ReportTargetType,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { communityCopy } from '../../features/connection/communityCopy'
+import { RealCommunity } from '../../features/connection/RealCommunity'
+import { RealPage } from '../../features/connection/RealPage'
 
 interface PostDraft {
   title: string
@@ -119,7 +123,7 @@ const REACTION_ORDER: PostReactionKind[] = ['like', 'love', 'idea', 'thanks']
 
 type SortKey = 'recent' | 'discussed' | 'liked'
 
-export default function CommunityPage() {
+function DemoCommunityPage() {
   const { language, copy } = useDemoCopy()
   const {
     displayName,
@@ -2377,4 +2381,19 @@ export default function CommunityPage() {
       />
     </DemoPage>
   )
+}
+
+export default function CommunityPage() {
+  const { language } = useDemoCopy()
+  const copy = communityCopy[language]
+  // Lot D cut-over: real mode serves the Supabase Community (SQL 14),
+  // never the demo store.
+  if (isRealModule('community')) {
+    return (
+      <RealPage title={copy.title} description={copy.description}>
+        <RealCommunity />
+      </RealPage>
+    )
+  }
+  return <DemoCommunityPage />
 }

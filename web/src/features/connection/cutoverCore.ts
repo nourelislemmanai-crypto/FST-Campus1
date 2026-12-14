@@ -54,9 +54,11 @@ export const MODULE_CUTOVER: Record<ModuleId, DeclaredSource> = {
   resources: 'supabase',
   timetable: 'supabase',
   exams: 'supabase',
+  // Cut over in Lot B (SQL 12: grade assessments/entries/audit).
+  // Requires the user to run SQL 10, 11, then 12.
+  results: 'supabase',
   community: 'demo',
   messaging: 'demo',
-  results: 'demo',
   productivity: 'demo',
   clubs: 'demo',
   services: 'demo',

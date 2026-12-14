@@ -54,6 +54,17 @@ export type FavouriteTargetType =
   | 'exam_paper'
   | 'timetable_entry'
 
+/* Lot B — results / grades (SQL 12). */
+export type GradeAssessmentType = 'ds' | 'tp' | 'exam' | 'other'
+export type GradeAssessmentStatus =
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'approved'
+  | 'rejected'
+  | 'published'
+  | 'correcting'
+
 export type Profile = {
   id: string
   role: UserRole
@@ -329,6 +340,75 @@ export type Favourite = {
   created_at: string
 }
 
+export type GradeAssessment = {
+  id: string
+  subject_id: string
+  department_id: string | null
+  level_id: string | null
+  group_id: string | null
+  teacher_id: string
+  title_fr: string
+  title_ar: string
+  assessment_type: GradeAssessmentType
+  semester: number | null
+  academic_year: string | null
+  assessment_date: string | null
+  max_score: number
+  coefficient: number | null
+  status: GradeAssessmentStatus
+  submitted_by: string | null
+  submitted_at: string | null
+  reviewed_by: string | null
+  reviewed_at: string | null
+  published_by: string | null
+  published_at: string | null
+  rejection_reason: string | null
+  correction_reason: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type GradeEntry = {
+  id: string
+  assessment_id: string
+  student_id: string
+  score: number | null
+  is_absent: boolean
+  entered_by: string | null
+  updated_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type GradeEntryNote = {
+  entry_id: string
+  note: string
+  updated_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type GradeAuditEvent = {
+  id: string
+  assessment_id: string | null
+  entry_id: string | null
+  student_id: string | null
+  actor_id: string | null
+  action: string
+  from_status: GradeAssessmentStatus | null
+  to_status: GradeAssessmentStatus | null
+  reason: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export type GradeRosterStudent = {
+  student_id: string
+  full_name: string
+  student_number: string | null
+}
+
 type TableDefinition<Row, Insert, Update> = {
   Row: Row
   Insert: Insert
@@ -579,6 +659,26 @@ export type Database = {
         { id?: string; user_id: string; target_type: FavouriteTargetType; target_id: string },
         { target_type?: FavouriteTargetType; target_id?: string }
       >
+      grade_assessments: TableDefinition<
+        GradeAssessment,
+        { id?: string; subject_id: string; department_id?: string | null; level_id?: string | null; group_id?: string | null; teacher_id: string; title_fr: string; title_ar: string; assessment_type?: GradeAssessmentType; semester?: number | null; academic_year?: string | null; assessment_date?: string | null; max_score: number; coefficient?: number | null; status?: GradeAssessmentStatus; rejection_reason?: string | null; correction_reason?: string | null; created_by?: string | null },
+        { title_fr?: string; title_ar?: string; assessment_type?: GradeAssessmentType; semester?: number | null; academic_year?: string | null; assessment_date?: string | null; max_score?: number; coefficient?: number | null; department_id?: string | null; level_id?: string | null; group_id?: string | null; status?: GradeAssessmentStatus; rejection_reason?: string | null; correction_reason?: string | null }
+      >
+      grade_entries: TableDefinition<
+        GradeEntry,
+        { id?: string; assessment_id: string; student_id: string; score?: number | null; is_absent?: boolean; entered_by?: string | null; updated_by?: string | null },
+        { score?: number | null; is_absent?: boolean; updated_by?: string | null }
+      >
+      grade_entry_notes: TableDefinition<
+        GradeEntryNote,
+        { entry_id: string; note: string; updated_by?: string | null },
+        { note?: string; updated_by?: string | null }
+      >
+      grade_audit_events: TableDefinition<
+        GradeAuditEvent,
+        Record<string, never>,
+        Record<string, never>
+      >
     }
     Views: Record<string, never>
     Functions: {
@@ -622,6 +722,10 @@ export type Database = {
         Args: Record<string, never>
         Returns: { exam_file_id: string; downloads: number }[]
       }
+      grade_roster: {
+        Args: { p_assessment_id: string }
+        Returns: GradeRosterStudent[]
+      }
     }
     Enums: {
       user_role: UserRole
@@ -634,6 +738,8 @@ export type Database = {
       exam_file_kind: ExamFileKind
       timetable_entry_type: TimetableEntryType
       favourite_target_type: FavouriteTargetType
+      grade_assessment_type: GradeAssessmentType
+      grade_assessment_status: GradeAssessmentStatus
     }
     CompositeTypes: Record<string, never>
   }

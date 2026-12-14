@@ -8,12 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:connection": "node --test src/features/connection/connection.test.ts src/features/connection/academic.test.ts src/features/connection/grades.test.ts src/features/connection/directory.test.ts src/features/connection/community.test.ts src/features/connection/messaging.test.ts",
+    "test:connection": "node --test src/features/connection/connection.test.ts src/features/connection/academic.test.ts src/features/connection/grades.test.ts src/features/connection/directory.test.ts src/features/connection/community.test.ts src/features/connection/messaging.test.ts src/features/connection/productivity.test.ts",
     "test:academic": "node --test src/features/connection/academic.test.ts",
     "test:grades": "node --test src/features/connection/grades.test.ts",
     "test:directory": "node --test src/features/connection/directory.test.ts",
     "test:community": "node --test src/features/connection/community.test.ts",
-    "test:messaging": "node --test src/features/connection/messaging.test.ts"
+    "test:messaging": "node --test src/features/connection/messaging.test.ts",
+    "test:productivity": "node --test src/features/connection/productivity.test.ts"
   },
   "dependencies": {
     "@capacitor/cli": "^9.1.0",

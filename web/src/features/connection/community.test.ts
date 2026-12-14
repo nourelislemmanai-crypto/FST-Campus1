@@ -38,12 +38,15 @@ import {
   createCommunityPost,
   creatableGroupTypes,
   findDuplicateOwnPost,
+  getCommunityPost,
   inviteGroupMember,
   joinOrRequestGroup,
   listModerationAudit,
   listModerationQueue,
   listMyBlocks,
   listMyReports,
+  listPostAttachments,
+  listPostComments,
   moderateContent,
   reportContent,
   searchCommunityPosts,
@@ -1020,6 +1023,38 @@ describe('reports and moderation', () => {
     const result = await listModerationQueue('open', 50, 0, client)
     assert.equal(result.error, 'Moderation permission is required')
     assert.equal(result.data, null)
+  })
+})
+
+describe('anonymous identity masking (SQL 14 RPCs)', () => {
+  test('post detail and comments go through masked RPCs, not tables', async () => {
+    const { client, calls, rpcCalls } = mockClient({
+      rpcResult: { data: [{ id: 'p1', author_id: null }], error: null },
+    })
+    const post = await getCommunityPost('p1', client)
+    assert.equal(post.data?.author_id, null)
+    await listPostComments('p1', client)
+    assert.deepEqual(
+      rpcCalls.map((call) => call.fn),
+      ['get_community_post', 'list_post_comments'],
+    )
+    assert.equal(
+      calls.filter(
+        (call) =>
+          call.table === 'community_posts' ||
+          call.table === 'community_comments',
+      ).length,
+      0,
+    )
+  })
+  test('attachments never select created_by', async () => {
+    const { client, calls } = mockClient({
+      results: { post_attachments: { data: [], error: null } },
+    })
+    await listPostAttachments('p1', client)
+    const select = calls.find((call) => call.op === 'select')
+    assert.ok(!String(select?.args[0]).includes('created_by'))
+    assert.ok(!String(select?.args[0]).includes('*'))
   })
 })
 

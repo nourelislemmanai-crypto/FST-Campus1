@@ -979,20 +979,14 @@ export async function getCommunityPost(
 ): Promise<ServiceResult<CommunityPostSearchRow | null>> {
   const db = resolveClient(client)
   if (!db) return notConfigured()
-  const { data, error } = await db
-    .from('community_posts')
-    .select('*')
-    .eq('id', postId)
-    .maybeSingle()
-  if (error) return backendError(error.message)
-  if (!data) return ok(null)
-  return ok({
-    ...(data as CommunityPost),
-    comment_count: 0,
-    reaction_count: 0,
-    accepted_comment_id: null,
-    total_count: 1,
+  // RPC, not a table select: anonymous author ids are masked
+  // server-side and author_id is not directly readable (SQL 14).
+  const { data, error } = await db.rpc('get_community_post', {
+    p_post_id: postId,
   })
+  if (error) return backendError(error.message)
+  const rows = (data ?? []) as CommunityPostSearchRow[]
+  return ok(rows[0] ?? null)
 }
 
 export async function createCommunityPost(
@@ -1096,12 +1090,11 @@ export async function listPostComments(
 ): Promise<ServiceResult<CommunityComment[]>> {
   const db = resolveClient(client)
   if (!db) return notConfigured()
-  const { data, error } = await db
-    .from('community_comments')
-    .select('*')
-    .eq('post_id', postId)
-    .order('created_at', { ascending: true })
-    .limit(COMMUNITY_MAX_LIMIT * 5)
+  // RPC, not a table select: anonymous commenter ids are masked
+  // server-side and author_id is not directly readable (SQL 14).
+  const { data, error } = await db.rpc('list_post_comments', {
+    p_post_id: postId,
+  })
   if (error) return backendError(error.message)
   return ok((data ?? []) as CommunityComment[])
 }
@@ -1237,13 +1230,21 @@ export async function listPostAttachments(
 ): Promise<ServiceResult<PostAttachment[]>> {
   const db = resolveClient(client)
   if (!db) return notConfigured()
+  // created_by is deliberately not selected: it is not readable
+  // directly (it would de-anonymize anonymous post authors, SQL 14).
   const { data, error } = await db
     .from('post_attachments')
-    .select('*')
+    .select(
+      'id, post_id, resource_id, storage_path, file_name, file_size_bytes, mime_type, created_at',
+    )
     .eq('post_id', postId)
     .order('created_at', { ascending: true })
   if (error) return backendError(error.message)
-  return ok((data ?? []) as PostAttachment[])
+  return ok(
+    ((data ?? []) as Omit<PostAttachment, 'created_by'>[]).map(
+      (row) => ({ ...row, created_by: null }),
+    ),
+  )
 }
 
 export interface PublishedResourceOption {

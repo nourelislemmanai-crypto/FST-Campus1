@@ -1138,6 +1138,14 @@ export type Database = {
         }
         Returns: CommunityGroupListRow[]
       }
+      get_community_post: {
+        Args: { p_post_id: string }
+        Returns: CommunityPostSearchRow[]
+      }
+      list_post_comments: {
+        Args: { p_post_id: string }
+        Returns: CommunityComment[]
+      }
       find_duplicate_post: {
         Args: { p_title: string; p_body: string }
         Returns: string | null

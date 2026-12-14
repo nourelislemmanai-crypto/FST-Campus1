@@ -17,6 +17,8 @@ import {
 import { subjectCompletion } from '../../features/demo/progressUtils'
 import { formatDate, localTodayIso, pick } from '../../features/demo/utils'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { gradesCopy } from '../../features/connection/gradesCopy'
 import { StatCard, WidgetCard } from './DashboardWidgets'
 import {
   ClubsWidget,
@@ -374,8 +376,22 @@ export default function StudentDashboardPage() {
                 ))}
               </div>
               <p className="mt-4 flex items-center gap-2 text-xs text-campus-navy/45">
-                <Badge tone="teal">{copy.common.demoBadge}</Badge>
-                {copy.results.workflow.publishedOnlyNote}
+                {isRealModule('results') ? (
+                  <>
+                    <Link
+                      to="/modules/results"
+                      className="font-semibold text-campus-blue"
+                    >
+                      {gradesCopy[language].title}
+                    </Link>
+                    {gradesCopy[language].student.ownOnly}
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="teal">{copy.common.demoBadge}</Badge>
+                    {copy.results.workflow.publishedOnlyNote}
+                  </>
+                )}
               </p>
             </Card>
           </div>

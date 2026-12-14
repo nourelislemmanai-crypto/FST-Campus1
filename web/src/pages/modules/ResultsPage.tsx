@@ -30,6 +30,10 @@ import type {
   ResultRecord,
 } from '../../features/demo/types'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { RealResults } from '../../features/connection/RealResults'
+import { RealPage } from '../../features/connection/RealPage'
+import { gradesCopy } from '../../features/connection/gradesCopy'
 
 /**
  * D10 — Demo Mode: the logged-in demo student persona is mapped to
@@ -70,7 +74,7 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
-export default function ResultsPage() {
+function DemoResultsPage() {
   const { language, copy } = useDemoCopy()
   const { role, profile, user, demoSession } = useAuth()
   const results = useDemoCollection('results')
@@ -1069,4 +1073,18 @@ export default function ResultsPage() {
       />
     </DemoPage>
   )
+}
+
+export default function ResultsPage() {
+  const { language } = useDemoCopy()
+  const copy = gradesCopy[language]
+  // Lot B cut-over: real mode serves Supabase grades, never the demo store.
+  if (isRealModule('results')) {
+    return (
+      <RealPage title={copy.title} description={copy.description}>
+        <RealResults />
+      </RealPage>
+    )
+  }
+  return <DemoResultsPage />
 }

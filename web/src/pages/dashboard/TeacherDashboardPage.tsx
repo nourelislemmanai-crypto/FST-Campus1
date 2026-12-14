@@ -4,6 +4,9 @@ import { useDemoCopy } from '../../features/demo/useDemoCopy'
 import { useDemoCollection } from '../../features/demo/useDemoCollection'
 import { formatDate, pick } from '../../features/demo/utils'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isRealModule } from '../../features/connection/cutover'
+import { useRealResultsSummary } from '../../features/connection/useRealResultsSummary'
+import { gradesCopy } from '../../features/connection/gradesCopy'
 import { DashboardHeader, StatCard, WidgetCard } from './DashboardWidgets'
 import {
   FlashcardsWidget,
@@ -41,6 +44,11 @@ export default function TeacherDashboardPage() {
   const published = results.items.filter(
     (item) => (item.status ?? 'published') === 'published',
   )
+  // Lot B: in real mode the results widgets read the real circuit
+  // (own assessments), never the demo store.
+  const realResults = isRealModule('results')
+  const realSummary = useRealResultsSummary()
+  const grades = gradesCopy[language]
   const recentAnnouncements = [...announcements.items]
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
     .slice(0, 3)
@@ -59,28 +67,39 @@ export default function TeacherDashboardPage() {
         <p className="mt-8 text-sm text-campus-navy/55">{copy.common.loading}</p>
       ) : (
         <>
+          {realResults ? (
+            <p className="mt-8 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm leading-6 text-teal-900">
+              {grades.dashboardReal}
+            </p>
+          ) : null}
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label={copy.dashboards.pendingReview}
-              value={String(pending.length)}
+              value={String(
+                realResults ? realSummary.pendingReview : pending.length,
+              )}
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
             />
             <StatCard
               label={copy.dashboards.drafts}
-              value={String(drafts.length)}
+              value={String(realResults ? realSummary.drafts : drafts.length)}
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
             />
             <StatCard
               label={copy.dashboards.published}
-              value={String(published.length)}
+              value={String(
+                realResults ? realSummary.published : published.length,
+              )}
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
             />
             <StatCard
               label={copy.dashboards.totalResults}
-              value={String(results.items.length)}
+              value={String(
+                realResults ? realSummary.total : results.items.length,
+              )}
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
             />
@@ -107,22 +126,45 @@ export default function TeacherDashboardPage() {
               to="/modules/results"
               linkLabel={copy.dashboards.viewAll}
               empty={copy.results.workflow.reviewQueueEmpty}
-              isEmpty={pending.length === 0}
+              isEmpty={
+                realResults
+                  ? realSummary.queue.length === 0
+                  : pending.length === 0
+              }
             >
               <ul className="space-y-3">
-                {pending.slice(0, 4).map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
-                  >
-                    <span className="font-semibold text-campus-navy">
-                      {studentName(item.studentId)} — {subjectName(item.subjectId)}
-                    </span>
-                    <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
-                      {copy.results.workflow.statuses[item.status ?? 'published']}
-                    </span>
-                  </li>
-                ))}
+                {realResults
+                  ? realSummary.queue.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                      >
+                        <span className="font-semibold text-campus-navy">
+                          {item.title}
+                        </span>
+                        <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
+                          {grades.statuses[item.status]}
+                        </span>
+                      </li>
+                    ))
+                  : pending.slice(0, 4).map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-campus-surface px-3.5 py-2.5 text-sm"
+                      >
+                        <span className="font-semibold text-campus-navy">
+                          {studentName(item.studentId)} —{' '}
+                          {subjectName(item.subjectId)}
+                        </span>
+                        <span className="shrink-0 text-xs font-semibold text-campus-navy/55">
+                          {
+                            copy.results.workflow.statuses[
+                              item.status ?? 'published'
+                            ]
+                          }
+                        </span>
+                      </li>
+                    ))}
               </ul>
             </WidgetCard>
 
